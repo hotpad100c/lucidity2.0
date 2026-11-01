@@ -52,7 +52,8 @@
     "features.yaclLikeConfig.GuiBaseMixin",
     "features.yaclLikeConfig.GuiConfigBaseMixin",
     "features.zalgoDeobf.TextRendererMixin",
-    "features.worldEatwrMineHelper.vanilla.ModelBlockRendererMixin"
+    "features.worldEatwrMineHelper.vanilla.ModelBlockRendererMixin",
+    "features.visualizers.fluidSource.SodiumFluidRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0

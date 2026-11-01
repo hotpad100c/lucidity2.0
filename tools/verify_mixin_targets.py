@@ -104,6 +104,8 @@ def parse_class(data):
 
 def active_version():
     """从 stonecutter.gradle.kts 读当前生效的 Minecraft 版本。"""
+    if os.environ.get("LUCIDITY_MC"):
+        return os.environ["LUCIDITY_MC"]
     try:
         text = open("stonecutter.gradle.kts", encoding="utf-8").read()
     except OSError:
@@ -124,13 +126,15 @@ def build_index():
     jars = [
         p for p in glob.glob(os.path.expanduser(
             "~/.gradle/caches/fabric-loom/minecraftMaven/**/*.jar"), recursive=True)
-        if "sources" not in p and "intermediary" not in p and version in p
+        if "sources" not in p and "intermediary" not in p and re.search(r"[-/]" + re.escape(version) + r"[-/.]", p.replace("\\", "/"))
     ]
     if not jars:
         print("没找到 Minecraft %s 的 jar" % version, file=sys.stderr)
         sys.exit(2)
-    jars += [p for p in glob.glob(".gradle/loom-cache/remapped_mods/**/*.jar", recursive=True)
-             if "sources" not in p]
+    if not os.environ.get("LUCIDITY_EXTRA_JARS"):
+        jars += [p for p in glob.glob(".gradle/loom-cache/remapped_mods/**/*.jar", recursive=True)
+                 if "sources" not in p]
+    jars = [e for e in os.environ.get("LUCIDITY_EXTRA_JARS", "").split(os.pathsep) if e] + jars
     jars += [p for p in glob.glob(os.path.expanduser(
         "~/.gradle/caches/modules-2/files-2.1/net.fabricmc/**/*.jar"), recursive=True)
         if "sources" not in p and ("fabric-loader" in p or "sponge-mixin" in p)]

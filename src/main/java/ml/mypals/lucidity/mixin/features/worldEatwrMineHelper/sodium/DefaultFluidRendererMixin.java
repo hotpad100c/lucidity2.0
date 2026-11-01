@@ -21,7 +21,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.vertex.builder.ChunkMeshBu
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
 import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
@@ -90,9 +90,9 @@ public class DefaultFluidRendererMixin {
             method = "render"
     )
     private void onRenderStart(
-            LevelSlice level, BlockState blockState, FluidState fluidState, BlockPos blockPos, BlockPos offset, TranslucentGeometryCollector collector, ChunkModelBuilder meshBuilder, Material material, ColorProvider<FluidState> colorProvider, TextureAtlasSprite[] sprites, Operation<Void> original
+            LevelSlice level, BlockState blockState, FluidState fluidState, BlockPos blockPos, BlockPos offset, TranslucentGeometryCollector collector, ChunkModelBuilder meshBuilder, Material material, ColorProvider<FluidState> colorProvider, FluidModel fluidModel, Operation<Void> original
     ) {
-        original.call(level, blockState, fluidState, blockPos, offset, collector, meshBuilder, material, colorProvider, sprites);
+        original.call(level, blockState, fluidState, blockPos, offset, collector, meshBuilder, material, colorProvider, fluidModel);
         currentBlockPos.set(blockPos);
 
         if (!isRenderingTransformed.get() &&
@@ -119,7 +119,7 @@ public class DefaultFluidRendererMixin {
 
             transformMatrix.set(poseStack.last().pose());
 
-            original.call(level, blockState, fluidState, blockPos, offset, collector, meshBuilder, material, colorProvider, sprites);
+            original.call(level, blockState, fluidState, blockPos, offset, collector, meshBuilder, material, colorProvider, fluidModel);
 
             if (isRenderingTransformed.get()) {
                 isRenderingTransformed.set(false);
@@ -161,7 +161,7 @@ public class DefaultFluidRendererMixin {
         return isRenderingTransformed.get() || original.call(world, state, pos, dir, height);
     }
 
-    @WrapMethod(method = "isFluidSideExposed(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;F)Z")
+    @WrapMethod(method = "isFluidSideExposed(Lnet/minecraft/client/renderer/block/BlockAndTintGetter;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/Direction;F)Z")
     private boolean redirectFluidSideExposed(
             BlockAndTintGetter world, BlockState state, BlockPos pos, Direction dir, float height, Operation<Boolean> original
     ) {

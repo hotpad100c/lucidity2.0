@@ -97,7 +97,7 @@ public abstract class HandledScreenMixin<T extends AbstractContainerMenu> extend
         context.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, -12566464, false);
     }
 
-    @WrapMethod(method = "renderLabels")
+    @WrapMethod(method = "extractLabels")
     private void drawForeground(GuiGraphicsExtractor guiGraphics, int i, int j, Operation<Void> original) {
         if (!CONTAINER_SIGNAL_PREVIEW.getBooleanValue()) {
             original.call(guiGraphics, i, j);

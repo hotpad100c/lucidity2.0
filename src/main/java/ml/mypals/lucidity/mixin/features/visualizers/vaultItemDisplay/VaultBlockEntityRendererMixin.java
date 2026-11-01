@@ -32,7 +32,7 @@ import static ml.mypals.lucidity.config.FeatureToggle.VAULT_ITEM_DISPLAY;
 @Mixin(VaultRenderer.class)
 public class VaultBlockEntityRendererMixin {
     @Shadow @Final private RandomSource random;
-    @Inject(method = "submit(Lnet/minecraft/client/renderer/blockentity/state/VaultRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
+    @Inject(method = "submit(Lnet/minecraft/client/renderer/blockentity/state/VaultRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
             at = @At(target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V",
                     value = "INVOKE",
                     shift = At.Shift.AFTER

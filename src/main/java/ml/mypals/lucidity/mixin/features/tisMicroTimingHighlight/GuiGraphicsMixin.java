@@ -1,7 +1,7 @@
 package ml.mypals.lucidity.mixin.features.tisMicroTimingHighlight;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -18,7 +18,7 @@ import static ml.mypals.lucidity.features.tisMicroTiminghighlight.MicroTimingAna
 import static ml.mypals.lucidity.features.tisMicroTiminghighlight.MicrotimingKeyWorldTracker.*;
 
 
-@Mixin(Screen.class)
+@Mixin(GuiGraphicsExtractor.class)
 public abstract class GuiGraphicsMixin {
 
     @Inject(method = "componentHoverEffect",at =@At("HEAD"))
