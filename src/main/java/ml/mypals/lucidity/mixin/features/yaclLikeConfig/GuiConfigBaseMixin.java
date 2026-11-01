@@ -49,7 +49,11 @@ public abstract class GuiConfigBaseMixin extends GuiListBase<GuiConfigsBase.Conf
     }
 
     @Override
+    //? if >=26.1 {
+    /*public void extractRenderState(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
+    *///?} else {
     public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
+    //?}
         if(YACL_STYLE.getBooleanValue()){
             GuiContext ctx = GuiContext.fromGuiGraphics(drawContext);
 
@@ -91,7 +95,11 @@ public abstract class GuiConfigBaseMixin extends GuiListBase<GuiConfigsBase.Conf
         return r;
     }
     @Override
+    //? if >=26.1 {
+    /*public void extractBackground(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
+    *///?} else {
     public void renderBackground(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
+    //?}
         if(!YACL_STYLE.getBooleanValue()){
             super.renderBackground(guiGraphics, mouseX, mouseY, partialTicks);
         }

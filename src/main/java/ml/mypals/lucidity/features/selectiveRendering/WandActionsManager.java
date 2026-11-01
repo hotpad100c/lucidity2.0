@@ -37,6 +37,7 @@ import static ml.mypals.lucidity.features.selectiveRendering.IntersectionResolve
 import static ml.mypals.lucidity.features.selectiveRendering.SelectiveRenderingManager.*;
 import static ml.mypals.lucidity.hotkeys.HotkeyCallbacks.*;
 import static ml.mypals.lucidity.utils.LucidityConfigHelper.addToConfigList;
+import static ml.mypals.lucidity.utils.LucidityMiscHelpers.overlayMessage;
 import static ml.mypals.lucidity.utils.LucidityConfigHelper.removeFromConfigList;
 
 public class WandActionsManager {
@@ -127,7 +128,7 @@ public class WandActionsManager {
             pos2 = null;
             player.playSound(SoundEvents.RESPAWN_ANCHOR_SET_SPAWN);
         }else{
-            player.displayClientMessage(Component.literal(Component.translatable("lucidity.info.cant_add_area").getString()), true);
+            overlayMessage(player, Component.literal(Component.translatable("lucidity.info.cant_add_area").getString()));
             player.playSound(SoundEvents.RESPAWN_ANCHOR_DEPLETE.value());
         }
     }
@@ -156,7 +157,7 @@ public class WandActionsManager {
             pos2 = null;
             player.playSound(SoundEvents.RESPAWN_ANCHOR_DEPLETE.value());
         }else{
-            player.displayClientMessage(Component.literal(Component.translatable("lucidity.info.cant_add_area").getString()), true);
+            overlayMessage(player, Component.literal(Component.translatable("lucidity.info.cant_add_area").getString()));
             player.playSound(SoundEvents.RESPAWN_ANCHOR_DEPLETE.value());
         }
     }
@@ -166,11 +167,11 @@ public class WandActionsManager {
         if(world.getBlockState(pos).getBlock() == Blocks.AIR ){return;}
         if (!SELECTED_BLOCKS.getStrings().contains(id)) {
             addToConfigList(SELECTED_BLOCKS,id);
-            player.displayClientMessage(Component.literal(Component.translatable("lucidity.info.add_type").getString() + id), true);
+            overlayMessage(player, Component.literal(Component.translatable("lucidity.info.add_type").getString() + id));
             player.playSound(SoundEvents.RESPAWN_ANCHOR_CHARGE);
         } else {
             removeFromConfigList(SELECTED_BLOCKS,id);
-            player.displayClientMessage(Component.literal(Component.translatable("lucidity.info.removed_type").getString() + id), true);
+            overlayMessage(player, Component.literal(Component.translatable("lucidity.info.removed_type").getString() + id));
             player.playSound(SoundEvents.RESPAWN_ANCHOR_DEPLETE.value());
         }
         player.swing(hand);
@@ -180,11 +181,11 @@ public class WandActionsManager {
         String id = BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).toString();
         if (!SELECTED_ENTITIES.getStrings().contains(id)) {
             addToConfigList(SELECTED_ENTITIES,id);
-            player.displayClientMessage(Component.literal(Component.translatable("lucidity.info.add_type").getString() + id), true);
+            overlayMessage(player, Component.literal(Component.translatable("lucidity.info.add_type").getString() + id));
             player.playSound(SoundEvents.RESPAWN_ANCHOR_CHARGE);
         } else {
             removeFromConfigList(SELECTED_ENTITIES,id);
-            player.displayClientMessage(Component.literal(Component.translatable("lucidity.info.removed_type").getString() + id), true);
+            overlayMessage(player, Component.literal(Component.translatable("lucidity.info.removed_type").getString() + id));
             player.playSound(SoundEvents.RESPAWN_ANCHOR_DEPLETE.value());
         }
         player.swing(hand);
@@ -213,7 +214,7 @@ public class WandActionsManager {
         if((pos1 != null || pos2 != null)) {
             pos1 = null;
             pos2 = null;
-            player.displayClientMessage(Component.literal(Component.translatable("lucidity.info.clear").getString()), true);
+            overlayMessage(player, Component.literal(Component.translatable("lucidity.info.clear").getString()));
             player.playSound(SoundEvents.RESPAWN_ANCHOR_DEPLETE.value());
         }
     }

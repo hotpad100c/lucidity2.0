@@ -1,7 +1,9 @@
 package ml.mypals.lucidity.utils;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
@@ -52,4 +54,11 @@ public class LucidityMiscHelpers {
         return new Vector3f(roll, pitch, yaw);
     }
 
+    public static void overlayMessage(Player player, Component message) {
+        //? if >=26.1 {
+        /*player.sendOverlayMessage(message);
+        *///?} else {
+        player.displayClientMessage(message, true);
+        //?}
+    }
 }

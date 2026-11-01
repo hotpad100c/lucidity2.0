@@ -3,12 +3,12 @@ package ml.mypals.lucidity.mixin.features.fallingBlockPreview;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import ml.mypals.lucidity.features.visualizers.b36Target.TransparentVertexConsumer;
+import ml.mypals.lucidity.utils.BlockTesselation;
 import ml.mypals.lucidity.utils.DeferredGeometry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.*;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.FallingBlockRenderer;
 import net.minecraft.client.renderer.entity.state.FallingBlockRenderState;
 import net.minecraft.world.level.block.FallingBlock;
@@ -54,19 +54,8 @@ public class FallingBlockEntityRendererMixin {
             poseStack.translate(offsetX, offsetY, offsetZ);
             poseStack.scale(1.001f, 1.001f, 1.001f);
 
-            BlockRenderDispatcher blockRenderDispatcher = Minecraft.getInstance().getBlockRenderer();
-
             DeferredGeometry.submit(submitNodeCollector, poseStack, RenderTypes.translucentMovingBlock(),
-                    (ps, consumer) -> blockRenderDispatcher.getModelRenderer().tesselateBlock(
-                            Minecraft.getInstance().level,
-                            blockRenderDispatcher.getBlockModel(blockState)
-                                    .collectParts(Minecraft.getInstance().level.getRandom()),
-                            blockState,
-                            predictLandingPos,
-                            ps,
-                            new TransparentVertexConsumer(consumer),
-                            true,
-                            LightTexture.FULL_BLOCK));
+                    (ps, consumer) -> BlockTesselation.tesselate(Minecraft.getInstance().level, blockState, predictLandingPos, ps, new TransparentVertexConsumer(consumer)));
             poseStack.popPose();
         }
     }

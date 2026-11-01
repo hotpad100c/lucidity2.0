@@ -64,11 +64,11 @@ public class LucidityGuiConfigs extends GuiConfigsBase {
         return true;
     }
     @Override
-    public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
-        super.render(drawContext,mouseX,mouseY,partialTicks);
-    }
-    @Override
+    //? if >=26.1 {
+    /*public void extractBackground(@NotNull GuiGraphics guiGraphics, int i, int j, float f) {
+    *///?} else {
     public void renderBackground(@NotNull GuiGraphics guiGraphics, int i, int j, float f) {
+    //?}
         if (this.minecraft.level == null) {
             this.renderPanorama(guiGraphics, f);
         }

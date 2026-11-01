@@ -1,5 +1,6 @@
 package ml.mypals.lucidity.features.visualizers.explosion;
 
+import ml.mypals.lucidity.utils.BlockTesselation;
 import ml.mypals.lucidity.utils.LucidityColorHelper;
 import ml.mypals.ryansrenderingkit.builders.vertexBuilders.VertexBuilder;
 import ml.mypals.ryansrenderingkit.shape.Shape;
@@ -8,7 +9,6 @@ import net.caffeinemc.mods.sodium.client.render.helper.ColorHelper;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.BlockModelPart;
 import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -127,8 +127,7 @@ public class ExplosionBlockPredicateShape extends Shape {
 
         assert Minecraft.getInstance().level != null;
         Level level = Minecraft.getInstance().level;
-        BlockStateModel blockModel = Minecraft.getInstance().getBlockRenderer().getBlockModel(blockState);
-        for(BlockModelPart blockModelPart : blockModel.collectParts(level.getRandom()))
+        for(var blockModelPart : BlockTesselation.parts(blockState, level.getRandom()))
         {
             for (Direction direction:Direction.values()){
                 BlockPos relativePos = pos.relative(direction);

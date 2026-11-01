@@ -6,11 +6,11 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import ml.mypals.lucidity.features.visualizers.b36Target.TransparentVertexConsumer;
+import ml.mypals.lucidity.utils.BlockTesselation;
 import ml.mypals.lucidity.utils.DeferredGeometry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.rendertype.*;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.PistonHeadRenderer;
 import net.minecraft.client.renderer.block.model.BlockStateModel;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
@@ -48,17 +48,7 @@ public abstract class MovingBlockRenderMixin {
          if (moved == null) return;
 
          DeferredGeometry.submit(submitNodeCollector, poseStack, RenderTypes.translucentMovingBlock(),
-                 (ps, consumer) -> Minecraft.getInstance().getBlockRenderer().getModelRenderer().tesselateBlock(
-                         moved,
-                         Minecraft.getInstance().getBlockRenderer().getBlockModel(moved.blockState)
-                                 .collectParts(Minecraft.getInstance().level.getRandom()),
-                         moved.blockState,
-                         moved.blockPos,
-                         ps,
-                         new TransparentVertexConsumer(consumer),
-                         true,
-                         LightTexture.FULL_BLOCK
-                 ));
+                 (ps, consumer) -> BlockTesselation.tesselate(moved, moved.blockState, moved.blockPos, ps, new TransparentVertexConsumer(consumer)));
     }
 
 

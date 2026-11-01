@@ -1,7 +1,13 @@
 package ml.mypals.lucidity.features.imageRender;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+//? if >=26.1 {
+/*import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.platform.CompareOp;
+*///?} else {
 import com.mojang.blaze3d.platform.DepthTestFunction;
+//?}
+import net.minecraft.client.renderer.LightTexture;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
@@ -49,7 +55,11 @@ public class MediaShape extends Shape implements EmptyMesh {
     private static final Function<Identifier, RenderType> MEDIA_SHAPE_RENDER_TYPE;
     static {
         MEDIA_SHAPE_TEXTURE = RenderPipelines.register(RenderPipeline.builder(GUI_TEXTURED_SNIPPET)
+                //? if >=26.1 {
+                /*.withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN, true))
+                *///?} else {
                 .withDepthWrite(true).withDepthTestFunction(DepthTestFunction.GREATER_DEPTH_TEST)
+                //?}
                 .withCull(false).withLocation("pipeline/gui_textured").build());
 
         MEDIA_SHAPE_RENDER_TYPE = Util.memoize((identifier) ->
