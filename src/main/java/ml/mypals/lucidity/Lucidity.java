@@ -97,6 +97,14 @@ public class Lucidity implements ModInitializer {
         });
 
         FluidSourceResourceLoader.init();
+
+        if (Boolean.getBoolean("lucidity.mixinAudit")) {
+            net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+                org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
+                LOGGER.info("Lucidity mixin audit finished");
+                client.stop();
+            });
+        }
     }
     public static void onConfigLoaded(){
         SelectiveRenderingManager.resolveSelectedAreasFromString(SELECTED_AREAS.getStrings());

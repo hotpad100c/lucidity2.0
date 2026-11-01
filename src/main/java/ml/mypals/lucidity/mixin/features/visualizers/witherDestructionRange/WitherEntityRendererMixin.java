@@ -41,7 +41,6 @@ public abstract class WitherEntityRendererMixin extends MobRenderer<WitherBoss, 
             poseStack.pushPose();
             AABB destructionBox = getDestructionBox(witherRenderState);
             Color4f color = WITHER_DESTRUCTION_RANGE_COLOR.getColor();
-            // 绘制必须走提交节点：submit 阶段直接写 bufferSource 的话这一帧不会画出来
             DeferredGeometry.submit(submitNodeCollector, poseStack, RenderTypes.debugQuads(),
                     (ps, consumer) -> renderBox(ps, consumer, destructionBox, color.r, color.g, color.b, color.a));
 

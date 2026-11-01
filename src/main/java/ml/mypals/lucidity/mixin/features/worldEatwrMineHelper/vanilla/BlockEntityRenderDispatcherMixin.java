@@ -22,9 +22,6 @@ import static ml.mypals.lucidity.config.FeatureToggle.WORLD_EATER_MINE_HELPER;
 
 @Mixin(BlockEntityRenderDispatcher.class)
 public class BlockEntityRenderDispatcherMixin {
-    // 1.21.9 起 BlockEntityRenderDispatcher 上已经没有 render(...) 了，
-    // 方块实体走 submit(state, poseStack, collector, camera)。原来的 @WrapMethod
-    // 目标不存在，注入静默失败 —— 这就是额外的方块实体渲染整个不见的原因。
     @WrapMethod(method = "submit")
     public void tesselate(BlockEntityRenderState blockEntityRenderState, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState cameraRenderState, Operation<Void> original) {
         original.call(blockEntityRenderState, poseStack, submitNodeCollector, cameraRenderState);

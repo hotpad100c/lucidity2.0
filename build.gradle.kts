@@ -81,6 +81,7 @@ loom {
     runConfigs.all {
         ideConfigGenerated(true)
         vmArgs("-Dmixin.debug.export=true") // Exports transformed classes for debugging
+        if (project.hasProperty("mixinAudit")) vmArgs("-Dlucidity.mixinAudit=true")
         runDir = "../../run" // Shares the run directory between versions
     }
 }
@@ -116,7 +117,12 @@ tasks {
             expand(props)
         }
         val mixinJava = "JAVA_${requiredJava.majorVersion}"
-        filesMatching("*.mixins.json") { expand("java" to mixinJava) }
+        val defaultRequire = if (project.hasProperty("mixinAudit")) 1 else 0
+        inputs.property("defaultRequire", defaultRequire)
+        filesMatching("*.mixins.json") {
+            expand("java" to mixinJava)
+            filter { it.replace("\"defaultRequire\": 0", "\"defaultRequire\": $defaultRequire") }
+        }
     }
 
     // Builds the version into a shared folder in `build/libs/${mod version}/`

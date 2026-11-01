@@ -25,10 +25,8 @@ import static ml.mypals.lucidity.features.selectiveRendering.SelectiveRenderingM
 @Mixin(ParticleEngine.class)
 public abstract class ParticleManagerMixin {
 
-    @Shadow @Final private Map<ParticleRenderType, Queue<Particle>> particles;
 
 
-    @Shadow @Final private static List<ParticleRenderType> RENDER_ORDER;
 
 
     @WrapOperation(method = "createParticle",at = @At(target = "Lnet/minecraft/client/particle/ParticleEngine;add(Lnet/minecraft/client/particle/Particle;)V",value = "INVOKE"))

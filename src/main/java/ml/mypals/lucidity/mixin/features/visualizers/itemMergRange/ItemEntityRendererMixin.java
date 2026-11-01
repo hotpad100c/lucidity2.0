@@ -23,7 +23,6 @@ import static ml.mypals.lucidity.utils.LucidityRenderUtils.renderBox;
 
 @Mixin(ItemEntityRenderer.class)
 public class ItemEntityRendererMixin {
-    // 1.21.9 起实体渲染器不再有 render(...)，改成 submit(state, poseStack, collector, camera)
     @Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
     at = @At("TAIL"))
     public void render(ItemEntityRenderState itemEntityRenderState, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState cameraRenderState, CallbackInfo ci) {
@@ -37,7 +36,6 @@ public class ItemEntityRendererMixin {
                     bbw / 2, bbh, bbw / 2
             ).inflate(0.5F, 0.0F, 0.5F);
 
-            // submit 阶段不能直接画，得交给提交节点在 draw 阶段执行
             DeferredGeometry.submit(submitNodeCollector, poseStack, RenderTypes.debugQuads(),
                     (ps, consumer) -> renderBox(ps, consumer, aabb, color.r, color.g, color.b, color.a));
             poseStack.popPose();

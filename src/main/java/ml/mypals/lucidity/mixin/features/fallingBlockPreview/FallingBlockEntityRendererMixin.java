@@ -33,8 +33,7 @@ import static ml.mypals.lucidity.features.fallingBlockPreview.FallingBlockPredic
 public class FallingBlockEntityRendererMixin {
 
     @Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/FallingBlockRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
-            at = @At(target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitMovingBlock(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/block/MovingBlockRenderState;)V",
-                    value = "TAIL"))
+            at = @At("TAIL"))
     public void render(FallingBlockRenderState fallingBlockRenderState, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState cameraRenderState, CallbackInfo ci) {
 
 
@@ -57,7 +56,6 @@ public class FallingBlockEntityRendererMixin {
 
             BlockRenderDispatcher blockRenderDispatcher = Minecraft.getInstance().getBlockRenderer();
 
-            // 绘制必须走提交节点：submit 阶段直接写 bufferSource 的话这一帧不会画出来
             DeferredGeometry.submit(submitNodeCollector, poseStack, RenderTypes.translucentMovingBlock(),
                     (ps, consumer) -> blockRenderDispatcher.getModelRenderer().tesselateBlock(
                             Minecraft.getInstance().level,

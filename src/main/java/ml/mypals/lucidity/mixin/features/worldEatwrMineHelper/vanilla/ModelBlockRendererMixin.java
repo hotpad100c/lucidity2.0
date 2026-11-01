@@ -40,7 +40,7 @@ public abstract class ModelBlockRendererMixin {
     public void tesselateBlock(
             BlockAndTintGetter blockAndTintGetter, List<BlockModelPart> bakedModel, BlockState blockState, BlockPos blockPos, PoseStack poseStack, VertexConsumer vertexConsumer, boolean bl, int i, CallbackInfo ci) {
 
-        if (WORLD_EATER_MINE_HELPER.getBooleanValue() && WorldEaterHelperManager.shouldRender(blockState,blockPos)) {
+        if (!bakedModel.isEmpty() && WORLD_EATER_MINE_HELPER.getBooleanValue() && WorldEaterHelperManager.shouldRender(blockState,blockPos)) {
             float height = WORLD_EATER_MINE_HELPER_HEIGHT.getFloatValue();
             poseStack.pushPose();
 

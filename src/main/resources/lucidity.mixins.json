@@ -10,9 +10,7 @@
     "features.selectiveRendering.sodium.ChunkBuilderMeshingTaskMixin",
     "features.selectiveRendering.sodium.DefaultFluidRendererMixin",
     "features.selectiveRendering.sodium.NonTerrainBlockRenderContextMixin",
-    "features.selectiveRendering.sodium.SodiumWorldRendererMixin",
     "features.selectiveRendering.sodium.light.LightDataAccessMixin",
-    "features.selectiveRendering.vanilla.BlockMixin",
     "features.selectiveRendering.vanilla.light.LightEngineMixin",
     "features.tisMicroTimingHighlight.ClientPacketListenerMixin",
     "features.visualizers.dragonWaypoints.DragonMixin",
@@ -41,10 +39,7 @@
     "compat.flashback.KeyframeTypeAdapterMixin",
     "features.selectiveRendering.MouseMixin",
     "features.selectiveRendering.accessor.BufferSourceAccessor",
-    "features.selectiveRendering.accessor.CompositeStateAccessor",
-    "features.selectiveRendering.accessor.EmptyTextureStateShardAccessor",
     "features.selectiveRendering.accessor.ParticlePosAccessor",
-    "features.selectiveRendering.accessor.RenderStateAccessor",
     "features.selectiveRendering.accessor.SubmitNodeCollectionAccessor",
     "features.selectiveRendering.fabric.AbstractTerrainRenderContextMixin",
     "features.selectiveRendering.fabric.BlockRenderInfoMixin",
@@ -64,6 +59,7 @@
     "features.tisMicroTimingHighlight.GuiGraphicsMixin",
     "features.visualizers.b36Target.MovingBlockRenderMixin",
     "features.visualizers.boatRestriction.BoatRendererMixin",
+    "features.visualizers.containerOutputPreview.BookViewScreenMixin",
     "features.visualizers.containerOutputPreview.HandledScreenMixin",
     "features.visualizers.creakingHeart.ParticleHandlerMixin",
     "features.visualizers.enderDragonDestructionRange.EnderdragonMixin",
@@ -84,8 +80,7 @@
     "features.yaclLikeConfig.GuiBaseAccessor",
     "features.yaclLikeConfig.GuiBaseMixin",
     "features.yaclLikeConfig.GuiConfigBaseMixin",
-    "features.zalgoDeobf.TextRendererMixin",
-    "patch.TitleScreenMixin"
+    "features.zalgoDeobf.TextRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0

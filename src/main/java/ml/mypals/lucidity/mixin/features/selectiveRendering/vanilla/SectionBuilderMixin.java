@@ -87,6 +87,10 @@ public abstract class SectionBuilderMixin {
         if (SelectiveRenderingManager.shouldSkipBlockGeometry(blockState, blockPos)) {
             return;
         }
+        if (SelectiveRenderingManager.shouldRenderBlock(blockState, blockPos)) {
+            original.call(instance, blockPos, blockAndTintGetter, vertexConsumer, blockState, fluidState);
+            return;
+        }
         VertexConsumer vertexConsumer1 = new ControllableTransparentVertexConsumer(
                 this.getOrBeginLayer(map, sectionBufferBuilderPack, ChunkSectionLayer.TRANSLUCENT),
                 SelectiveRenderingManager.hiddenTransparencyAt(blockPos));

@@ -2,7 +2,6 @@ package ml.mypals.lucidity.mixin.features.yaclLikeConfig;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.mojang.datafixers.types.Func;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.GuiConfigsBase;
 import fi.dy.masa.malilib.gui.GuiListBase;
@@ -15,7 +14,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.rendertype.*;
-import org.apache.commons.lang3.ObjectUtils;
 import org.jetbrains.annotations.NotNull;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -53,18 +51,17 @@ public abstract class GuiConfigBaseMixin extends GuiListBase<GuiConfigsBase.Conf
     @Override
     public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
         if(YACL_STYLE.getBooleanValue()){
-            // malilib 0.27 起所有 draw* 都收 GuiContext（GuiGraphics 的子类），
-            // 并且 GuiBase 不再缓存 drawContext 字段。这里统一成一个局部变量 ctx，
-            // 下面的调用点在各版本之间就只剩参数顺序的差别了。
             GuiContext ctx = GuiContext.fromGuiGraphics(drawContext);
 
             lucidity$offsetAndRun((ignored)->{
-                this.renderBackground(drawContext, mouseX, mouseY,partialTicks);
+                this.lucidity$renderYaclBackground(drawContext, partialTicks);
+                ctx.nextStratum();
                 this.drawTitle(ctx, mouseX, mouseY, partialTicks);
                 this.drawWidgets(ctx, mouseX, mouseY);
-                this.drawTextFields(ctx, mouseX, mouseY);
                 this.drawButtons(ctx, mouseX, mouseY, partialTicks);
                 this.drawContents(ctx, mouseX, mouseY, partialTicks);
+                this.drawTextFields(ctx, mouseX, mouseY);
+                this.drawTextFieldsMultiLine(ctx, mouseX, mouseY);
                 this.drawHoveredWidget(ctx, mouseX, mouseY);
                 this.drawButtonHoverTexts(ctx, mouseX, mouseY, partialTicks);
                 this.drawGuiMessages(ctx);
@@ -95,17 +92,18 @@ public abstract class GuiConfigBaseMixin extends GuiListBase<GuiConfigsBase.Conf
     }
     @Override
     public void renderBackground(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        if(YACL_STYLE.getBooleanValue()){
-            if (this.minecraft.level == null) {
-                this.renderPanorama(guiGraphics, partialTicks);
-            }
-            this.renderMenuBackground(guiGraphics);
-            guiGraphics.blit( RenderPipelines.GUI_TEXTURED,Screen.HEADER_SEPARATOR, 0, this.getListY() - 6, 0.0F, 0.0F, this.width, 2, 32, 2);
-            guiGraphics.blit( RenderPipelines.GUI_TEXTURED,Screen.FOOTER_SEPARATOR, 0, this.getListY()+this.getBrowserHeight(), 0.0F, 0.0F, this.width, 2, 32, 2);
-
-        }else{
+        if(!YACL_STYLE.getBooleanValue()){
             super.renderBackground(guiGraphics, mouseX, mouseY, partialTicks);
         }
+    }
+    @Unique
+    private void lucidity$renderYaclBackground(GuiGraphics guiGraphics, float partialTicks) {
+        if (this.minecraft.level == null) {
+            this.renderPanorama(guiGraphics, partialTicks);
+        }
+        this.renderMenuBackground(guiGraphics);
+        guiGraphics.blit( RenderPipelines.GUI_TEXTURED,Screen.HEADER_SEPARATOR, 0, this.getListY() - 6, 0.0F, 0.0F, this.width, 2, 32, 2);
+        guiGraphics.blit( RenderPipelines.GUI_TEXTURED,Screen.FOOTER_SEPARATOR, 0, this.getListY()+this.getBrowserHeight(), 0.0F, 0.0F, this.width, 2, 32, 2);
     }
     @Override
     public void drawButtons(GuiContext drawContext, int mouseX, int mouseY, float partialTicks) {

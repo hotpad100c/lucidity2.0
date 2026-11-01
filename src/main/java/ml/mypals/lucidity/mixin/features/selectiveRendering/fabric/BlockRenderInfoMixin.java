@@ -40,9 +40,6 @@ public class BlockRenderInfoMixin {
             return true;
         }
 
-        if (renderThis != renderNeighbor) {
-            return renderThis;
-        }
         return original.call(side);
     }
 

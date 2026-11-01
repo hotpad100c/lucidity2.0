@@ -33,7 +33,6 @@ public abstract class BoatRendererMixin extends EntityRenderer<AbstractBoat, Boa
         super(context);
     }
 
-    // 1.21.9 起 render(...) 换成 submit(...)，renderTypeAdditions 也改名为 submitTypeAdditions
     @Inject(
             method = "submit(Lnet/minecraft/client/renderer/entity/state/BoatRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
             at = @At(
@@ -51,8 +50,6 @@ public abstract class BoatRendererMixin extends EntityRenderer<AbstractBoat, Boa
 
             List<Vec3> arc = generateArc(center, leftYaw, rightYaw, 2.0);
 
-            // submit 阶段不能自己 Tesselator.begin/draw，交给提交节点在 draw 阶段执行。
-            // 另外 1.21.11 移除了 LINE_STRIP，弧线拆成相邻两点的线段画进同一个 LINES 批次。
             DeferredGeometry.submit(submitNodeCollector, poseStack, RenderTypes.LINES, (ps, consumer) -> {
                 for (int arcIndex = 0; arcIndex + 1 < arc.size(); arcIndex++) {
                     addLineSegment(Color.WHITE, ps, consumer, arc.get(arcIndex), arc.get(arcIndex + 1));
@@ -101,30 +98,5 @@ public abstract class BoatRendererMixin extends EntityRenderer<AbstractBoat, Boa
         consumer.addVertex(pose.last(), start.toVector3f()).setNormal(pose.last(), normal.toVector3f()).setColor(color.getRGB());
         consumer.addVertex(pose.last(), end.toVector3f()).setNormal(pose.last(), normal.toVector3f()).setColor(color.getRGB());
         }
-    @Unique
-    private void addCurve(Color color,PoseStack pose, VertexConsumer consumer, List<Vec3> points ) {
-
-        int n = points.size();
-        for(int i = 0; i < n; ++i) {
-            Vec3 normal;
-            if (i == 0) {
-                Vec3 dir = points.get(1).subtract(points.get(0));
-                normal = dir.normalize();
-            } else if (i == n - 1) {
-                Vec3 dir = points.get(n - 1).subtract(points.get(n - 2));
-                normal = dir.normalize();
-            } else {
-                Vec3 prevDir = points.get(i).subtract(points.get(i - 1));
-                Vec3 nextDir = points.get(i + 1).subtract(points.get(i));
-                normal = prevDir.add(nextDir).normalize();
-                if (Double.isNaN(normal.x) || Double.isNaN(normal.y) || Double.isNaN(normal.z)) {
-                    Vec3 fallback = nextDir.lengthSqr() > (double)0.0F ? nextDir : prevDir;
-                    normal = fallback.normalize();
-                }
-            }
-            Vec3 pos = points.get(i);
-            consumer.addVertex(pose.last(), pos.toVector3f()).setNormal(pose.last(), normal.toVector3f()).setColor(color.getRGB());
-        }
-    }
     
 }

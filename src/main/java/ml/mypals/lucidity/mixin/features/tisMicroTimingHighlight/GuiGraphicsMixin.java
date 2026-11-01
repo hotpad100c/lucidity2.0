@@ -35,9 +35,7 @@ public abstract class GuiGraphicsMixin {
                         Vec3 vec3 = parseMarkerPos(content);
                         DyeColor dyeColor = parseMarkerColor(content);
                         if(vec3 != null && dyeColor != null){
-                            ClickEvent clickEvent = style.getClickEvent();
-                            if(clickEvent != null){
-                                ClickEvent.CopyToClipboard copyToClipboard = (ClickEvent.CopyToClipboard)clickEvent;
+                            if(style.getClickEvent() instanceof ClickEvent.CopyToClipboard copyToClipboard){
                                 updateActorPos(vec3,dyeColor,decodeParentHidden(copyToClipboard.value()));
                             } else {
                                     updateActorPos(vec3, dyeColor, null);
