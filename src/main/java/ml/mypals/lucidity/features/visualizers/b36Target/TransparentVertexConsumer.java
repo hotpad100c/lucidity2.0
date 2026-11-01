@@ -49,4 +49,12 @@ public class TransparentVertexConsumer implements VertexConsumer {
         // 走本类的四参重载，好让固定的半透明 alpha 依旧生效
         return this.setColor((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, (argb >>> 24) & 0xFF);
     }
+
+    //? if >=26.3 {
+    /*@Override
+    public @NotNull VertexConsumer setUv3(float u, float v) {
+        base.setUv3(u, v);
+        return this;
+    }
+    *///?}
 }

@@ -21,7 +21,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 import static ml.mypals.lucidity.LucidityModInfo.MOD_ID;
-import static org.lwjgl.glfw.GLFW.*;
 
 public class HotkeyCallbacks {
     public static void init ()

@@ -1,7 +1,5 @@
 package ml.mypals.lucidity.mixin.features.invisibleAlphaOverride;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -23,6 +21,7 @@ import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
@@ -33,36 +32,21 @@ public abstract class LivingEntityRendererMixin {
 
     @Shadow protected abstract boolean shouldRenderLayers(LivingEntityRenderState livingEntityRenderState);
 
-    @WrapOperation(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
-            at = @At(target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;IIILnet/minecraft/client/renderer/texture/TextureAtlasSprite;ILnet/minecraft/client/renderer/feature/ModelFeatureRenderer$CrumblingOverlay;)V",value = "INVOKE"))
-    private void renderToBuffer(
-            SubmitNodeCollector instance,
-            Model<LivingEntity> model,
-            Object o, PoseStack poseStack,
-            RenderType renderType,
-            int lightCoords, int overlay, int color,
-            TextureAtlasSprite textureAtlasSprite,
-            int outlineColor,
-            ModelFeatureRenderer.CrumblingOverlay crumblingOverlay,
-            Operation<Void> original,
-            @Local(argsOnly = true) LivingEntityRenderState livingEntityRenderState){
-
-        if(FeatureToggle.INVISIBLE_ENTITY_OVERRIDE.getBooleanValue()){
-            boolean bodyVisible = this.isBodyVisible(livingEntityRenderState);
-            boolean visibleToPlayer = bodyVisible && !livingEntityRenderState.isInvisibleToPlayer;
-            if(visibleToPlayer) {
-                original.call(instance, model, o, poseStack, renderType, lightCoords, overlay, color, textureAtlasSprite, outlineColor, crumblingOverlay);
-                return;
-            }
-
-            float alphaF = LucidityConfigs.Generic.INVISIBLE_ENTITY_ALPHA.getFloatValue();
-            int alpha = (int)(alphaF * 255.0f) & 0xFF;
-            int k = (color & 0x00FFFFFF) | (alpha << 24);
-            original.call(instance, model, o, poseStack, renderType, lightCoords, overlay, k, textureAtlasSprite, outlineColor, crumblingOverlay);
+    //? if >=26.3 {
+    /*@ModifyArg(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;IIILnet/minecraft/client/renderer/texture/UvMapping;I)V"),
+            index = 6)
+    *///?} else {
+    @ModifyArg(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitModel(Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;IIILnet/minecraft/client/renderer/texture/TextureAtlasSprite;ILnet/minecraft/client/renderer/feature/ModelFeatureRenderer$CrumblingOverlay;)V"),
+            index = 6)
+    //?}
+    private int lucidity$invisibleAlpha(int color, @Local(argsOnly = true) LivingEntityRenderState livingEntityRenderState) {
+        if (!FeatureToggle.INVISIBLE_ENTITY_OVERRIDE.getBooleanValue()
+                || (this.isBodyVisible(livingEntityRenderState) && !livingEntityRenderState.isInvisibleToPlayer)) {
+            return color;
         }
-        else {
-            original.call(instance, model, o, poseStack, renderType, lightCoords, overlay, color, textureAtlasSprite, outlineColor, crumblingOverlay);
-        }
+        int alpha = (int) (LucidityConfigs.Generic.INVISIBLE_ENTITY_ALPHA.getFloatValue() * 255.0f) & 0xFF;
+        return (color & 0x00FFFFFF) | (alpha << 24);
     }
-
 }

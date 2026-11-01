@@ -30,7 +30,7 @@ import static ml.mypals.lucidity.utils.LucidityColorHelper.pulseColor;
 public class ParticleHandlerMixin {
     @Shadow private volatile boolean closed;
 
-    @Inject(method = "handleParticleEvent", at = @At(target = "Lnet/minecraft/client/multiplayer/ClientLevel;addParticle(Lnet/minecraft/core/particles/ParticleOptions;ZZDDDDDD)V",value="INVOKE"))
+    @Inject(method = "handleParticleEvent", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V", shift = At.Shift.AFTER))
     private void lucidity$onHandleAddParticle(ClientboundLevelParticlesPacket clientboundLevelParticlesPacket, CallbackInfo ci){
         if(CREAKING_HEART_INDICATOR.getBooleanValue() &&
            clientboundLevelParticlesPacket.getParticle() instanceof TrailParticleOption trailParticleOption &&

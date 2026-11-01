@@ -65,4 +65,12 @@ public class TransformedVertexConsumer implements VertexConsumer {
     public @NotNull VertexConsumer setColor(int argb) {
         return delegate.setColor(argb);
     }
+
+    //? if >=26.3 {
+    /*@Override
+    public @NotNull VertexConsumer setUv3(float u, float v) {
+        delegate.setUv3(u, v);
+        return this;
+    }
+    *///?}
 }

@@ -31,4 +31,21 @@ stonecutter parameters {
             replace(old, new)
         }
     }
+
+    listOf(
+        "com.mojang.blaze3d.pipeline.RenderPipeline" to "com.mojang.renderpearl.api.pipeline.RenderPipeline",
+        "com.mojang.blaze3d.pipeline.DepthStencilState" to "com.mojang.renderpearl.api.pipeline.DepthStencilState",
+        "com.mojang.blaze3d.platform.CompareOp" to "com.mojang.renderpearl.api.pipeline.CompareOp",
+        "com.mojang.blaze3d.opengl.GlStateManager" to "com.mojang.renderpearl.backend.opengl.GlStateManager",
+        "poseStack.mulPose(" to "poseStack.rotate(",
+        "player.swing(player.getUsedItemHand());" to "player.swing(player.getUsedItemHand(), player.getItemInHand(player.getUsedItemHand()).getInteractAnimation(), false);",
+        "player.swing(hand);" to "player.swing(hand, player.getItemInHand(hand).getInteractAnimation(), false);",
+        "EnvironmentAttributes.BED_RULE).explodes()" to "EnvironmentAttributes.BED_RULE).destroyOnUse()",
+        "clientboundLevelParticlesPacket.getParticle()" to "clientboundLevelParticlesPacket.particle()"
+    ).forEach { (old, new) ->
+        replacements.string {
+            direction = eval(current.version, ">=26.3")
+            replace(old, new)
+        }
+    }
 }
