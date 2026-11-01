@@ -1,7 +1,7 @@
 import me.modmuss50.mpp.ReleaseType.STABLE
 
 plugins {
-    id("fabric-loom")
+    id("net.fabricmc.fabric-loom-remap")
 
     // `maven-publish`
     id("me.modmuss50.mod-publish-plugin")
@@ -48,7 +48,7 @@ dependencies {
     modImplementation("net.fabricmc:fabric-loader:${property("deps.fabric_loader")}")
     modImplementation("net.fabricmc.fabric-api:fabric-api:${property("deps.fabric_api")}")
     modCompileOnly("com.terraformersmc:modmenu:${property("deps.mod_menu_version")}")
-    modImplementation("io.github.hotpad100c:ryansrenderingkit:${property("deps.ryansrenderingkit_version")}")
+    modImplementation("maven.modrinth:ryansrenderingkit:${property("deps.ryansrenderingkit_version")}")
     //modImplementation("maven.modrinth:sodium:${property("deps.sodium_version")}")
     modCompileOnly("maven.modrinth:sodium:${property("deps.sodium_version")}")
     // 可选兼容：只在编译期需要，运行时由 FabricLoader.isModLoaded 判断
