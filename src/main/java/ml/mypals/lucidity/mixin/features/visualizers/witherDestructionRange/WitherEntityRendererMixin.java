@@ -6,7 +6,6 @@ import fi.dy.masa.malilib.util.data.Color4f;
 import ml.mypals.lucidity.utils.DeferredGeometry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.monster.wither.WitherBossModel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.*;
 import net.minecraft.client.renderer.entity.WitherBossRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;

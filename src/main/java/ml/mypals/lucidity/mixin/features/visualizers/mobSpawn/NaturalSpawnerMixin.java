@@ -152,24 +152,24 @@ public abstract class NaturalSpawnerMixin {
             BlockPos p3 = new BlockPos(trace.initial.getX(), levelMinY, trace.initial.getZ());
             BlockPos p4 = trace.initial;
 
-            pathPoints.add(minPos.getCenter());
-            pathPoints.add(p2.getCenter());
-            pathPoints.add(p3.getCenter());
-            pathPoints.add(p4.getCenter());
+            pathPoints.add(Vec3.atCenterOf(minPos));
+            pathPoints.add(Vec3.atCenterOf(p2));
+            pathPoints.add(Vec3.atCenterOf(p3));
+            pathPoints.add(Vec3.atCenterOf(p4));
 
             generated.add(Color.GRAY);
             generated.add(Color.RED);
             generated.add(Color.BLUE);
             generated.add(Color.GREEN);
 
-            pathPoints.add(trace.initial.getCenter());
+            pathPoints.add(Vec3.atCenterOf(trace.initial));
             generated.add(Color.red);
             for (var step : trace.steps) {
-                pathPoints.add(step.pos().getCenter());
+                pathPoints.add(Vec3.atCenterOf(step.pos()));
                 if(step.pos().equals(spawnedAt))generated.add(Color.WHITE);
                 else generated.add(Color.GRAY);
             }
-            pathPoints.add(spawnedAt.getBottomCenter());
+            pathPoints.add(Vec3.atBottomCenterOf(spawnedAt));
 
             StripLineShape path =
                     ShapeGenerator.generateStripLine()

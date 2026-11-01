@@ -5,7 +5,6 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import ml.mypals.lucidity.utils.DeferredGeometry;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.*;
 
 import net.minecraft.client.renderer.entity.AbstractBoatRenderer;

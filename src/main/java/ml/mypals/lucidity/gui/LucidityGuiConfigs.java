@@ -1,5 +1,6 @@
 package ml.mypals.lucidity.gui;
 
+import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigScreen;
 import com.google.common.collect.ImmutableList;
 import com.google.gson.*;
@@ -359,7 +360,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase {
             int mouseY = (int) mouseButtonEvent.y();
             int mouseX = (int) mouseButtonEvent.x();
             if (this.exportBtn != null && this.exportBtn.isMouseOver(mouseX, mouseY)) {
-                Screen screen = Minecraft.getInstance().screen;
+                Screen screen = Platform.screen(Minecraft.getInstance());
                 if (screen instanceof GuiBase guiBase) {
                     exportTask.run();
                     guiBase.addMessage(Message.MessageType.SUCCESS, 400,
@@ -369,7 +370,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase {
             }
             if (this.importBtn != null && this.importBtn.isMouseOver(mouseX, mouseY)) {
                 boolean s = importTask.apply(null);
-                Screen screen = Minecraft.getInstance().screen;
+                Screen screen = Platform.screen(Minecraft.getInstance());
                 if (screen instanceof GuiBase guiBase) {
                     if(s){
                         guiBase.initGui();

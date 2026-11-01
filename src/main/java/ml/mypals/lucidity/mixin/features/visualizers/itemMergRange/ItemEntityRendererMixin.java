@@ -6,7 +6,6 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 
 import ml.mypals.lucidity.utils.DeferredGeometry;
 import fi.dy.masa.malilib.util.data.Color4f;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.*;
 import net.minecraft.client.renderer.entity.ItemEntityRenderer;
 import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;

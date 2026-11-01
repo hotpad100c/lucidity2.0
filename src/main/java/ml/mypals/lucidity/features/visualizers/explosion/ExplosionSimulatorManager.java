@@ -254,7 +254,7 @@ public class ExplosionSimulatorManager {
 
             case null, default -> null;
         };
-        return blockPos == null?entityCenter:blockPos.getCenter();
+        return blockPos == null?entityCenter:Vec3.atCenterOf(blockPos);
     }
 
     private static Float getExplosionRadius(@Nullable Entity entity,@Nullable BlockPos pos) {

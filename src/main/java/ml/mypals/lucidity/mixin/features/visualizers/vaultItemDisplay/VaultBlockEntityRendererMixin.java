@@ -2,7 +2,6 @@ package ml.mypals.lucidity.mixin.features.visualizers.vaultItemDisplay;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.VaultRenderer;
 import net.minecraft.client.renderer.entity.ItemEntityRenderer;
 import net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity;

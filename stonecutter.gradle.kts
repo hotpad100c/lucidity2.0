@@ -17,4 +17,17 @@ stonecutter parameters {
     swaps["minecraft"] = "\"" + node.metadata.version + "\";"
     constants["release"] = property("mod.id") != "template"
     dependencies["fapi"] = node.project.property("deps.fabric_api") as String
+
+    listOf(
+        "BlockEntityType.CALIBRATED_SCULK_SENSOR" to "net.minecraft.world.level.block.entity.BlockEntityTypes.CALIBRATED_SCULK_SENSOR",
+        "BlockEntityType.SCULK_SENSOR" to "net.minecraft.world.level.block.entity.BlockEntityTypes.SCULK_SENSOR",
+        "BlockEntityType.SCULK_SHRIEKER" to "net.minecraft.world.level.block.entity.BlockEntityTypes.SCULK_SHRIEKER",
+        "EntityType.BREEZE_WIND_CHARGE" to "net.minecraft.world.entity.EntityTypes.BREEZE_WIND_CHARGE",
+        "import fi.dy.masa.malilib.util.JsonUtils;" to "import fi.dy.masa.malilib.util.data.json.JsonUtils;"
+    ).forEach { (old, new) ->
+        replacements.string {
+            direction = eval(current.version, ">=26.2")
+            replace(old, new)
+        }
+    }
 }

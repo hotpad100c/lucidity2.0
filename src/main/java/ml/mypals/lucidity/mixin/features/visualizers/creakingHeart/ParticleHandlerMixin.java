@@ -44,7 +44,7 @@ public class ParticleHandlerMixin {
             ShapeManagers.addShape(
                     Identifier.fromNamespaceAndPath(MOD_ID, "creaking_heart_pos_"+pos.hashCode()),
                     ShapeGenerator.generateBoxFace()
-                            .aabb(pos.getCenter().subtract(0.5),pos.getCenter().add(0.5))
+                            .aabb(Vec3.atCenterOf(pos).subtract(0.5),Vec3.atCenterOf(pos).add(0.5))
                             .color(0)
                             .seeThrough(true)
                             .transform(t -> {

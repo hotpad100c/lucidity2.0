@@ -30,7 +30,7 @@ public class DragonWaypointManager {
         Minecraft mc = Minecraft.getInstance();
         Level level = mc.level;
         if(ENDER_DRAGON_WAYPOINTS_VISUALIZE.getBooleanValue() && !needUpdate &&  level != null && level.dimension() == Level.END){
-            if(mc.isSingleplayer() && mc.getSingleplayerServer()!=null){
+            if(mc.hasSingleplayerServer() && mc.getSingleplayerServer()!=null){
                 level = mc.getSingleplayerServer().getLevel(Level.END);
             }
             if(!isNodesAccurate(level)){

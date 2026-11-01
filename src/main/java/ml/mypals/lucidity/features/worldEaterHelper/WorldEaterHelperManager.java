@@ -1,5 +1,6 @@
 package ml.mypals.lucidity.features.worldEaterHelper;
 
+import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.lucidity.selectiverendering.render.hiding.AlphaGetter;
 import ml.mypals.lucidity.utils.BlockMatchRule;
 import net.minecraft.client.Minecraft;
@@ -38,7 +39,7 @@ public class WorldEaterHelperManager {
 
     public static void refresh() {
         resolveTargetBlocksFromString(WORLD_EATER_MINE_HELPER_TARGETS.getStrings());
-        Minecraft.getInstance().levelRenderer.allChanged();
+        Platform.rebuildAll();
     }
 
     public static void resolveTargetBlocksFromString(List<String> blockStrings) {
@@ -54,7 +55,7 @@ public class WorldEaterHelperManager {
         }
 
         if (Minecraft.getInstance().level != null) {
-            Minecraft.getInstance().levelRenderer.allChanged();
+            Platform.rebuildAll();
         }
     }
 

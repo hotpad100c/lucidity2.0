@@ -101,22 +101,22 @@ public class NetherPosCaculatorManager {
 
             overworldPosInd = ShapeGenerator.generateBoxFace()
                     .size(new Vec3(1,1,1))
-                    .aabb(overworldPos.getCenter().subtract(0.5,0.5,0.5),overworldPos.getCenter().add(0.5,0.5,0.5))
+                    .aabb(Vec3.atCenterOf(overworldPos).subtract(0.5,0.5,0.5),Vec3.atCenterOf(overworldPos).add(0.5,0.5,0.5))
                     .color(color)
                     .seeThrough(true)
                     .transform(transformer->{
-                        float size = scaleByDistance(overworldPos.getCenter(),1f,20f);
+                        float size = scaleByDistance(Vec3.atCenterOf(overworldPos),1f,20f);
                         transformer.setDimension(new Vec3(size,size,size));
                     })
                     .build(Shape.RenderingType.BATCH);
 
             netherPosInd = ShapeGenerator.generateBoxFace()
                     .size(new Vec3(1,1,1))
-                    .aabb(netherpos.getCenter().subtract(0.5,0.5,0.5),netherpos.getCenter().add(0.5,0.5,0.5))
+                    .aabb(Vec3.atCenterOf(netherpos).subtract(0.5,0.5,0.5),Vec3.atCenterOf(netherpos).add(0.5,0.5,0.5))
                     .color(color)
                     .seeThrough(true)
                     .transform(transformer->{
-                        float size = scaleByDistance(netherpos.getCenter(),1f,20f);
+                        float size = scaleByDistance(Vec3.atCenterOf(netherpos),1f,20f);
                         transformer.setDimension(new Vec3(size,size,size));
                     })
                     .build(Shape.RenderingType.BATCH);

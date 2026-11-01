@@ -1,5 +1,6 @@
 package ml.mypals.lucidity.hotkeys;
 
+import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import com.mojang.blaze3d.platform.InputConstants;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.Message;
@@ -26,14 +27,14 @@ public class HotkeyCallbacks {
     public static void init ()
     {
         Callbacks callback = new Callbacks();
-        LucidityConfigs.Other.EXPORTABLE_LIST.setValueChangeCallback(bl ->{Screen screen = Minecraft.getInstance().screen;if (screen instanceof GuiBase guiBase) {guiBase.initGui();}});
+        LucidityConfigs.Other.EXPORTABLE_LIST.setValueChangeCallback(bl ->{Screen screen = Platform.screen(Minecraft.getInstance());if (screen instanceof GuiBase guiBase) {guiBase.initGui();}});
         LucidityConfigs.Generic.OPEN_CONFIG_GUI.getKeybind().setCallback(callback);
         LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_TARGETS.setValueChangeCallback(configStringList -> WorldEaterHelperManager.refresh());
         LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_HEIGHT.setValueChangeCallback(configFloat -> WorldEaterHelperManager.refresh());
-        FeatureToggle.FLUID_TRANSPARENCY_OVERRIDE.setValueChangeCallback(iConfigBoolean -> Minecraft.getInstance().levelRenderer.allChanged());
+        FeatureToggle.FLUID_TRANSPARENCY_OVERRIDE.setValueChangeCallback(iConfigBoolean -> Platform.rebuildAll());
         FeatureToggle.WORLD_EATER_MINE_HELPER.setValueChangeCallback(iConfigBoolean -> WorldEaterHelperManager.refresh());
-        FeatureToggle.FLUID_SOURCE_HIGHLIGHT.setValueChangeCallback(iConfigBoolean -> Minecraft.getInstance().levelRenderer.allChanged());
-        FeatureToggle.BLOCK_NO_RANDOM_OFFSET.setValueChangeCallback(iConfigBoolean -> Minecraft.getInstance().levelRenderer.allChanged());
+        FeatureToggle.FLUID_SOURCE_HIGHLIGHT.setValueChangeCallback(iConfigBoolean -> Platform.rebuildAll());
+        FeatureToggle.BLOCK_NO_RANDOM_OFFSET.setValueChangeCallback(iConfigBoolean -> Platform.rebuildAll());
         ImageRendererConfigs.IMAGES.setValueChangeCallback(configStringList -> ImageRenderManager.prepareImages());
     }
     public static class Callbacks implements IHotkeyCallback {

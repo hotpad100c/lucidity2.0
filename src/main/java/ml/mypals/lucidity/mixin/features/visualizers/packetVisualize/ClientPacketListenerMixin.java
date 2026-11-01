@@ -1,5 +1,6 @@
 package ml.mypals.lucidity.mixin.features.visualizers.packetVisualize;
 
+import net.minecraft.world.phys.Vec3;
 import ml.mypals.lucidity.utils.LucidityColorHelper;
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
 import ml.mypals.ryansrenderingkit.shape.Shape;
@@ -30,8 +31,8 @@ public class ClientPacketListenerMixin {
         if(BLOCK_EVENT_VISUALIZE.getBooleanValue()) {
             BoxWireframeShape boxShape = ShapeGenerator.generateBoxWireframe()
                     .construction(BoxShape.BoxConstructionType.CORNERS)
-                    .aabb(packet.getPos().getCenter().subtract(0.5,0.5,0.5),
-                            packet.getPos().getCenter().add(0.5,0.5,0.5))
+                    .aabb(Vec3.atCenterOf(packet.getPos()).subtract(0.5,0.5,0.5),
+                            Vec3.atCenterOf(packet.getPos()).add(0.5,0.5,0.5))
                     .transform((boxTransformer -> {
                         Shape shape = boxTransformer.getShape();
                         if(!BLOCK_EVENT_VISUALIZE.getBooleanValue()){
@@ -54,7 +55,7 @@ public class ClientPacketListenerMixin {
             boxShape);
             TextShape textShape = ShapeGenerator.generateText()
                     .texts(packet.getBlock().getName().getString(),"Type:"+packet.getB0(),"Data:"+packet.getB1())
-                    .pos(packet.getPos().above().getCenter())
+                    .pos(Vec3.atCenterOf(packet.getPos().above()))
                     .shadow(false)
                     .outline(false)
                     .billBoardMode(TextShape.BillBoardMode.ALL)

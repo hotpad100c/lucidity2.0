@@ -6,7 +6,6 @@ import net.minecraft.client.renderer.blockentity.state.SpawnerRenderState;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.SpawnerRenderer;
 import net.minecraft.client.renderer.blockentity.TrialSpawnerRenderer;
 import net.minecraft.client.renderer.blockentity.VaultRenderer;

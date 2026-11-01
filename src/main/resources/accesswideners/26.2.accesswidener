@@ -21,8 +21,5 @@ accessible field net/minecraft/client/renderer/rendertype/RenderType state Lnet/
 accessible method net/minecraft/client/renderer/rendertype/RenderType create (Ljava/lang/String;Lnet/minecraft/client/renderer/rendertype/RenderSetup;)Lnet/minecraft/client/renderer/rendertype/RenderType;
 accessible field net/minecraft/client/renderer/rendertype/RenderSetup pipeline Lcom/mojang/blaze3d/pipeline/RenderPipeline;
 accessible field net/minecraft/client/renderer/rendertype/RenderSetup textures Ljava/util/Map;
-accessible field net/minecraft/client/renderer/rendertype/RenderSetup bufferSize I
 accessible field net/minecraft/client/renderer/rendertype/RenderSetup affectsCrumbling Z
 accessible field net/minecraft/client/renderer/rendertype/RenderSetup sortOnUpload Z
-accessible field net/minecraft/client/renderer/MultiBufferSource$BufferSource fixedBuffers Ljava/util/SequencedMap;
-accessible field net/minecraft/client/renderer/MultiBufferSource$BufferSource sharedBuffer Lcom/mojang/blaze3d/vertex/ByteBufferBuilder;

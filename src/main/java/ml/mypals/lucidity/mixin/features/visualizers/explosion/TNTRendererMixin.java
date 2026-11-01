@@ -32,7 +32,11 @@ public abstract class TNTRendererMixin extends EntityRenderer<PrimedTnt, TntRend
             float time = tntRenderState.fuseRemainingInTicks;
             float rounded = Math.round(time * 10f) / 10f;
             Component component = Component.literal("" + rounded).withStyle(time <= 20 ? ChatFormatting.RED : ChatFormatting.WHITE);
+            //? if >=26.2 {
+            /*submitNodeCollector.submitNameTag(poseStack, new Vec3(0, 0.6, 0), 0, component, !tntRenderState.isDiscrete, tntRenderState.lightCoords, cameraRenderState);
+            *///?} else {
             submitNodeCollector.submitNameTag(poseStack, new Vec3(0, 0.6, 0), 0, component, !tntRenderState.isDiscrete, tntRenderState.lightCoords, tntRenderState.distanceToCameraSq, cameraRenderState);
+            //?}
         }
     }
 }
