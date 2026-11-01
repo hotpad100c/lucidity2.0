@@ -1,5 +1,6 @@
 package ml.mypals.lucidity.mixin.features.visualizers.vaultItemDisplay;
 
+import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.blockentity.VaultRenderer;
@@ -41,7 +42,7 @@ public class VaultBlockEntityRendererMixin {
         if (VAULT_ITEM_DISPLAY.getBooleanValue()) {
             poseStack.pushPose();
             poseStack.translate(0.5, 0.4F + 1.0F, 0.5);
-            poseStack.mulPose(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
+            poseStack.mulPose(Platform.camera(Minecraft.getInstance()).rotation());
 
             if(vaultRenderState.displayItem != null) {
                 ItemEntityRenderer.submitMultipleFromCount(

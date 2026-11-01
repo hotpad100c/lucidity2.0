@@ -44,6 +44,12 @@ import java.util.function.Function;
 import static ml.mypals.lucidity.LucidityModInfo.MOD_ID;
 import static ml.mypals.lucidity.config.ImageRendererConfigs.*;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+//? if >=26.2 {
+/*import com.mojang.blaze3d.vertex.PoseStack;
+import ml.mypals.ryansrenderingkit.utils.Helpers;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeStorage;
+*///?}
 import static net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED_SNIPPET;
 public class MediaShape extends Shape implements EmptyMesh {
 
@@ -58,7 +64,9 @@ public class MediaShape extends Shape implements EmptyMesh {
                 RenderType.create("media_shape_texture",
                 RenderSetup.builder(RenderPipelines.GUI_TEXTURED)
                         .withTexture("Sampler0", identifier)
+                        //? if <26.2 {
                         .bufferSize(1536)
+                        //?}
                         .createRenderSetup()));
     }
 
@@ -222,6 +230,18 @@ public class MediaShape extends Shape implements EmptyMesh {
         this.modelVertexes.add(new Vec3(scaledWidth, scaledHeight, 0));
         this.modelVertexes.add(new Vec3(-scaledWidth, scaledHeight, 0));
 
+        //? if >=26.2 {
+        /*SubmitNodeStorage storage = new SubmitNodeStorage();
+        PoseStack poseStack = new PoseStack();
+        poseStack.last().pose().set(builder.getPositionMatrix());
+        storage.submitCustomGeometry(poseStack, MEDIA_SHAPE_RENDER_TYPE.apply(currentTextureId), (pose, consumer) -> {
+                    consumer.addVertex(pose, (float) modelVertexes.get(0).x, (float) modelVertexes.get(0).y, (float) modelVertexes.get(0).z) .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(0.0f, 1.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
+                    consumer.addVertex(pose, (float) modelVertexes.get(1).x, (float) modelVertexes.get(1).y, (float) modelVertexes.get(1).z) .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(1.0f, 1.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
+                    consumer.addVertex(pose, (float) modelVertexes.get(2).x, (float) modelVertexes.get(2).y, (float) modelVertexes.get(2).z) .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(1.0f, 0.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
+                    consumer.addVertex(pose, (float) modelVertexes.get(3).x, (float) modelVertexes.get(3).y, (float) modelVertexes.get(3).z) .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(0.0f, 0.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
+        });
+        Helpers.renderFeatures(Minecraft.getInstance(), storage);
+        *///?} else {
         BufferBuilder bufferBuilder = Tesselator.getInstance().begin(
                 VertexFormat.Mode.QUADS,
                 DefaultVertexFormat.POSITION_TEX_COLOR
@@ -251,6 +271,7 @@ public class MediaShape extends Shape implements EmptyMesh {
         renderType.draw(bufferBuilder.buildOrThrow());
         GlStateManager._enableCull();
         if (this.seeThrough) GlStateManager._enableDepthTest();
+        //?}
     }
 
     private void updateAnimationFrame() {

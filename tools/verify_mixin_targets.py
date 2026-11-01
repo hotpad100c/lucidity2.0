@@ -260,7 +260,7 @@ def main():
     index = build_index()
     cp = Classpath(index)
     print("classpath: %d 个类" % len(index), file=sys.stderr)
-    problems = scan(cp, os.path.join("src", "main", "java"))
+    problems = scan(cp, os.environ.get("LUCIDITY_SRC") or os.path.join("src", "main", "java"))
     if not problems:
         print("所有 mixin 注入目标都存在。")
         return 0

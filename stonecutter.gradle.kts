@@ -23,6 +23,7 @@ stonecutter parameters {
         "BlockEntityType.SCULK_SENSOR" to "net.minecraft.world.level.block.entity.BlockEntityTypes.SCULK_SENSOR",
         "BlockEntityType.SCULK_SHRIEKER" to "net.minecraft.world.level.block.entity.BlockEntityTypes.SCULK_SHRIEKER",
         "EntityType.BREEZE_WIND_CHARGE" to "net.minecraft.world.entity.EntityTypes.BREEZE_WIND_CHARGE",
+        "EntityType.WIND_CHARGE" to "net.minecraft.world.entity.EntityTypes.WIND_CHARGE",
         "import fi.dy.masa.malilib.util.JsonUtils;" to "import fi.dy.masa.malilib.util.data.json.JsonUtils;"
     ).forEach { (old, new) ->
         replacements.string {

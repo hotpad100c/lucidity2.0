@@ -3,7 +3,6 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.*;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.world.phys.AABB;
@@ -11,25 +10,6 @@ import net.minecraft.world.phys.AABB;
 public class LucidityRenderUtils {
     public static void renderBox(PoseStack poseStack,VertexConsumer vertexConsumer, AABB aABB, float f, float g, float h, float i) {
         renderBox(poseStack, vertexConsumer, aABB.minX, aABB.minY, aABB.minZ, aABB.maxX, aABB.maxY, aABB.maxZ, f, g, h, i, f, g, h);
-    }
-    public static void renderBox(PoseStack poseStack, AABB aABB, float f, float g, float h, float i) {
-
-
-        RenderType renderType = RenderTypes.translucentMovingBlock();
-        Tesselator tessellator = Tesselator.getInstance();
-        BufferBuilder vertexConsumer = tessellator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        renderBox(poseStack, vertexConsumer, aABB.minX, aABB.minY, aABB.minZ, aABB.maxX, aABB.maxY, aABB.maxZ, f, g, h, i, f, g, h);
-        try {
-            MeshData builtBuffer = vertexConsumer.buildOrThrow();
-            GlStateManager._enableBlend();
-            GlStateManager._enablePolygonOffset();
-            GlStateManager._polygonOffset(1,1);
-
-            renderType.draw(builtBuffer);
-            GlStateManager._disableBlend();
-            builtBuffer.close();
-        }catch (Exception ignored) {
-        }
     }
     public static void renderBox(PoseStack poseStack,VertexConsumer vertexConsumer, double d, double e, double f, double g, double h, double i, float j, float k, float l, float m, float n, float o, float p) {
 
