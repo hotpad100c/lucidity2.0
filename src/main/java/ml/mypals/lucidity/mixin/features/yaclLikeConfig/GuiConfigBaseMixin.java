@@ -9,7 +9,7 @@ import fi.dy.masa.malilib.gui.button.ButtonBase;
 import fi.dy.masa.malilib.gui.widgets.WidgetConfigOption;
 import fi.dy.masa.malilib.gui.widgets.WidgetListConfigOptions;
 import fi.dy.masa.malilib.render.GuiContext;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -49,11 +49,7 @@ public abstract class GuiConfigBaseMixin extends GuiListBase<GuiConfigsBase.Conf
     }
 
     @Override
-    //? if >=26.1 {
-    /*public void extractRenderState(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
-    *///?} else {
-    public void render(GuiGraphics drawContext, int mouseX, int mouseY, float partialTicks) {
-    //?}
+    public void extractRenderState(GuiGraphicsExtractor drawContext, int mouseX, int mouseY, float partialTicks) {
         if(YACL_STYLE.getBooleanValue()){
             GuiContext ctx = GuiContext.fromGuiGraphics(drawContext);
 
@@ -73,7 +69,7 @@ public abstract class GuiConfigBaseMixin extends GuiListBase<GuiConfigsBase.Conf
             });
 
         }else{
-            super.render(drawContext, mouseX, mouseY, partialTicks);
+            super.extractRenderState(drawContext, mouseX, mouseY, partialTicks);
         }
     }
     @Unique
@@ -95,21 +91,17 @@ public abstract class GuiConfigBaseMixin extends GuiListBase<GuiConfigsBase.Conf
         return r;
     }
     @Override
-    //? if >=26.1 {
-    /*public void extractBackground(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
-    *///?} else {
-    public void renderBackground(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
-    //?}
+    public void extractBackground(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
         if(!YACL_STYLE.getBooleanValue()){
-            super.renderBackground(guiGraphics, mouseX, mouseY, partialTicks);
+            super.extractBackground(guiGraphics, mouseX, mouseY, partialTicks);
         }
     }
     @Unique
-    private void lucidity$renderYaclBackground(GuiGraphics guiGraphics, float partialTicks) {
+    private void lucidity$renderYaclBackground(GuiGraphicsExtractor guiGraphics, float partialTicks) {
         if (this.minecraft.level == null) {
-            this.renderPanorama(guiGraphics, partialTicks);
+            this.extractPanorama(guiGraphics, partialTicks);
         }
-        this.renderMenuBackground(guiGraphics);
+        this.extractMenuBackground(guiGraphics);
         guiGraphics.blit( RenderPipelines.GUI_TEXTURED,Screen.HEADER_SEPARATOR, 0, this.getListY() - 6, 0.0F, 0.0F, this.width, 2, 32, 2);
         guiGraphics.blit( RenderPipelines.GUI_TEXTURED,Screen.FOOTER_SEPARATOR, 0, this.getListY()+this.getBrowserHeight(), 0.0F, 0.0F, this.width, 2, 32, 2);
     }

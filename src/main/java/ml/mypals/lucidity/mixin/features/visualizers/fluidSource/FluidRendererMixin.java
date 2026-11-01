@@ -1,7 +1,6 @@
 package ml.mypals.lucidity.mixin.features.visualizers.fluidSource;
 
-//? if >=26.1 {
-/*import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import ml.mypals.lucidity.features.visualizers.fluidSource.FluidSourceResourceLoader;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
@@ -25,4 +24,3 @@ public class FluidRendererMixin {
         return FluidSourceResourceLoader.highlight(original.call(models, fluidState), level, pos, fluidState);
     }
 }
-*///?}

@@ -1,7 +1,7 @@
 package ml.mypals.lucidity.datagen.lang;
 
 import ml.mypals.lucidity.Lucidity;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider;
 import net.minecraft.core.HolderLookup;
 
@@ -14,7 +14,7 @@ public class LucidityLanguageProvider extends FabricLanguageProvider {
     private final Map<String, String> translations = new HashMap<>();
 
 
-    protected LucidityLanguageProvider(FabricDataOutput dataOutput, String languageCode, CompletableFuture<HolderLookup.Provider> registryLookup) {
+    protected LucidityLanguageProvider(FabricPackOutput dataOutput, String languageCode, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(dataOutput, languageCode, registryLookup);
     }
 

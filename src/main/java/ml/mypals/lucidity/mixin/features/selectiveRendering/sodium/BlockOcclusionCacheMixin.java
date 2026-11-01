@@ -17,7 +17,7 @@ import static ml.mypals.lucidity.features.selectiveRendering.SelectiveRenderingM
 // 并且从四个参数收成了 shouldDrawSide(Direction)——方块位置和状态改从实例字段读。
 // （类名沿用旧的，避免改动 mixin 配置。）
 import net.caffeinemc.mods.sodium.client.render.model.AbstractBlockRenderContext;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 
 @Mixin(value = AbstractBlockRenderContext.class, remap = false)
 public class BlockOcclusionCacheMixin {

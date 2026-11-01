@@ -12,7 +12,7 @@ import net.minecraft.world.level.block.entity.vault.VaultBlockEntity;
 import net.minecraft.world.level.block.entity.vault.VaultClientData;
 import net.minecraft.world.phys.Vec3;
 import com.llamalad7.mixinextras.sugar.Local;
-import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.state.VaultRenderState;
 import net.minecraft.util.RandomSource;

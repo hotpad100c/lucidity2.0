@@ -2,7 +2,7 @@ package ml.mypals.lucidity.mixin.features.visualizers.itemMergRange;
 
 import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 
 import ml.mypals.lucidity.utils.DeferredGeometry;
 import fi.dy.masa.malilib.util.data.Color4f;

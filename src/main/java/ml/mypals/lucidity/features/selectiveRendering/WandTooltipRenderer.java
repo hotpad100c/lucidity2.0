@@ -4,7 +4,7 @@ import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.*;
@@ -94,7 +94,7 @@ public class WandTooltipRenderer {
             }
         }
     }
-    public static void renderWandTooltip(GuiGraphics context) {
+    public static void renderWandTooltip(GuiGraphicsExtractor context) {
         Minecraft client = Minecraft.getInstance();
         Player player = client.player;
         assert player != null;
@@ -127,7 +127,7 @@ public class WandTooltipRenderer {
             }
 
             int textX = x + (item.icon != null ? 20 : 0);
-            context.drawString(client.font, item.text, textX, y + 4, item.color, true);
+            context.text(client.font, item.text, textX, y + 4, item.color, true);
 
             y += lineHeight;
             renderWandModeIcon(context);
@@ -136,7 +136,7 @@ public class WandTooltipRenderer {
 
 
     }
-    public static void renderWandModeIcon(GuiGraphics context) {
+    public static void renderWandModeIcon(GuiGraphicsExtractor context) {
         Minecraft client = Minecraft.getInstance();
         Player player = client.player;
         WandActionsManager.WandApplyToMode wandApplyToMode = APPLY_TARGET_MODE.getOptionListValue();
@@ -154,7 +154,7 @@ public class WandTooltipRenderer {
         GlStateManager._enableBlend();
         context.blit(RenderPipelines.GUI_TEXTURED,Identifier.fromNamespaceAndPath(MOD_ID, wandApplyToMode.getIcon()), x, y, 0, 0, iconWidth, iconWidth, iconWidth, iconWidth);
         GlStateManager._disableBlend();
-        context.drawString(client.font, Component.translatable(wandApplyToMode.getTranslationKey()), x+iconWidth+2, y+(iconWidth/2), 0xFFFFFFE0, true);
+        context.text(client.font, Component.translatable(wandApplyToMode.getTranslationKey()), x+iconWidth+2, y+(iconWidth/2), 0xFFFFFFE0, true);
 
         String translationKey = "-";
         Identifier secondIcon = switch (wandApplyToMode) {
@@ -174,7 +174,7 @@ public class WandTooltipRenderer {
         GlStateManager._enableBlend();
         context.blit(RenderPipelines.GUI_TEXTURED, secondIcon, x , y + iconWidth/2, 0, 0, iconWidth, iconWidth, iconWidth, iconWidth);
         GlStateManager._disableBlend();
-        context.drawString(client.font, Component.translatable(translationKey), x+iconWidth, y + iconWidth, 0xFFFFFFE0, true);
+        context.text(client.font, Component.translatable(translationKey), x+iconWidth, y + iconWidth, 0xFFFFFFE0, true);
 
     }
 }

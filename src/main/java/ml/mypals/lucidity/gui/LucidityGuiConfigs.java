@@ -21,7 +21,7 @@ import ml.mypals.lucidity.LucidityModInfo;
 import ml.mypals.lucidity.config.*;
 import ml.mypals.lucidity.features.yaclLikeConfig.YaclLikeConfigTab;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -64,15 +64,11 @@ public class LucidityGuiConfigs extends GuiConfigsBase {
         return true;
     }
     @Override
-    //? if >=26.1 {
-    /*public void extractBackground(@NotNull GuiGraphics guiGraphics, int i, int j, float f) {
-    *///?} else {
-    public void renderBackground(@NotNull GuiGraphics guiGraphics, int i, int j, float f) {
-    //?}
+    public void extractBackground(@NotNull GuiGraphicsExtractor guiGraphics, int i, int j, float f) {
         if (this.minecraft.level == null) {
-            this.renderPanorama(guiGraphics, f);
+            this.extractPanorama(guiGraphics, f);
         }
-        this.renderMenuBackground(guiGraphics);
+        this.extractMenuBackground(guiGraphics);
         guiGraphics.blit( RenderPipelines.GUI_TEXTURED,Screen.HEADER_SEPARATOR, 0, this.getListY() - 6, 0.0F, 0.0F, this.width, 2, 32, 2);
 
         guiGraphics.blit( RenderPipelines.GUI_TEXTURED,Screen.HEADER_SEPARATOR, 0, this.getListY()+this.getBrowserHeight(), 0.0F, 0.0F, this.width, 2, 32, 2);

@@ -141,7 +141,7 @@ public abstract class NaturalSpawnerMixin {
             List<Color> generated = new ArrayList<>();
 
 
-            ChunkPos chunkPos = new ChunkPos(trace.initial);
+            ChunkPos chunkPos = ChunkPos.containing(trace.initial);
             Level level = mob.level();
 
             BlockPos minPos = new BlockPos(chunkPos.getMinBlockX(),level.getMinY(),chunkPos.getMinBlockZ());

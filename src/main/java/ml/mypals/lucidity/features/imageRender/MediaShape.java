@@ -1,13 +1,9 @@
 package ml.mypals.lucidity.features.imageRender;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
-//? if >=26.1 {
-/*import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.platform.CompareOp;
-*///?} else {
-import com.mojang.blaze3d.platform.DepthTestFunction;
-//?}
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
@@ -55,11 +51,7 @@ public class MediaShape extends Shape implements EmptyMesh {
     private static final Function<Identifier, RenderType> MEDIA_SHAPE_RENDER_TYPE;
     static {
         MEDIA_SHAPE_TEXTURE = RenderPipelines.register(RenderPipeline.builder(GUI_TEXTURED_SNIPPET)
-                //? if >=26.1 {
-                /*.withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN, true))
-                *///?} else {
-                .withDepthWrite(true).withDepthTestFunction(DepthTestFunction.GREATER_DEPTH_TEST)
-                //?}
+                .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN, true))
                 .withCull(false).withLocation("pipeline/gui_textured").build());
 
         MEDIA_SHAPE_RENDER_TYPE = Util.memoize((identifier) ->
@@ -239,16 +231,16 @@ public class MediaShape extends Shape implements EmptyMesh {
 
         bufferBuilder.addVertex(builder.getPositionMatrix(),
                         (float) modelVertexes.get(0).x, (float) modelVertexes.get(0).y, (float) modelVertexes.get(0).z)
-                .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(0.0f, 1.0f).setLight(LightTexture.FULL_BRIGHT);
+                .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(0.0f, 1.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
         bufferBuilder.addVertex(builder.getPositionMatrix(),
                         (float) modelVertexes.get(1).x, (float) modelVertexes.get(1).y, (float) modelVertexes.get(1).z)
-                .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(1.0f, 1.0f).setLight(LightTexture.FULL_BRIGHT);
+                .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(1.0f, 1.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
         bufferBuilder.addVertex(builder.getPositionMatrix(),
                         (float) modelVertexes.get(2).x, (float) modelVertexes.get(2).y, (float) modelVertexes.get(2).z)
-                .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(1.0f, 0.0f).setLight(LightTexture.FULL_BRIGHT);
+                .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(1.0f, 0.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
         bufferBuilder.addVertex(builder.getPositionMatrix(),
                         (float) modelVertexes.get(3).x, (float) modelVertexes.get(3).y, (float) modelVertexes.get(3).z)
-                .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(0.0f, 0.0f).setLight(LightTexture.FULL_BRIGHT);
+                .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(0.0f, 0.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
 
 
         RenderType renderType = MEDIA_SHAPE_RENDER_TYPE.apply(currentTextureId);

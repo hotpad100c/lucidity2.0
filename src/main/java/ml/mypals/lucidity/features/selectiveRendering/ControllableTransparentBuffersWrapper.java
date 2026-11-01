@@ -28,7 +28,7 @@ public class ControllableTransparentBuffersWrapper extends MultiBufferSource.Buf
         return multiBufferSource.getBuffer(real);
     }
     public @NotNull VertexConsumer getTransparentBuffer(@NotNull RenderType renderType, int transparencySource) {
-        if (renderType.format() == DefaultVertexFormat.NEW_ENTITY) {
+        if (renderType.format() == DefaultVertexFormat.ENTITY) {
             return multiBufferSource.getBuffer(
                     SelectiveRenderingRenderTypes.hiddenVariantOf(renderType, transparencySource));
         }

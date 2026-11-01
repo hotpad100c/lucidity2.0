@@ -17,10 +17,10 @@ import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexE
 import net.caffeinemc.mods.sodium.client.render.model.MutableQuadViewImpl;
 import net.caffeinemc.mods.sodium.client.render.model.AbstractBlockRenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
-import net.minecraft.client.renderer.block.model.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.resources.model.QuadCollection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -51,7 +51,7 @@ public abstract class BlockRendererMixin extends AbstractBlockRenderContext {
                 this.quadLightData.br[i] = 1.0f;
             }
             for (int i = 0; i < 4; i++) {
-                this.quadLightData.lm[i] = LightTexture.FULL_BRIGHT;
+                this.quadLightData.lm[i] = LightCoordsUtil.FULL_BRIGHT;
             }
         }
     }
@@ -63,7 +63,7 @@ public abstract class BlockRendererMixin extends AbstractBlockRenderContext {
             ChunkVertexEncoder.Vertex[] vertices = this.vertices;
             for (int dstIndex = 0; dstIndex < 4; ++dstIndex) {
                 ChunkVertexEncoder.Vertex out = vertices[dstIndex];
-                out.light = LightTexture.FULL_BRIGHT;
+                out.light = LightCoordsUtil.FULL_BRIGHT;
             }
         }
     }

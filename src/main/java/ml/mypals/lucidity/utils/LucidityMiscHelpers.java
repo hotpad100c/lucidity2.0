@@ -55,10 +55,6 @@ public class LucidityMiscHelpers {
     }
 
     public static void overlayMessage(Player player, Component message) {
-        //? if >=26.1 {
-        /*player.sendOverlayMessage(message);
-        *///?} else {
-        player.displayClientMessage(message, true);
-        //?}
+        player.sendOverlayMessage(message);
     }
 }

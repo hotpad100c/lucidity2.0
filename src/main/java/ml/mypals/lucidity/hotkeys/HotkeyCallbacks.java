@@ -13,7 +13,7 @@ import ml.mypals.lucidity.config.FeatureToggle;
 import ml.mypals.lucidity.features.imageRender.ImageRenderManager;
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
 import ml.mypals.lucidity.gui.LucidityGuiConfigs;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -55,19 +55,19 @@ public class HotkeyCallbacks {
     }
     public static void registerVanillaKeyBindings()
     {
-        addArea = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        addArea = KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key.selective_renderings.addSelection",
             InputConstants.Type.KEYSYM,
             GLFW_KEY_EQUAL,
             SELECTIVE_RENDERING
         ));
-        switchRenderMode = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        switchRenderMode = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.selective_renderings.renderingMode",
                 InputConstants.Type.KEYSYM,
                 GLFW_KEY_LEFT_ALT,
                 SELECTIVE_RENDERING
         ));
-        deleteArea = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        deleteArea = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.selective_renderings.removeSelection",
                 InputConstants.Type.KEYSYM,
                 GLFW_KEY_MINUS,

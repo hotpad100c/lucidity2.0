@@ -1,11 +1,7 @@
 package ml.mypals.lucidity.mixin.features.tisMicroTimingHighlight;
 
 import net.minecraft.client.gui.Font;
-//? if >=26.1 {
-/*import net.minecraft.client.gui.screens.Screen;
-*///?} else {
-import net.minecraft.client.gui.GuiGraphics;
-//?}
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -22,18 +18,10 @@ import static ml.mypals.lucidity.features.tisMicroTiminghighlight.MicroTimingAna
 import static ml.mypals.lucidity.features.tisMicroTiminghighlight.MicrotimingKeyWorldTracker.*;
 
 
-//? if >=26.1 {
-/*@Mixin(Screen.class)
-*///?} else {
-@Mixin(GuiGraphics.class)
-//?}
+@Mixin(Screen.class)
 public abstract class GuiGraphicsMixin {
 
-    //? if >=26.1 {
-    /*@Inject(method = "componentHoverEffect",at =@At("HEAD"))
-    *///?} else {
-    @Inject(method = "renderComponentHoverEffect",at =@At("HEAD"))
-    //?}
+    @Inject(method = "componentHoverEffect",at =@At("HEAD"))
     public void renderComponentHoverEffect(Font font, Style style, int i, int j, CallbackInfo ci) {
         if (MICROTIMING_MARKER_VISUALIZER.getBooleanValue() && style != null && style.getHoverEvent() != null) {
             HoverEvent hoverEvent = style.getHoverEvent();

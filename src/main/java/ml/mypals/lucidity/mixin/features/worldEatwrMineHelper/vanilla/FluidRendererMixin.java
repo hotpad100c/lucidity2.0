@@ -7,11 +7,11 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import ml.mypals.lucidity.features.worldEaterHelper.TransformedVertexConsumer;
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.block.LiquidBlockRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -36,7 +36,7 @@ public abstract class FluidRendererMixin {
     value = "INVOKE"))
     public int tesselate(LiquidBlockRenderer instance, BlockAndTintGetter blockAndTintGetter, BlockPos blockPos, Operation<Integer> original){
 
-        return isRenderingTransformed.get() ? LightTexture.FULL_BRIGHT:original.call(instance,blockAndTintGetter,blockPos);
+        return isRenderingTransformed.get() ? LightCoordsUtil.FULL_BRIGHT:original.call(instance,blockAndTintGetter,blockPos);
     }
     @WrapMethod(method = "tesselate(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lcom/mojang/blaze3d/vertex/VertexConsumer;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/material/FluidState;)V")
     public void tesselateAdditional(BlockAndTintGetter blockAndTintGetter, BlockPos blockPos, VertexConsumer vertexConsumer, BlockState blockState, FluidState fluidState, Operation<Void> original) {

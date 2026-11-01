@@ -3,7 +3,7 @@ package ml.mypals.lucidity.mixin.features.visualizers.containerOutputPreview;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
@@ -41,7 +41,7 @@ public abstract class HandledScreenMixin<T extends AbstractContainerMenu> extend
     }
 
     @Unique
-    private void renderComparatorOutput(GuiGraphics context, int mouseX, int mouseY){
+    private void renderComparatorOutput(GuiGraphicsExtractor context, int mouseX, int mouseY){
         if (this.minecraft.player == null) {
             return;
         }
@@ -77,7 +77,7 @@ public abstract class HandledScreenMixin<T extends AbstractContainerMenu> extend
             int comparatorOutput = totalFullness > 0 ? (int) Math.floor(1 + averageFullness * 14) : 0;
 
             Component outputText = Component.literal(this.title.getString()).append(Component.literal("(C: " + comparatorOutput + ")").withStyle(ChatFormatting.GOLD));
-            context.drawString(this.font, outputText, this.titleLabelX, this.titleLabelY, -12566464, false);
+            context.text(this.font, outputText, this.titleLabelX, this.titleLabelY, -12566464, false);
         } else if(this.menu instanceof CrafterMenu crafterScreenHandler){
             int affectSlots = 0;
             for (Slot slot : crafterScreenHandler.slots) {
@@ -89,16 +89,16 @@ public abstract class HandledScreenMixin<T extends AbstractContainerMenu> extend
                 }
             }
             Component outputText = Component.literal(this.title.getString()).append(Component.literal("(C: " + affectSlots + ")").withStyle(ChatFormatting.GOLD));
-            context.drawString(this.font, outputText, this.titleLabelX, this.titleLabelY, -12566464, false);
+            context.text(this.font, outputText, this.titleLabelX, this.titleLabelY, -12566464, false);
 
         }else {
-            context.drawString(this.font, this.title, this.titleLabelX, this.titleLabelY, -12566464, false);
+            context.text(this.font, this.title, this.titleLabelX, this.titleLabelY, -12566464, false);
         }
-        context.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, -12566464, false);
+        context.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, -12566464, false);
     }
 
     @WrapMethod(method = "renderLabels")
-    private void drawForeground(GuiGraphics guiGraphics, int i, int j, Operation<Void> original) {
+    private void drawForeground(GuiGraphicsExtractor guiGraphics, int i, int j, Operation<Void> original) {
         if (!CONTAINER_SIGNAL_PREVIEW.getBooleanValue()) {
             original.call(guiGraphics, i, j);
         }else {

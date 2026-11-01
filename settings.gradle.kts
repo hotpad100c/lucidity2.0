@@ -16,14 +16,11 @@ stonecutter {
     create(rootProject) {
         // See https://stonecutter.kikugie.dev/wiki/start/#choosing-minecraft-versions
         versions(
-            "1.21.11"
-        ).buildscript("build.gradle.kts")
-        versions(
             "26.1",
             "26.2",
             "26.3"
-        ).buildscript("unobfuscated.gradle.kts")
-        vcsVersion = "1.21.11"
+        )
+        vcsVersion = "26.1"
     }
 
 }

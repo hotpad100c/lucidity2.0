@@ -20,11 +20,11 @@ import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.Transl
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.builder.ChunkMeshBufferBuilder;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkVertexEncoder;
 import net.caffeinemc.mods.sodium.client.world.LevelSlice;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -81,7 +81,7 @@ public class DefaultFluidRendererMixin {
         if (isRenderingTransformed.get()) {
             QuadLightData lightData = this.quadLightData;
             for (int i = 0; i < 4; i++) {
-                lightData.lm[i] = LightTexture.FULL_BRIGHT;
+                lightData.lm[i] = LightCoordsUtil.FULL_BRIGHT;
             }
         }
     }
