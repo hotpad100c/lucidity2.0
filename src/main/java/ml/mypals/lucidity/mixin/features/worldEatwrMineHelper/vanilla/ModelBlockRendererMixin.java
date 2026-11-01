@@ -1,73 +1,63 @@
 package ml.mypals.lucidity.mixin.features.worldEatwrMineHelper.vanilla;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
-import net.minecraft.CrashReport;
-import net.minecraft.CrashReportCategory;
-import net.minecraft.ReportedException;
 import net.minecraft.client.Minecraft;
-import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.client.renderer.block.ModelBlockRenderer;
-import net.minecraft.client.renderer.block.model.BlockModelPart;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.core.BlockPos;
-import net.minecraft.util.RandomSource;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockQuadOutput;
+import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.block.state.BlockState;
-import org.joml.Quaternionf;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.List;
-
-import static ml.mypals.lucidity.config.LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_HEIGHT;
 import static ml.mypals.lucidity.config.FeatureToggle.WORLD_EATER_MINE_HELPER;
 
 @Mixin(ModelBlockRenderer.class)
 public abstract class ModelBlockRendererMixin {
+    @Unique
+    private static final ThreadLocal<ModelBlockRenderer> COPY_RENDERER = ThreadLocal.withInitial(
+            () -> new ModelBlockRenderer(false, false, Minecraft.getInstance().getBlockColors()));
+    @Unique
+    private static final ThreadLocal<Boolean> RENDERING_COPY = ThreadLocal.withInitial(() -> false);
 
-    @Shadow public abstract void tesselateWithAO(BlockAndTintGetter par1, List<BlockModelPart> par2, BlockState par3, BlockPos par4, PoseStack par5, VertexConsumer par6, boolean par7, int par8);
-
-    @Shadow public abstract void tesselateWithoutAO(BlockAndTintGetter par1, List<BlockModelPart> par2, BlockState par3, BlockPos par4, PoseStack par5, VertexConsumer par6, boolean par7, int par8);
-
-    @Inject(method = "tesselateBlock", at = @At(value = "TAIL"))
-    public void tesselateBlock(
-            BlockAndTintGetter blockAndTintGetter, List<BlockModelPart> bakedModel, BlockState blockState, BlockPos blockPos, PoseStack poseStack, VertexConsumer vertexConsumer, boolean bl, int i, CallbackInfo ci) {
-
-        if (!bakedModel.isEmpty() && WORLD_EATER_MINE_HELPER.getBooleanValue() && WorldEaterHelperManager.shouldRender(blockState,blockPos)) {
-            float height = WORLD_EATER_MINE_HELPER_HEIGHT.getFloatValue();
-            poseStack.pushPose();
-
-            poseStack.translate(0.5, height+0.5, 0.5);
-            Quaternionf rotation = new Quaternionf().rotationTo(new Vector3f(1, 1, 1).normalize(), new Vector3f(0, 1, 0));
-            poseStack.mulPose(rotation);
-            poseStack.mulPose(Axis.YP.rotationDegrees(45f));
-
-            poseStack.translate(-0.5, -0.5, -0.5);
-
-            boolean bl2 = Minecraft.useAmbientOcclusion() && blockState.getLightEmission() == 0 && bakedModel.getFirst().useAmbientOcclusion();
-            try {
-                if (bl2) {
-                    this.tesselateWithAO(blockAndTintGetter, bakedModel, blockState, blockPos, poseStack, vertexConsumer, bl, i);
-                } else {
-                    this.tesselateWithoutAO(blockAndTintGetter, bakedModel, blockState, blockPos, poseStack, vertexConsumer, bl,  i);
-                }
-            } catch (Throwable throwable) {
-                CrashReport crashReport = CrashReport.forThrowable(throwable, "Tesselating block model");
-                CrashReportCategory crashReportCategory = crashReport.addCategory("Block model being tesselated");
-                CrashReportCategory.populateBlockDetails(crashReportCategory, blockAndTintGetter, blockPos, blockState);
-                crashReportCategory.setDetail("Using AO", bl2);
-                throw new ReportedException(crashReport);
-            }
-
-            poseStack.popPose();
-
+    @Inject(method = "tesselateBlock", at = @At("HEAD"))
+    private void renderLiftedCopy(BlockQuadOutput output, float x, float y, float z, BlockAndTintGetter level, BlockPos pos,
+                                  BlockState blockState, BlockStateModel model, long seed, CallbackInfo ci) {
+        if (RENDERING_COPY.get() || !WORLD_EATER_MINE_HELPER.getBooleanValue() || !WorldEaterHelperManager.shouldRender(blockState, pos)) {
+            return;
         }
+        Matrix4f transform = WorldEaterHelperManager.transform(0, 0, 0);
+        RENDERING_COPY.set(true);
+        try {
+            COPY_RENDERER.get().tesselateBlock((qx, qy, qz, quad, instance) -> {
+                instance.setLightCoords(LightCoordsUtil.FULL_BRIGHT);
+                output.put(qx, qy, qz, lucidity$transform(quad, transform), instance);
+            }, x, y, z, level, pos, blockState, model, seed);
+        } finally {
+            RENDERING_COPY.set(false);
+        }
+    }
+
+    @Unique
+    private static BakedQuad lucidity$transform(BakedQuad quad, Matrix4f transform) {
+        return new BakedQuad(
+                lucidity$transform(quad.position0(), transform), lucidity$transform(quad.position1(), transform),
+                lucidity$transform(quad.position2(), transform), lucidity$transform(quad.position3(), transform),
+                quad.packedUV0(), quad.packedUV1(), quad.packedUV2(), quad.packedUV3(),
+                quad.direction(), quad.materialInfo());
+    }
+
+    @Unique
+    private static Vector3fc lucidity$transform(Vector3fc position, Matrix4f transform) {
+        return transform.transformPosition(new Vector3f(position));
     }
 }

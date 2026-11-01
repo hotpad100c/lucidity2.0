@@ -26,9 +26,9 @@ public class BlockEntityRenderDispatcherMixin {
     public void tesselate(BlockEntityRenderState blockEntityRenderState, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState cameraRenderState, Operation<Void> original) {
         original.call(blockEntityRenderState, poseStack, submitNodeCollector, cameraRenderState);
 
-        BlockState blockState = blockEntityRenderState.blockState;
+        BlockState blockState = net.minecraft.client.Minecraft.getInstance().level == null ? null : net.minecraft.client.Minecraft.getInstance().level.getBlockState(blockEntityRenderState.blockPos);
         BlockPos blockPos = blockEntityRenderState.blockPos;
-        if (WORLD_EATER_MINE_HELPER.getBooleanValue() && WorldEaterHelperManager.shouldRender(blockState, blockPos)) {
+        if (blockState != null && WORLD_EATER_MINE_HELPER.getBooleanValue() && WorldEaterHelperManager.shouldRender(blockState, blockPos)) {
             float height = WORLD_EATER_MINE_HELPER_HEIGHT.getFloatValue();
             poseStack.pushPose();
 

@@ -1,5 +1,6 @@
 package ml.mypals.lucidity.gui;
 
+import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigScreen;
 import com.google.common.collect.ImmutableList;
 import com.google.gson.*;
 import com.mojang.datafixers.types.Func;
@@ -125,22 +126,6 @@ public class LucidityGuiConfigs extends GuiConfigsBase {
         if(tab == LucidityGuiTab.COLORS){
             return ConfigOptionWrapper.createFor(VisualizerColors.VALUES);
         }
-        else if (tab == LucidityGuiTab.SELECTIVE_RENDERING)
-        {
-            List<ConfigOptionWrapper> wrappers = new ArrayList<>();
-
-            for (IConfigBase config : SelectiveRenderingConfigs.VALUES) {
-                wrappers.add(new ConfigOptionWrapper(config));
-
-                if (config instanceof ExportableConfigStringList) {
-                    wrappers.add(new ConfigOptionWrapper(
-                            new ConfigImportExportButtons((ExportableConfigStringList) config)
-                    ));
-                }
-            }
-
-            return ConfigOptionWrapper.createFor(SelectiveRenderingConfigs.VALUES);
-        }
         else if (tab == LucidityGuiTab.IMAGE_RENDERING)
         {
             return ConfigOptionWrapper.createFor(ImageRendererConfigs.VALUES);
@@ -183,6 +168,10 @@ public class LucidityGuiConfigs extends GuiConfigsBase {
         @Override
         public void actionPerformedWithButton(ButtonBase button, int mouseButton)
         {
+            if (this.tab == LucidityGuiTab.SELECTIVE_RENDERING) {
+                ModConfigScreen.open(Minecraft.getInstance());
+                return;
+            }
             LucidityGuiConfigs.tab = this.tab;
             this.parent.reCreateListWidget();
             this.parent.getListWidget().resetScrollbarPosition();

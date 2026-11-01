@@ -14,12 +14,19 @@
     "main": [
       "ml.mypals.lucidity.Lucidity"
     ],
+    "client": [
+      "ml.mypals.lucidity.selectiverendering.SelectiveRendering"
+    ],
     "modmenu": [
       "ml.mypals.lucidity.config.modmenu.LucidityModMenuImpl"
     ]
   },
   "mixins": [
-    "lucidity.mixins.json"
+    "lucidity.mixins.json",
+    {
+      "config": "lucidity-selective-rendering.mixins.json",
+      "environment": "client"
+    }
   ],
   "accessWidener": "accesswideners/${aw_file}",
   "depends": {
@@ -28,6 +35,9 @@
 	"fabric-api": "*",
     "malilib": "*",
     "ryansrenderingkit": "*"
+  },
+  "breaks": {
+    "selective_rendering": "*"
   },
   "suggests": {
     "flashback": "*"

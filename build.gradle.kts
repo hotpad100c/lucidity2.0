@@ -42,9 +42,11 @@ dependencies {
     implementation("net.fabricmc.fabric-api:fabric-api:${property("deps.fabric_api")}")
     compileOnly("com.terraformersmc:modmenu:${property("deps.mod_menu_version")}")
     implementation("maven.modrinth:ryansrenderingkit:${property("deps.ryansrenderingkit_version")}")
+    compileOnly("net.fabricmc.fabric-api:fabric-renderer-api-v1:${property("deps.fabric_renderer_api")}")
     compileOnly("maven.modrinth:sodium:${property("deps.sodium_version")}")
     compileOnly("maven.modrinth:flashback:${property("deps.flashback_version")}")
     implementation("maven.modrinth:malilib:${property("deps.malilib_version")}")
+    if (project.hasProperty("mixinAudit")) runtimeOnly("maven.modrinth:sodium:${property("deps.sodium_version")}")
 }
 val accesswidener = when {
     stonecutter.eval(minecraft, ">=26.3") -> "26.3.accesswidener"
@@ -66,7 +68,7 @@ loom {
         ideConfigGenerated(true)
         vmArgs("-Dmixin.debug.export=true") // Exports transformed classes for debugging
         if (project.hasProperty("mixinAudit")) vmArgs("-Dlucidity.mixinAudit=true")
-        runDir = "../../run" // Shares the run directory between versions
+        runDir = "../../run/${stonecutter.current.version}"
     }
 }
 

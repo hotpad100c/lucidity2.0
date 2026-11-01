@@ -8,7 +8,6 @@ import fi.dy.masa.malilib.hotkeys.IKeybind;
 import fi.dy.masa.malilib.hotkeys.KeyAction;
 import ml.mypals.lucidity.config.ImageRendererConfigs;
 import ml.mypals.lucidity.config.LucidityConfigs;
-import ml.mypals.lucidity.config.SelectiveRenderingConfigs;
 import ml.mypals.lucidity.config.FeatureToggle;
 import ml.mypals.lucidity.features.imageRender.ImageRenderManager;
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
@@ -21,16 +20,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 import static ml.mypals.lucidity.LucidityModInfo.MOD_ID;
-import static ml.mypals.lucidity.features.selectiveRendering.SelectiveRenderingManager.*;
 import static org.lwjgl.glfw.GLFW.*;
 
 public class HotkeyCallbacks {
-    static KeyMapping.Category SELECTIVE_RENDERING = KeyMapping.Category.register(
-            Identifier.fromNamespaceAndPath(MOD_ID,"category.selective_renderings")
-    );
-    public static KeyMapping addArea;
-    public static KeyMapping switchRenderMode;
-    public static KeyMapping deleteArea;
     public static void init ()
     {
         Callbacks callback = new Callbacks();
@@ -43,36 +35,6 @@ public class HotkeyCallbacks {
         FeatureToggle.FLUID_SOURCE_HIGHLIGHT.setValueChangeCallback(iConfigBoolean -> Minecraft.getInstance().levelRenderer.allChanged());
         FeatureToggle.BLOCK_NO_RANDOM_OFFSET.setValueChangeCallback(iConfigBoolean -> Minecraft.getInstance().levelRenderer.allChanged());
         ImageRendererConfigs.IMAGES.setValueChangeCallback(configStringList -> ImageRenderManager.prepareImages());
-        // APPLY_TARGET_MODE 只决定魔杖作用于方块/实体/粒子中的哪一类，不参与 shouldRenderBlock，
-        // 切换它不需要重建任何区块
-        SelectiveRenderingConfigs.HIDDEN_BLOCK_TRANSPARENCY.setValueChangeCallback((value)->onHiddenTransparencyChanged());
-        SelectiveRenderingConfigs.SELECTED_AREAS.setValueChangeCallback((string)->resolveSelectedAreasFromString(string.getStrings()));
-        SelectiveRenderingConfigs.SELECTED_BLOCKS.setValueChangeCallback((string)->resolveSelectedBlockStatesFromString(string.getStrings()));
-        SelectiveRenderingConfigs.SELECTED_ENTITIES.setValueChangeCallback((string)->resolveSelectedEntityTypesFromString(string.getStrings()));
-        SelectiveRenderingConfigs.SELECTED_PARTICLES.setValueChangeCallback((string)->resolveSelectedParticleTypesFromString(string.getStrings()));
-        SelectiveRenderingConfigs.WAND.setValueChangeCallback((string)->resolveSelectedWandFromString(string.getStringValue()));
-
-    }
-    public static void registerVanillaKeyBindings()
-    {
-        addArea = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-            "key.selective_renderings.addSelection",
-            InputConstants.Type.KEYSYM,
-            GLFW_KEY_EQUAL,
-            SELECTIVE_RENDERING
-        ));
-        switchRenderMode = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.selective_renderings.renderingMode",
-                InputConstants.Type.KEYSYM,
-                GLFW_KEY_LEFT_ALT,
-                SELECTIVE_RENDERING
-        ));
-        deleteArea = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.selective_renderings.removeSelection",
-                InputConstants.Type.KEYSYM,
-                GLFW_KEY_MINUS,
-                SELECTIVE_RENDERING
-        ));
     }
     public static class Callbacks implements IHotkeyCallback {
         @Override

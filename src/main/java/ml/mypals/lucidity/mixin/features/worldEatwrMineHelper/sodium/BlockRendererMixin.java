@@ -5,7 +5,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import ml.mypals.lucidity.features.worldEaterHelper.UnculledBlockBakedModel;
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterTransformState;
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
 import net.caffeinemc.mods.sodium.api.util.ColorARGB;
@@ -18,10 +17,7 @@ import net.caffeinemc.mods.sodium.client.render.model.MutableQuadViewImpl;
 import net.caffeinemc.mods.sodium.client.render.model.AbstractBlockRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.resources.model.QuadCollection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4f;
@@ -116,13 +112,7 @@ public abstract class BlockRendererMixin extends AbstractBlockRenderContext {
                 poseStack.translate(-(relX + 0.5f), -(relY + 0.5f), -(relZ + 0.5f));
 
                 WorldEaterTransformState.begin(poseStack.last().pose());
-
-                Minecraft mc = Minecraft.getInstance();
-                BlockRenderDispatcher dispatcher = mc.getBlockRenderer();
-
-                UnculledBlockBakedModel unculledBlockBakedModel = new UnculledBlockBakedModel(dispatcher.getBlockModel(state),state,random);
-
-                original.call(unculledBlockBakedModel, state, pos, origin);
+                original.call(model, state, pos, origin);
             } finally {
                 WorldEaterTransformState.end();
             }

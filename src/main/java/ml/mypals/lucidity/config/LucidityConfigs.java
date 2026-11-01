@@ -126,7 +126,6 @@ public class LucidityConfigs implements IConfigHandler
                 ConfigUtils.readConfigBase(root, "Generic", LucidityConfigs.Generic.OPTIONS);
                 ConfigUtils.readConfigBase(root, "Colors", VisualizerColors.VALUES);
                 ConfigUtils.readHotkeyToggleOptions(root, "FeatureHotKeys","FeatureToggles", FeatureToggle.VALUES);
-                ConfigUtils.readConfigBase(root, "SelectiveRendering",SelectiveRenderingConfigs.VALUES);
                 ConfigUtils.readConfigBase(root,"ImageRendering",ImageRendererConfigs.VALUES);
                 ConfigUtils.readConfigBase(root, "Other", LucidityConfigs.Generic.OPTIONS);
                 Lucidity.onConfigLoaded();
@@ -150,7 +149,6 @@ public class LucidityConfigs implements IConfigHandler
             ConfigUtils.writeConfigBase(root, "Generic", LucidityConfigs.Generic.OPTIONS);
             ConfigUtils.writeConfigBase(root, "Colors", VisualizerColors.VALUES);
             ConfigUtils.writeHotkeyToggleOptions(root, "FeatureHotKeys","FeatureToggles", FeatureToggle.VALUES);
-            ConfigUtils.writeConfigBase(root, "SelectiveRendering",SelectiveRenderingConfigs.VALUES);
             ConfigUtils.writeConfigBase(root,"ImageRendering",ImageRendererConfigs.VALUES);
             ConfigUtils.writeConfigBase(root, "Other", LucidityConfigs.Generic.OPTIONS);
             JsonUtils.writeJsonToFileAsPath(root, dir.resolve(CONFIG_FILE_NAME));
