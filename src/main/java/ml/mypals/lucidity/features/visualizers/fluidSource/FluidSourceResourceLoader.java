@@ -1,15 +1,20 @@
 package ml.mypals.lucidity.features.visualizers.fluidSource;
 
+//? if >=26.1 {
+/*import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.resources.model.sprite.Material;
+*///?} else {
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
 import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
+import net.minecraft.client.resources.model.Material;
+import net.minecraft.client.resources.model.ModelBakery;
+//?}
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.Material;
-import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.core.BlockPos;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
@@ -78,6 +83,12 @@ public class FluidSourceResourceLoader implements SimpleSynchronousResourceReloa
         lavaSourceFlowSprite = atlas.apply(FLOWING_LAVA_SPRITE_ID);
         lavaSourceSpites[0] = lavaSourceStillSprite;
         lavaSourceSpites[1] = lavaSourceFlowSprite;
+        //? if >=26.1 {
+        /*waterSourceStillSprite = atlas.apply(STILL_WATER_SPRITE_ID);
+        waterSourceFlowSprite = atlas.apply(FLOWING_WATER_SPRITE_ID);
+        bubbleDownSprite = atlas.apply(DOWN_BUBBLE_SPRITE_ID);
+        bubbleUpSprite = atlas.apply(UP_BUBBLE_SPRITE_ID);
+        *///?} else {
         defaultLavaSourceStillSprite = Minecraft.getInstance().getModelManager().getBlockModelShaper().getBlockModel(Blocks.LAVA.defaultBlockState()).particleIcon();
 
         defaultLavaSourceFlowSprite = sprite(ModelBakery.LAVA_FLOW);
@@ -147,9 +158,34 @@ public class FluidSourceResourceLoader implements SimpleSynchronousResourceReloa
         };
         FluidRenderHandlerRegistry.INSTANCE.register(Fluids.WATER, waterSourceRenderHandler);
         FluidRenderHandlerRegistry.INSTANCE.register(Fluids.FLOWING_WATER, waterSourceRenderHandler);
+        //?}
     }
 
+    //? if >=26.1 {
+    /*public static FluidModel highlight(FluidModel model, BlockAndTintGetter level, BlockPos pos, FluidState fluidState) {
+        if (!FLUID_SOURCE_HIGHLIGHT.getBooleanValue() || !fluidState.isSource()) {
+            return model;
+        }
+        TextureAtlasSprite still;
+        TextureAtlasSprite flowing;
+        if (fluidState.getType() == Fluids.LAVA) {
+            still = lavaSourceStillSprite;
+            flowing = lavaSourceFlowSprite;
+        } else if (fluidState.getType() == Fluids.WATER) {
+            BlockState blockState = level.getBlockState(pos);
+            still = waterSourceStillSprite;
+            flowing = !blockState.is(Blocks.BUBBLE_COLUMN) ? waterSourceFlowSprite : blockState.getValue(DRAG) ? bubbleDownSprite : bubbleUpSprite;
+        } else {
+            return model;
+        }
+        return new FluidModel(model.layer(),
+                new Material.Baked(still, model.stillMaterial().forceTranslucent()),
+                new Material.Baked(flowing, model.flowingMaterial().forceTranslucent()),
+                model.overlayMaterial(), model.tintSource());
+    }
+    *///?} else {
     public TextureAtlasSprite sprite(Material material) {
         return (TextureAtlasSprite)Minecraft.getInstance().getAtlasManager().get(material);
     }
+    //?}
 }

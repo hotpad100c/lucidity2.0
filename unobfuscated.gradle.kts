@@ -107,6 +107,16 @@ tasks {
             expand("java" to mixinJava)
             filter { it.replace("\"defaultRequire\": 0", "\"defaultRequire\": $defaultRequire") }
         }
+        val excludedMixins = (findProperty("mod.mixins_exclude") as String? ?: "").split(' ').filter { it.isNotBlank() }.toSet()
+        inputs.property("excludedMixins", excludedMixins.sorted().joinToString(" "))
+        doLast {
+            if (excludedMixins.isEmpty()) return@doLast
+            val config = destinationDir.resolve("lucidity.mixins.json")
+            @Suppress("UNCHECKED_CAST")
+            val json = groovy.json.JsonSlurper().parse(config) as MutableMap<String, Any?>
+            for (key in listOf("mixins", "client")) json[key] = (json[key] as List<*>).filterNot { it in excludedMixins }
+            config.writeText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json)))
+        }
     }
 
     // Builds the version into a shared folder in `build/libs/${mod version}/`

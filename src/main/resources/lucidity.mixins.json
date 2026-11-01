@@ -31,12 +31,12 @@
     "renderingKit.VertexBuilderGetterMixin"
   ],
   "client": [
+    "compat.flashback.FlashbackGsonMixin",
+    "compat.flashback.KeyframeTypeAdapterMixin",
     "features.enhancedMalilib.GuiConfigBaseMixin",
     "features.fallingBlockPreview.FallingBlockEntityRendererMixin",
     "features.imageRendeing.TextureManagerMixin",
     "features.invisibleAlphaOverride.LivingEntityRendererMixin",
-    "compat.flashback.FlashbackGsonMixin",
-    "compat.flashback.KeyframeTypeAdapterMixin",
     "features.selectiveRendering.MouseMixin",
     "features.selectiveRendering.accessor.BufferSourceAccessor",
     "features.selectiveRendering.accessor.ParticlePosAccessor",
@@ -68,6 +68,7 @@
     "features.visualizers.explosion.MinecartTNTRendererMixin",
     "features.visualizers.explosion.TNTRendererMixin",
     "features.visualizers.extendedHitbox.EntityRendererMixin",
+    "features.visualizers.fluidSource.FluidRendererMixin",
     "features.visualizers.itemMergRange.ItemEntityRendererMixin",
     "features.visualizers.packetVisualize.ClientPacketListenerMixin",
     "features.visualizers.vaultItemDisplay.TrialSpawnerBlockEntityRendererMixin",
