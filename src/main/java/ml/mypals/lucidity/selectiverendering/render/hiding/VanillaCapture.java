@@ -69,7 +69,7 @@ public final class VanillaCapture {
 			lights[i] = instance.getLightCoordsWithEmission(i, emission);
 		}
 
-		return new TerrainTranslucency.Quad(positions, uvs, colors, lights, nx, ny, nz, alpha, capture && alpha == SelectiveRenderingManager.config().alpha(), translucent, null, !capture);
+		return new TerrainTranslucency.Quad(positions, uvs, colors, lights, nx, ny, nz, alpha, capture, translucent, null, !capture);
 	}
 
 	/** 半透明流体截流用的一个顶点；凑够四个就成为一个四边形。 */
@@ -138,6 +138,6 @@ public final class VanillaCapture {
 			lights[i] = Float.floatToRawIntBits(data[i * STRIDE + 6]);
 		}
 
-		return new TerrainTranslucency.Quad(positions, uvs, colors, lights, nx, ny, nz, alpha, capture && alpha == SelectiveRenderingManager.config().alpha(), translucent, null, false);
+		return new TerrainTranslucency.Quad(positions, uvs, colors, lights, nx, ny, nz, alpha, capture, translucent, null, false);
 	}
 }

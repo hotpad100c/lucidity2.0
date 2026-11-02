@@ -167,7 +167,7 @@ public class BlockRendererMixin {
 			lights[i] = quad.getLight(source);
 		}
 
-		return new TerrainTranslucency.Quad(positions, uvs, colors, lights, normal.x(), normal.y(), normal.z(), alpha, capture && alpha == SelectiveRenderingManager.config().alpha(), translucent, null, !capture);
+		return new TerrainTranslucency.Quad(positions, uvs, colors, lights, normal.x(), normal.y(), normal.z(), alpha, capture, translucent, null, !capture);
 	}
 
 	@Unique
