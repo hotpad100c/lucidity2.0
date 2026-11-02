@@ -25,7 +25,6 @@ import static ml.mypals.lucidity.LucidityModInfo.MOD_ID;
 import static ml.mypals.lucidity.config.VisualizerColors.ENDER_DRAGON_DESTRUCTION_RANGE_COLOR;
 import static ml.mypals.lucidity.config.FeatureToggle.ENDER_DRAGON_DESTRUCTION_VISUALIZE;
 import static ml.mypals.lucidity.utils.LucidityColorHelper.c4f2C;
-import static ml.mypals.lucidity.utils.LucidityRenderUtils.renderBox;
 import static ml.mypals.lucidity.utils.LucidityMiscHelpers.shouldProcessEntityIfSinglePlayerOrOnlyClientSide;
 
 @Mixin(EnderDragon.class)
