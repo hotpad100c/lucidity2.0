@@ -40,15 +40,11 @@ import fi.dy.masa.malilib.hotkeys.IKeybindManager;
 import fi.dy.masa.malilib.hotkeys.IKeybindProvider;
 import fi.dy.masa.malilib.hotkeys.KeyAction;
 import fi.dy.masa.malilib.hotkeys.KeybindSettings;
-import fi.dy.masa.malilib.registry.Registry;
-import fi.dy.masa.malilib.util.GuiUtils;
 import fi.dy.masa.malilib.util.StringUtils;
-import fi.dy.masa.malilib.util.data.ModInfo;
 
 /** 连接 MaLiLib 配置控件与运行时设置。 */
 public final class ModConfigs {
 	public static final String KEY = SelectiveRendering.MOD_ID + ".config";
-	private static final String MOD_NAME = "Selective Rendering";
 	private static final String HOTKEY_CATEGORY = "Hotkeys";
 
 	public static final ModeConfig MODE = new ModeConfig("mode").apply(KEY);
@@ -161,9 +157,8 @@ public final class ModConfigs {
 		});
 		InputEventHandler.getKeybindManager().registerKeybindProvider(new KeybindProvider());
 
-		Registry.CONFIG_SCREEN.registerConfigScreenFactory(
-			new ModInfo(SelectiveRendering.MOD_ID, MOD_NAME, () -> ModConfigScreen.create(GuiUtils.getCurrentScreen()))
-		);
+		// 不在 malilib 里单独注册一个 "Selective Rendering" 配置入口：配置已经完全并进 Lucidity
+		// 自己的界面和配置文件，这里只保留一个内部的 ConfigHandler 把键位数据存进 lucidity.json。
 		ConfigManager.getInstance().registerConfigHandler(SelectiveRendering.MOD_ID, new Handler());
 
 		syncFromManager();
