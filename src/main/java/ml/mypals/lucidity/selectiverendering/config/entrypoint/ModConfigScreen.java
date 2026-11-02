@@ -1,10 +1,12 @@
 package ml.mypals.lucidity.selectiverendering.config.entrypoint;
 
+import ml.mypals.lucidity.gui.LucidityGuiConfigs;
+import ml.mypals.lucidity.gui.LucidityGuiTab;
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 
-/** 提供配置界面的打开入口和按键显示名。 */
+/** 提供配置界面的打开入口和按键显示名；配置已经并进 Lucidity 自己的界面，这里只负责跳到那边的对应标签。 */
 public final class ModConfigScreen {
 	private ModConfigScreen() {
 	}
@@ -13,9 +15,12 @@ public final class ModConfigScreen {
 		Platform.setScreen(minecraft, create(Platform.screen(minecraft)));
 	}
 
-	public static Screen create(Screen parent) {
+	public static LucidityGuiConfigs create(Screen parent) {
 		ModConfigs.syncFromManager();
-		return new ModConfigGui(parent);
+		LucidityGuiConfigs.tab = LucidityGuiTab.SELECTIVE_RENDERING;
+		LucidityGuiConfigs gui = new LucidityGuiConfigs();
+		gui.setParent(parent);
+		return gui;
 	}
 
 	public static String configKeyName() {

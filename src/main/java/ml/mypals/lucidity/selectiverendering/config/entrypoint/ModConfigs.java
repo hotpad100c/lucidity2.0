@@ -162,7 +162,7 @@ public final class ModConfigs {
 		InputEventHandler.getKeybindManager().registerKeybindProvider(new KeybindProvider());
 
 		Registry.CONFIG_SCREEN.registerConfigScreenFactory(
-			new ModInfo(SelectiveRendering.MOD_ID, MOD_NAME, () -> new ModConfigGui(GuiUtils.getCurrentScreen()))
+			new ModInfo(SelectiveRendering.MOD_ID, MOD_NAME, () -> ModConfigScreen.create(GuiUtils.getCurrentScreen()))
 		);
 		ConfigManager.getInstance().registerConfigHandler(SelectiveRendering.MOD_ID, new Handler());
 
