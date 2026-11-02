@@ -40,7 +40,7 @@ stonecutter parameters {
         "poseStack.mulPose(" to "poseStack.rotate(",
         "player.swing(player.getUsedItemHand());" to "player.swing(player.getUsedItemHand(), player.getItemInHand(player.getUsedItemHand()).getInteractAnimation(), false);",
         "player.swing(hand);" to "player.swing(hand, player.getItemInHand(hand).getInteractAnimation(), false);",
-        "EnvironmentAttributes.BED_RULE).explodes()" to "EnvironmentAttributes.BED_RULE).destroyOnUse()",
+        "EnvironmentAttributes.BED_RULE, pos).explodes()" to "EnvironmentAttributes.BED_RULE, pos).destroyOnUse()",
         "clientboundLevelParticlesPacket.getParticle()" to "clientboundLevelParticlesPacket.particle()"
     ).forEach { (old, new) ->
         replacements.string {

@@ -136,28 +136,32 @@ public class ExplosionSimulatorManager {
         }
 
         // 1.21.11 把这两个维度开关搬进了环境属性系统：床变成了带 explodes 标志的 BedRule
-        boolean respawnAnchorExplodes = !level.environmentAttributes()
-                .getDimensionValue(net.minecraft.world.attribute.EnvironmentAttributes.RESPAWN_ANCHOR_WORKS);
-        boolean bedExplodes = level.environmentAttributes()
-                .getDimensionValue(net.minecraft.world.attribute.EnvironmentAttributes.BED_RULE).explodes();
-
+        // RESPAWN_ANCHOR_WORKS 和 BED_RULE 都是按位置取值的属性，必须按方块坐标读，不能用 getDimensionValue
         for (BlockPos pos : BlockPos.betweenClosed(
-                
+
                 searchBox
-                
+
         )){
             BlockState state = level.getBlockState(pos);
             Block block = state.getBlock();
 
             boolean shouldAddExplosion = false;
 
-            if (respawnAnchorExplodes && block == Blocks.RESPAWN_ANCHOR) {
-                float radius = getExplosionRadius(null, pos);
-                shouldAddExplosion = (radius != 0);
+            if (block == Blocks.RESPAWN_ANCHOR) {
+                boolean respawnAnchorExplodes = !level.environmentAttributes()
+                        .getValue(net.minecraft.world.attribute.EnvironmentAttributes.RESPAWN_ANCHOR_WORKS, pos);
+                if (respawnAnchorExplodes) {
+                    float radius = getExplosionRadius(null, pos);
+                    shouldAddExplosion = (radius != 0);
+                }
             }
-            else if (bedExplodes && block instanceof BedBlock) {
-                float radius = getExplosionRadius(null, pos);
-                shouldAddExplosion = (radius != 0);
+            else if (block instanceof BedBlock) {
+                boolean bedExplodes = level.environmentAttributes()
+                        .getValue(net.minecraft.world.attribute.EnvironmentAttributes.BED_RULE, pos).explodes();
+                if (bedExplodes) {
+                    float radius = getExplosionRadius(null, pos);
+                    shouldAddExplosion = (radius != 0);
+                }
             }
 
             if (shouldAddExplosion) {
