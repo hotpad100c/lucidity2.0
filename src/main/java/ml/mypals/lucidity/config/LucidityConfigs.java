@@ -144,7 +144,9 @@ public class LucidityConfigs implements IConfigHandler
 
         if (Files.isDirectory(dir))
         {
-            JsonObject root = new JsonObject();
+            // 读现有文件再写回，而不是整体覆盖：selective-rendering 把它自己那部分配置也存在
+            // 这个文件里（键 "SelectiveRendering"），覆盖式写法会把它冲掉。
+            JsonObject root = readExistingRoot(dir.resolve(CONFIG_FILE_NAME));
             ConfigUtils.writeConfigBase(root, "ExplosionVisualizer", ExplosionVisualizerConfigs.VALUES);
             ConfigUtils.writeConfigBase(root, "Generic", LucidityConfigs.Generic.OPTIONS);
             ConfigUtils.writeConfigBase(root, "Colors", VisualizerColors.VALUES);
@@ -153,6 +155,21 @@ public class LucidityConfigs implements IConfigHandler
             ConfigUtils.writeConfigBase(root, "Other", LucidityConfigs.Generic.OPTIONS);
             JsonUtils.writeJsonToFileAsPath(root, dir.resolve(CONFIG_FILE_NAME));
         }
+    }
+
+    private static JsonObject readExistingRoot(Path configFile)
+    {
+        if (Files.exists(configFile) && Files.isReadable(configFile))
+        {
+            JsonElement element = JsonUtils.parseJsonFileAsPath(configFile);
+
+            if (element != null && element.isJsonObject())
+            {
+                return element.getAsJsonObject();
+            }
+        }
+
+        return new JsonObject();
     }
 
     @Override

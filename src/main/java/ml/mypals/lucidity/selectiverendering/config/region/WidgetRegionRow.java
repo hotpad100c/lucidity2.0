@@ -1,7 +1,6 @@
 package ml.mypals.lucidity.selectiverendering.config.region;
 
 import ml.mypals.lucidity.selectiverendering.config.presets.WidgetPresetRow;
-import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigGui;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
 import ml.mypals.lucidity.selectiverendering.region.Region;
 import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
@@ -48,8 +47,8 @@ public final class WidgetRegionRow extends WidgetConfigOption {
 		this.addLabel(x + 18, y + 6, editX - GAP - x - 18, 8, 0xFFFFFFFF, row.title());
 
 		this.addButton(new ButtonGeneric(editX, y, editWidth, 20, editText), (button, mouseButton) -> {
-			if (this.host instanceof ModConfigGui gui) {
-				gui.openRegion(region, row.index());
+			if (this.host instanceof RegionConfigHost host) {
+				host.openRegion(region, row.index());
 			}
 		});
 

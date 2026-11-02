@@ -1,7 +1,19 @@
 package ml.mypals.lucidity.gui;
 
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
-import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigScreen;
+import ml.mypals.lucidity.selectiverendering.config.WidgetModeRow;
+import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
+import ml.mypals.lucidity.selectiverendering.config.presets.PresetRowConfig;
+import ml.mypals.lucidity.selectiverendering.config.presets.WidgetPresetHeader;
+import ml.mypals.lucidity.selectiverendering.config.presets.WidgetPresetRow;
+import ml.mypals.lucidity.selectiverendering.config.region.GuiRegionConfigs;
+import ml.mypals.lucidity.selectiverendering.config.region.RegionConfigHost;
+import ml.mypals.lucidity.selectiverendering.config.region.RegionRowConfig;
+import ml.mypals.lucidity.selectiverendering.config.region.WidgetRegionRow;
+import ml.mypals.lucidity.selectiverendering.config.suggest.SuggestingStringList;
+import ml.mypals.lucidity.selectiverendering.config.suggest.WidgetSuggestingList;
+import ml.mypals.lucidity.selectiverendering.region.Region;
+import fi.dy.masa.malilib.render.GuiContext;
 import com.google.common.collect.ImmutableList;
 import com.google.gson.*;
 import com.mojang.datafixers.types.Func;
@@ -39,8 +51,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 
-public class LucidityGuiConfigs extends GuiConfigsBase {
+public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHost {
     public static LucidityGuiConfigs CONFIG_INSTANCE = null;
+    private static int selectiveRenderingScroll = -1;
     // If you have an add-on mod, you can append stuff to these GUI lists by re-assigning a new list to it.
     // I'd recommend using your own config handler for the config serialization to/from config files.
     // Although the config dirty marking stuff probably is a mess in this old malilib code base for that stuff...
@@ -107,6 +120,20 @@ public class LucidityGuiConfigs extends GuiConfigsBase {
             this.getListWidget().getScrollbar().setValue(scrollbarPosition);
             this.getListWidget().refreshEntries();
         }
+
+        if (selectiveRenderingScroll >= 0)
+        {
+            this.getListWidget().getScrollbar().setValue(selectiveRenderingScroll);
+            this.getListWidget().refreshEntries();
+            selectiveRenderingScroll = -1;
+        }
+    }
+
+    @Override
+    public void openRegion(Region region, int index)
+    {
+        selectiveRenderingScroll = this.getListWidget().getScrollbar().getValue();
+        GuiBase.openGui(new GuiRegionConfigs(new LucidityGuiConfigs(), region, index));
     }
     @Override
     public List<ConfigOptionWrapper> getConfigs()
@@ -123,6 +150,9 @@ public class LucidityGuiConfigs extends GuiConfigsBase {
         }
         if(tab == LucidityGuiTab.EXPLOSION_VISUALIZER){
             return ConfigOptionWrapper.createFor(ExplosionVisualizerConfigs.VALUES);
+        }
+        if(tab == LucidityGuiTab.SELECTIVE_RENDERING){
+            return ModConfigs.buildFullConfigList();
         }
         if(tab == LucidityGuiTab.COLORS){
             return ConfigOptionWrapper.createFor(VisualizerColors.VALUES);
@@ -169,10 +199,6 @@ public class LucidityGuiConfigs extends GuiConfigsBase {
         @Override
         public void actionPerformedWithButton(ButtonBase button, int mouseButton)
         {
-            if (this.tab == LucidityGuiTab.SELECTIVE_RENDERING) {
-                ModConfigScreen.open(Minecraft.getInstance());
-                return;
-            }
             LucidityGuiConfigs.tab = this.tab;
             this.parent.reCreateListWidget();
             this.parent.getListWidget().resetScrollbarPosition();
@@ -205,7 +231,44 @@ public class LucidityGuiConfigs extends GuiConfigsBase {
                     );
                 }
 
+                if (entry.getType() == ConfigOptionWrapper.Type.LABEL
+                        && ModConfigs.presetsHeading().equals(entry.getLabel())) {
+                    return new WidgetPresetHeader(x, y, this.browserEntryWidth, this.browserEntryHeight,
+                            this.maxLabelWidth, this.configWidth, entry, listIndex, this.parent, this);
+                }
+
+                if (entry.getConfig() instanceof SuggestingStringList) {
+                    return new WidgetSuggestingList(x, y, this.browserEntryWidth, this.browserEntryHeight,
+                            this.maxLabelWidth, this.configWidth, entry, listIndex, this.parent, this);
+                }
+
+                if (entry.getConfig() instanceof RegionRowConfig) {
+                    return new WidgetRegionRow(x, y, this.browserEntryWidth, this.browserEntryHeight,
+                            this.maxLabelWidth, this.configWidth, entry, listIndex, this.parent, this);
+                }
+
+                if (entry.getConfig() instanceof PresetRowConfig) {
+                    return new WidgetPresetRow(x, y, this.browserEntryWidth, this.browserEntryHeight,
+                            this.maxLabelWidth, this.configWidth, entry, listIndex, this.parent, this);
+                }
+
+                if (entry.getConfig() instanceof ModConfigs.ModeConfig) {
+                    return new WidgetModeRow(x, y, this.browserEntryWidth, this.browserEntryHeight,
+                            this.maxLabelWidth, this.configWidth, entry, listIndex, this.parent, this);
+                }
+
                 return super.createListEntryWidget(x, y, listIndex, isOdd, entry);
+            }
+
+            @Override
+            public void drawContents(GuiContext ctx, int mouseX, int mouseY, float partialTicks) {
+                super.drawContents(ctx, mouseX, mouseY, partialTicks);
+
+                for (WidgetConfigOption widget : this.listWidgets) {
+                    if (widget instanceof WidgetModeRow row) {
+                        row.drawOpenDropdown(ctx, mouseX, mouseY);
+                    }
+                }
             }
         };
     }

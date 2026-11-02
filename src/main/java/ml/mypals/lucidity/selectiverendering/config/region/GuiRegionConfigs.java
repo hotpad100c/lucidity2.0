@@ -2,7 +2,6 @@ package ml.mypals.lucidity.selectiverendering.config.region;
 
 import java.util.List;
 
-import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigGui;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
 import ml.mypals.lucidity.selectiverendering.config.suggest.SuggestingStringList;
 import ml.mypals.lucidity.selectiverendering.config.suggest.WidgetSuggestingList;
@@ -21,11 +20,12 @@ import fi.dy.masa.malilib.render.GuiContext;
 public final class GuiRegionConfigs extends GuiConfigsBase {
 	private final RegionHandle handle;
 
-	public GuiRegionConfigs(Screen listParent, Region region, int index) {
+	/** @param returnTo 关闭这个界面（或选区被删除）后回到的界面。 */
+	public GuiRegionConfigs(Screen returnTo, Region region, int index) {
 		super(10, 50, SelectiveRendering.MOD_ID, null, SelectiveRendering.MOD_ID + ".config.region_title", String.valueOf(index));
 
 		this.handle = new RegionHandle(region);
-		this.setParent(new ModConfigGui(listParent));
+		this.setParent(returnTo);
 	}
 
 	@Override

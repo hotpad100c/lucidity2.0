@@ -2,7 +2,10 @@ package ml.mypals.lucidity.selectiverendering.config.entrypoint;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import ml.mypals.lucidity.LucidityModInfo;
 import ml.mypals.lucidity.selectiverendering.SelectiveRendering;
 import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager.Mode;
 import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
@@ -28,7 +31,9 @@ import java.util.concurrent.TimeUnit;
 /** 磁盘配置的数据结构及读写入口；字段名对应 JSON 键。 */
 public final class ModConfig {
 	private static final Logger LOGGER = LoggerFactory.getLogger(SelectiveRendering.MOD_ID);
-	private static final String FILE_NAME = SelectiveRendering.MOD_ID + ".json";
+	/** 和 Lucidity 共用同一份配置文件，数据落在这个顶层键下。 */
+	private static final String FILE_NAME = LucidityModInfo.MOD_ID + ".json";
+	private static final String SECTION_KEY = "SelectiveRendering";
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
 	public static final int VERSION = 4;
@@ -120,21 +125,46 @@ public final class ModConfig {
 		return instance;
 	}
 
-	/** 读取配置；文件不存在或解析失败时保留默认值。 */
+	/**
+	 * 从 lucidity.json 的 SelectiveRendering 键读取。如果这个键不存在，但旧版独立的
+	 * selective_rendering.json 还在（升级前的数据），改读那个文件做一次性迁移——旧文件不会被
+	 * 删除，下次保存会把数据写进 lucidity.json，之后旧文件就是个没用的残留，可以手动删掉。
+	 */
 	public static void load() {
-		Path path = path();
-		if (!Files.isRegularFile(path)) {
+		JsonObject root = readRoot();
+		JsonElement section = root != null ? root.get(SECTION_KEY) : null;
+
+		if (section == null) {
+			loadFromLegacyFile();
 			return;
 		}
 
-		try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-			ModConfig loaded = GSON.fromJson(reader, ModConfig.class);
+		try {
+			ModConfig loaded = GSON.fromJson(section, ModConfig.class);
 			if (loaded != null) {
 				migrate(loaded);
 				instance = loaded;
 			}
 		} catch (Exception e) {
-			LOGGER.error("Could not read {}, keeping defaults", FILE_NAME, e);
+			LOGGER.error("Could not read {} section from {}, keeping defaults", SECTION_KEY, FILE_NAME, e);
+		}
+	}
+
+	private static void loadFromLegacyFile() {
+		Path legacy = FabricLoader.getInstance().getConfigDir().resolve(SelectiveRendering.MOD_ID + ".json");
+		if (!Files.isRegularFile(legacy)) {
+			return;
+		}
+
+		try (Reader reader = Files.newBufferedReader(legacy, StandardCharsets.UTF_8)) {
+			ModConfig loaded = GSON.fromJson(reader, ModConfig.class);
+			if (loaded != null) {
+				migrate(loaded);
+				instance = loaded;
+				LOGGER.info("Migrated settings from legacy {} into {}; the old file can be deleted", legacy.getFileName(), FILE_NAME);
+			}
+		} catch (Exception e) {
+			LOGGER.error("Could not read legacy {}, keeping defaults", legacy.getFileName(), e);
 		}
 	}
 
@@ -190,7 +220,10 @@ public final class ModConfig {
 		writePending();
 	}
 
-	/** 通过临时文件替换配置文件，优先使用原子移动。 */
+	/**
+	 * 把 SelectiveRendering 键合并进当前磁盘上的 lucidity.json 再整体写回（临时文件 + 原子替换），
+	 * 这样不会覆盖 Lucidity 自己那部分设置在这之间写入的内容。
+	 */
 	private static void writePending() {
 		String json;
 
@@ -207,10 +240,16 @@ public final class ModConfig {
 			Path path = path();
 			Files.createDirectories(path.getParent());
 
+			JsonObject root = readRoot();
+			if (root == null) {
+				root = new JsonObject();
+			}
+			root.add(SECTION_KEY, JsonParser.parseString(json));
+
 			Path temp = Files.createTempFile(path.getParent(), FILE_NAME, ".tmp");
 
 			try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
-				writer.write(json);
+				writer.write(GSON.toJson(root));
 			}
 
 			try {
@@ -224,6 +263,21 @@ public final class ModConfig {
 			}
 		} catch (IOException e) {
 			LOGGER.error("Could not write {}", FILE_NAME, e);
+		}
+	}
+
+	private static JsonObject readRoot() {
+		Path path = path();
+		if (!Files.isRegularFile(path)) {
+			return null;
+		}
+
+		try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+			JsonElement element = JsonParser.parseReader(reader);
+			return element != null && element.isJsonObject() ? element.getAsJsonObject() : null;
+		} catch (Exception e) {
+			LOGGER.error("Could not read {}", FILE_NAME, e);
+			return null;
 		}
 	}
 
