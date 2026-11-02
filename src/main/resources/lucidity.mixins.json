@@ -30,7 +30,7 @@
     "features.tisMicroTimingHighlight.ChatScreenMixin",
     "features.tisMicroTimingHighlight.GuiGraphicsMixin",
     "features.visualizers.b36Target.MovingBlockRenderMixin",
-    "features.visualizers.boatRestriction.BoatRendererMixin",
+    "features.visualizers.boatRestriction.BoatMixin",
     "features.visualizers.containerOutputPreview.BookViewScreenMixin",
     "features.visualizers.containerOutputPreview.HandledScreenMixin",
     "features.visualizers.creakingHeart.ParticleHandlerMixin",
