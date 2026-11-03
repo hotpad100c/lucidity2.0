@@ -59,8 +59,7 @@ public final class ModConfigs {
 	public static final ConfigHotkey PROJECT_RIGHT = new ConfigHotkey("project_right", "LEFT_CONTROL,RIGHT", KeybindSettings.DEFAULT).apply(KEY);
 	public static final ConfigHotkey PROJECT_FORWARD = new ConfigHotkey("project_forward", "LEFT_CONTROL,UP", KeybindSettings.DEFAULT).apply(KEY);
 	public static final ConfigHotkey PROJECT_BACK = new ConfigHotkey("project_back", "LEFT_CONTROL,DOWN", KeybindSettings.DEFAULT).apply(KEY);
-	// 默认不绑定：现在从 Lucidity 自己的配置界面（Lucidity 的 open_config 热键，默认 X,V）就能
-	// 直接进到"选择性渲染"标签，不需要再占一个独立的默认键位，省得和 Lucidity 自己的热键撞上。
+	// 不绑定默认键：原来是 X,V，和 Lucidity 自己的 open_config 撞了。
 	public static final ConfigHotkey OPEN_CONFIG_GUI = new ConfigHotkey("open_config_gui", "", KeybindSettings.DEFAULT).apply(KEY);
 	public static final ConfigString WAND = new ConfigString("wand", SelectiveRenderingManager.DEFAULT_WAND).apply(KEY);
 	public static final ConfigBoolean FULL_BRIGHT = new ConfigBoolean("full_bright", SelectiveRenderingManager.DEFAULT_FULL_BRIGHT).apply(KEY);
@@ -157,8 +156,6 @@ public final class ModConfigs {
 		});
 		InputEventHandler.getKeybindManager().registerKeybindProvider(new KeybindProvider());
 
-		// 不在 malilib 里单独注册一个 "Selective Rendering" 配置入口：配置已经完全并进 Lucidity
-		// 自己的界面和配置文件，这里只保留一个内部的 ConfigHandler 把键位数据存进 lucidity.json。
 		ConfigManager.getInstance().registerConfigHandler(SelectiveRendering.MOD_ID, new Handler());
 
 		syncFromManager();
@@ -191,7 +188,6 @@ public final class ModConfigs {
 		return text("presets");
 	}
 
-	/** 选项 + 选区行 + 预设行的完整列表；配置界面（独立或嵌入 Lucidity）都用这份。 */
 	public static List<ConfigOptionWrapper> buildFullConfigList() {
 		List<ConfigOptionWrapper> configs = new ArrayList<>(ConfigOptionWrapper.createFor(OPTIONS));
 
@@ -324,7 +320,6 @@ public final class ModConfigs {
 
 		@Override
 		public void addHotkeys(IKeybindManager manager) {
-			// 挂在 Lucidity 自己的热键列表下面，而不是单独一个 "Selective Rendering" 分类。
 			manager.addHotkeysForCategory(
 				ml.mypals.lucidity.LucidityModInfo.MOD_NAME,
 				SelectiveRendering.MOD_ID + ".hotkeys.category.main",

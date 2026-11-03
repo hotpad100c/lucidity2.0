@@ -144,8 +144,7 @@ public class LucidityConfigs implements IConfigHandler
 
         if (Files.isDirectory(dir))
         {
-            // 读现有文件再写回，而不是整体覆盖：selective-rendering 把它自己那部分配置也存在
-            // 这个文件里（键 "SelectiveRendering"），覆盖式写法会把它冲掉。
+            // 不能整体覆盖：selective-rendering 的设置也存在这个文件的 "SelectiveRendering" 键下。
             JsonObject root = readExistingRoot(dir.resolve(CONFIG_FILE_NAME));
             ConfigUtils.writeConfigBase(root, "ExplosionVisualizer", ExplosionVisualizerConfigs.VALUES);
             ConfigUtils.writeConfigBase(root, "Generic", LucidityConfigs.Generic.OPTIONS);

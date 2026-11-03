@@ -6,7 +6,6 @@ import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 
-/** 提供配置界面的打开入口和按键显示名；配置已经并进 Lucidity 自己的界面，这里只负责跳到那边的对应标签。 */
 public final class ModConfigScreen {
 	private ModConfigScreen() {
 	}

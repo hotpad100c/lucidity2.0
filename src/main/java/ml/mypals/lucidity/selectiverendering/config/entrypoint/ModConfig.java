@@ -125,11 +125,7 @@ public final class ModConfig {
 		return instance;
 	}
 
-	/**
-	 * 从 lucidity.json 的 SelectiveRendering 键读取。如果这个键不存在，但旧版独立的
-	 * selective_rendering.json 还在（升级前的数据），改读那个文件做一次性迁移——旧文件不会被
-	 * 删除，下次保存会把数据写进 lucidity.json，之后旧文件就是个没用的残留，可以手动删掉。
-	 */
+	// 键缺失时回退到迁移前的独立文件，一次性读取，不删除旧文件。
 	public static void load() {
 		JsonObject root = readRoot();
 		JsonElement section = root != null ? root.get(SECTION_KEY) : null;
@@ -220,10 +216,7 @@ public final class ModConfig {
 		writePending();
 	}
 
-	/**
-	 * 把 SelectiveRendering 键合并进当前磁盘上的 lucidity.json 再整体写回（临时文件 + 原子替换），
-	 * 这样不会覆盖 Lucidity 自己那部分设置在这之间写入的内容。
-	 */
+	// 先读现有文件再写回，不要整体覆盖 Lucidity 自己那部分设置。
 	private static void writePending() {
 		String json;
 

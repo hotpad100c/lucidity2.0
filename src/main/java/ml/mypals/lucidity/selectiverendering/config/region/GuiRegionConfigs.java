@@ -20,7 +20,6 @@ import fi.dy.masa.malilib.render.GuiContext;
 public final class GuiRegionConfigs extends GuiConfigsBase {
 	private final RegionHandle handle;
 
-	/** @param returnTo 关闭这个界面（或选区被删除）后回到的界面。 */
 	public GuiRegionConfigs(Screen returnTo, Region region, int index) {
 		super(10, 50, SelectiveRendering.MOD_ID, null, SelectiveRendering.MOD_ID + ".config.region_title", String.valueOf(index));
 
