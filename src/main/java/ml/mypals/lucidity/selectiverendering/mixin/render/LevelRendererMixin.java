@@ -41,7 +41,7 @@ public class LevelRendererMixin {
 		}
 	}
 
-	@Inject(method = "finalizeGizmoCollection", at = @At("TAIL"), require = 0)
+	@Inject(method = "finalizeGizmoCollection", at = @At("TAIL"))
 	private void selectiveRendering$markGizmosDrained(CallbackInfo ci) {
 		InfoRenderer.gizmosDrained = true;
 	}

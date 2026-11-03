@@ -16,8 +16,7 @@ public class FabricRendererApiMovingBlockMixin {
 		method = "getMovingBlockRenderType",
 		at = @At("RETURN"),
 		cancellable = true,
-		remap = false,
-		require = 0
+		remap = false
 	)
 	private static void selectiveRendering$translucentLayer(ChunkSectionLayer layer, CallbackInfoReturnable<RenderType> cir) {
 		int alpha = MovingBlockRenderContext.alpha();

@@ -135,6 +135,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 		logLight(ctx, "before", skyProbe, blockProbe);
 
 		ctx.runOnClient(mc -> {
+			SelectiveRenderingManager.setFullBright(false);
 			addRegion(new BlockPos(x, Y + 5, 0), new BlockPos(x + 6, Y + 5, 6));
 			addRegion(new BlockPos(x + 11, Y + 1, 1), new BlockPos(x + 11, Y + 4, 5));
 			SelectiveRenderingManager.setTransparency(100);

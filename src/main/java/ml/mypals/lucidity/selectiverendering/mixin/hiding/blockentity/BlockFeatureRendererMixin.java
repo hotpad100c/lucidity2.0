@@ -31,7 +31,7 @@ public class BlockFeatureRendererMixin {
 					"/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;Lnet" +
 					"/minecraft/world/level/block/state/BlockState;" +
 					"Lnet/minecraft/client/renderer/block/dispatch" +
-					"/BlockStateModel;J)V"), require = 0)
+					"/BlockStateModel;J)V"))
 	private void selectiveRendering$aroundTesselateBlock(
 		ModelBlockRenderer blockRenderer,
 		BlockQuadOutput output,
@@ -58,12 +58,12 @@ public class BlockFeatureRendererMixin {
 			"Lnet/minecraft/client/renderer/feature/RenderTypeFeatureRenderer;" +
 					"getVertexBuilder(Lnet/minecraft/client/renderer/rendertype" +
 					"/RenderType;)Lcom/mojang/blaze3d/vertex/VertexConsumer;")
-			, require = 0)
+			)
 	private VertexConsumer selectiveRendering$translucentBuffer(RenderType renderType, Operation<VertexConsumer> original) {
 			^/
 	@WrapOperation(method = "putBakedQuad", at = @At(value = "INVOKE", target =
 			"Lnet/minecraft/client/renderer/feature/MovingBlockFeatureRenderer;getVertexBuilder(Lnet/minecraft/client/renderer/rendertype/RenderType;)Lcom/mojang/blaze3d/vertex/VertexConsumer;")
-			, require = 0)
+			)
 	private VertexConsumer selectiveRendering$translucentBuffer(MovingBlockFeatureRenderer instance, RenderType renderType, Operation<VertexConsumer> original) {
 		int alpha = MovingBlockRenderContext.alpha();
 		if (alpha <= 0 || alpha >= 255) {
@@ -162,8 +162,7 @@ public class BlockFeatureRendererMixin {
 		at = @At(value = "INVOKE", target =
 			"Lnet/minecraft/client/renderer/MultiBufferSource$BufferSource;" +
 					"getBuffer(Lnet/minecraft/client/renderer/rendertype/RenderType;)" +
-					"Lcom/mojang/blaze3d/vertex/VertexConsumer;"),
-		require = 0
+					"Lcom/mojang/blaze3d/vertex/VertexConsumer;")
 	)
 	private static VertexConsumer selectiveRendering$translucentBuffer(
 		MultiBufferSource.BufferSource bufferSource,

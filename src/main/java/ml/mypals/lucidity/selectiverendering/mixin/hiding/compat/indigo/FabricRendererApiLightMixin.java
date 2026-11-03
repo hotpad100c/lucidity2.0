@@ -13,15 +13,14 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(targets = "net.fabricmc.fabric.impl.client.indigo.renderer.aocalc.AoCalculator", remap = false)
 public class FabricRendererApiLightMixin {
 	@WrapOperation(
-		method = "computeFace(Lnet/fabricmc/fabric/impl/client/indigo/renderer/aocalc/AoFaceData;Lnet/minecraft/core/Direction;ZZ)V",
+		method = "computeFace*",
 		at = @At(
 			value = "INVOKE",
 			target = "Lnet/minecraft/client/renderer/block/BlockAndTintGetter;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;"
 		),
-		remap = false,
-		require = 0
+		remap = false
 	)
-	private static BlockState selectiveRendering$hideBlock(
+	private BlockState selectiveRendering$hideBlock(
 		BlockAndTintGetter level,
 		BlockPos pos,
 		Operation<BlockState> original
