@@ -41,6 +41,10 @@ public class ParticleHandlerMixin {
 
             Vec3 targetPos = trailParticleOption.target();
             BlockPos pos = BlockPos.containing(targetPos);
+            Minecraft client = Minecraft.getInstance();
+            if (client.player != null && client.player.getEyePosition().distanceTo(Vec3.atCenterOf(pos)) < 3) {
+                return;
+            }
             ShapeManagers.addShape(
                     Identifier.fromNamespaceAndPath(MOD_ID, "creaking_heart_pos_"+pos.hashCode()),
                     ShapeGenerator.generateBoxFace()

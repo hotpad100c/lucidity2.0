@@ -46,6 +46,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "world_eater", () -> worldEater(ctx, sp));
 			scene(ctx, "fluid_transparency", () -> fluidTransparency(ctx, sp));
 			scene(ctx, "invisible_entity", () -> invisibleEntity(ctx, sp));
+			scene(ctx, "creaking_heart", () -> creakingHeart(ctx, sp));
 		}
 	}
 
@@ -196,8 +197,8 @@ public class RenderingGameTest implements FabricClientGameTest {
 		int x = 5000;
 		goTo(ctx, sp, x + 2, 2);
 		server.runCommand(fill(x, Y, 0, x + 4, Y, 4, "stone"));
-		server.runCommand("summon minecraft:zombie " + (x + 2.5) + " " + (Y + 1) + " 2.5 {NoAI:1b,PersistenceRequired:1b}");
-		server.runCommand("effect give @e[type=minecraft:zombie] minecraft:invisibility infinite 0 true");
+		server.runCommand("summon minecraft:husk " + (x + 2.5) + " " + (Y + 1) + " 2.5 {NoAI:1b,PersistenceRequired:1b}");
+		server.runCommand("effect give @e[type=minecraft:husk] minecraft:invisibility infinite 0 true");
 		look(ctx, server, x + 2, Y + 2, -2, 0, 10);
 		settle(ctx);
 		shot(ctx, "invisible_entity_off");
@@ -209,6 +210,50 @@ public class RenderingGameTest implements FabricClientGameTest {
 		ctx.waitTicks(5);
 		shot(ctx, "invisible_entity_on");
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.INVISIBLE_ENTITY_OVERRIDE, false));
+	}
+
+	private static void creakingHeart(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 6000;
+		goTo(ctx, sp, x, 0);
+		BlockPos heart = new BlockPos(x, Y, 0);
+		server.runCommand(setblock(x, Y, 0, "creaking_heart"));
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.CREAKING_HEART_INDICATOR, true));
+
+		look(ctx, server, x, Y + 2, -10, 0, 10);
+		int far = ctx.computeOnClient(mc -> sendHeartTrail(mc, heart));
+		LOGGER.info("[creaking] far: indicator shapes right after packet = {}", far);
+		ctx.waitTicks(5);
+		shot(ctx, "creaking_heart_far");
+
+		look(ctx, server, x, Y, -1, 0, 30);
+		int present = 0;
+		for (int i = 0; i < 20; i++) {
+			if (ctx.computeOnClient(mc -> sendHeartTrail(mc, heart)) > 0) {
+				present++;
+			}
+			ctx.waitTick();
+		}
+		LOGGER.info("[creaking] near: indicator re-created on {}/20 packets", present);
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.CREAKING_HEART_INDICATOR, false));
+	}
+
+	private static int sendHeartTrail(net.minecraft.client.Minecraft mc, BlockPos heart) {
+		net.minecraft.world.phys.Vec3 target = net.minecraft.world.phys.Vec3.atCenterOf(heart);
+		mc.getConnection().handleParticleEvent(new net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket(
+			new net.minecraft.core.particles.TrailParticleOption(target, 6250335, 20), false, false,
+			target.x, target.y + 3, target.z, 0, 0, 0, 0, 1));
+		int count = 0;
+		for (var manager : ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers.managers) {
+			for (var map : List.of(manager.batchShapeGroup.normalShapeMap, manager.batchShapeGroup.seeThroughShapeMap)) {
+				for (var id : map.keySet()) {
+					if (id.getPath().startsWith("creaking_heart_pos_")) {
+						count++;
+					}
+				}
+			}
+		}
+		return count;
 	}
 
 	private static void addRegion(BlockPos a, BlockPos b) {
