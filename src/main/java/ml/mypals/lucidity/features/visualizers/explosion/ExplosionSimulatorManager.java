@@ -135,8 +135,6 @@ public class ExplosionSimulatorManager {
             }
         }
 
-        // 1.21.11 把这两个维度开关搬进了环境属性系统：床变成了带 explodes 标志的 BedRule
-        // RESPAWN_ANCHOR_WORKS 和 BED_RULE 都是按位置取值的属性，必须按方块坐标读，不能用 getDimensionValue
         for (BlockPos pos : BlockPos.betweenClosed(
 
                 searchBox
