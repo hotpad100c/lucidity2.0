@@ -164,6 +164,9 @@ public class FluidRendererMixin {
 	@ModifyVariable(method = "vertex", at = @At("HEAD"), ordinal = 0)
 	private int selectiveRendering$applyAlpha(int color) {
 		int alpha = ALPHA.get();
+		if (alpha < 0) {
+			alpha = AlphaGetter.fluidOverrideAlpha();
+		}
 		return alpha < 0 ? color : (color & 0x00FFFFFF) | ((alpha & 0xFF) << 24);
 	}
 }

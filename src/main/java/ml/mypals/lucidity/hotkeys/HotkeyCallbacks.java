@@ -31,6 +31,11 @@ public class HotkeyCallbacks {
         LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_TARGETS.setValueChangeCallback(configStringList -> WorldEaterHelperManager.refresh());
         LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_HEIGHT.setValueChangeCallback(configFloat -> WorldEaterHelperManager.refresh());
         FeatureToggle.FLUID_TRANSPARENCY_OVERRIDE.setValueChangeCallback(iConfigBoolean -> Platform.rebuildAll());
+        LucidityConfigs.Generic.FLUID_TRANSPARENCY.setValueChangeCallback(configFloat -> {
+            if (FeatureToggle.FLUID_TRANSPARENCY_OVERRIDE.getBooleanValue()) {
+                Platform.rebuildAll();
+            }
+        });
         FeatureToggle.WORLD_EATER_MINE_HELPER.setValueChangeCallback(iConfigBoolean -> WorldEaterHelperManager.refresh());
         FeatureToggle.FLUID_SOURCE_HIGHLIGHT.setValueChangeCallback(iConfigBoolean -> Platform.rebuildAll());
         FeatureToggle.BLOCK_NO_RANDOM_OFFSET.setValueChangeCallback(iConfigBoolean -> Platform.rebuildAll());

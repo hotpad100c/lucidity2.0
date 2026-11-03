@@ -173,8 +173,18 @@ public class DefaultFluidRendererMixin {
 
 	@ModifyVariable(method = "writeQuad", at = @At("HEAD"), ordinal = 0, argsOnly = true)
 	private Material selectiveRendering$useTranslucentMaterial(Material material) {
+		return this.selectiveRendering$tintAlpha() >= 0 ? DefaultMaterials.TRANSLUCENT : material;
+	}
+
+	@Unique
+	private int selectiveRendering$tintAlpha() {
 		int alpha = selectiveRendering$alpha;
-		return alpha > 0 && alpha < 255 ? DefaultMaterials.TRANSLUCENT : material;
+		if (alpha < 0) {
+			int override = AlphaGetter.fluidOverrideAlpha();
+			return override < 255 ? override : -1;
+		}
+
+		return alpha > 0 && alpha < 255 ? alpha : -1;
 	}
 
 	/** 光影包下半透明流体和地形一样没法靠顶点 alpha：截下四边形，改由常驻缓冲绘制。 */
@@ -248,8 +258,8 @@ public class DefaultFluidRendererMixin {
 
 	@Inject(method = "writeQuad", at = @At("HEAD"))
 	private void selectiveRendering$tintQuad(ChunkModelBuilder builder, TranslucentGeometryCollector collector, Material material, BlockPos pos, ModelQuadView quad, ModelQuadFacing facing, boolean shade, CallbackInfo ci) {
-		int alpha = selectiveRendering$alpha;
-		if (alpha <= 0 || alpha >= 255) {
+		int alpha = this.selectiveRendering$tintAlpha();
+		if (alpha < 0) {
 			return;
 		}
 

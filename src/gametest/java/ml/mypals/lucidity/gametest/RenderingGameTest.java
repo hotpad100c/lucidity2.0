@@ -164,11 +164,11 @@ public class RenderingGameTest implements FabricClientGameTest {
 		ctx.runOnClient(mc -> {
 			LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_TARGETS.setStrings(List.of("minecraft:diamond_ore", "minecraft:chest", "minecraft:water"));
 			WorldEaterHelperManager.refresh();
-			FeatureToggle.WORLD_EATER_MINE_HELPER.setBooleanValue(true);
+			setToggle(FeatureToggle.WORLD_EATER_MINE_HELPER, true);
 		});
 		settle(ctx);
 		shot(ctx, "world_eater_on");
-		ctx.runOnClient(mc -> FeatureToggle.WORLD_EATER_MINE_HELPER.setBooleanValue(false));
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.WORLD_EATER_MINE_HELPER, false));
 	}
 
 	private static void fluidTransparency(ClientGameTestContext ctx, TestSingleplayerContext sp) {
@@ -184,11 +184,11 @@ public class RenderingGameTest implements FabricClientGameTest {
 
 		ctx.runOnClient(mc -> {
 			setFloat(LucidityConfigs.Generic.FLUID_TRANSPARENCY, "0.15");
-			FeatureToggle.FLUID_TRANSPARENCY_OVERRIDE.setBooleanValue(true);
+			setToggle(FeatureToggle.FLUID_TRANSPARENCY_OVERRIDE, true);
 		});
 		settle(ctx);
 		shot(ctx, "fluid_transparency_on");
-		ctx.runOnClient(mc -> FeatureToggle.FLUID_TRANSPARENCY_OVERRIDE.setBooleanValue(false));
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.FLUID_TRANSPARENCY_OVERRIDE, false));
 	}
 
 	private static void invisibleEntity(ClientGameTestContext ctx, TestSingleplayerContext sp) {
@@ -204,11 +204,11 @@ public class RenderingGameTest implements FabricClientGameTest {
 
 		ctx.runOnClient(mc -> {
 			setFloat(LucidityConfigs.Generic.INVISIBLE_ENTITY_ALPHA, "0.5");
-			FeatureToggle.INVISIBLE_ENTITY_OVERRIDE.setBooleanValue(true);
+			setToggle(FeatureToggle.INVISIBLE_ENTITY_OVERRIDE, true);
 		});
 		ctx.waitTicks(5);
 		shot(ctx, "invisible_entity_on");
-		ctx.runOnClient(mc -> FeatureToggle.INVISIBLE_ENTITY_OVERRIDE.setBooleanValue(false));
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.INVISIBLE_ENTITY_OVERRIDE, false));
 	}
 
 	private static void addRegion(BlockPos a, BlockPos b) {
@@ -217,6 +217,12 @@ public class RenderingGameTest implements FabricClientGameTest {
 		RegionEditor.setCorner(1, b);
 		RegionEditor.addAreaFromSelection();
 		RegionEditor.clearCorners();
+	}
+
+	private static void setToggle(FeatureToggle toggle, boolean value) {
+		if (toggle.getBooleanValue() != value) {
+			toggle.toggleBooleanValue();
+		}
 	}
 
 	private static void setFloat(ConfigFloat config, String value) {

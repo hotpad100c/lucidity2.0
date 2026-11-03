@@ -1,5 +1,7 @@
 package ml.mypals.lucidity.selectiverendering.render.hiding;
 
+import ml.mypals.lucidity.config.FeatureToggle;
+import ml.mypals.lucidity.config.LucidityConfigs;
 import ml.mypals.lucidity.selectiverendering.config.region.RenderConfig;
 import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager.Mode;
 import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
@@ -48,8 +50,20 @@ public final class AlphaGetter {
 		return getAlpha(state, pos);
 	}
 
+	public static int fluidOverrideAlpha() {
+		if (!FeatureToggle.FLUID_TRANSPARENCY_OVERRIDE.getBooleanValue()) {
+			return -1;
+		}
+
+		return Math.clamp(Math.round(LucidityConfigs.Generic.FLUID_TRANSPARENCY.getFloatValue() * 255.0F), 0, 255);
+	}
+
 	/** 当前设置是否要求所有流体使用半透明层。 */
 	public static boolean shouldRenderFluidsTranslucent() {
+		if (FeatureToggle.FLUID_TRANSPARENCY_OVERRIDE.getBooleanValue()) {
+			return true;
+		}
+
 		RenderConfig current = SelectiveRenderingManager.config();
 		if (current.mode() == Mode.OFF) {
 			return false;
