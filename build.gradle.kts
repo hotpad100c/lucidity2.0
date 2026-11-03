@@ -68,7 +68,7 @@ loom {
         ideConfigGenerated(true)
         vmArgs("-Dmixin.debug.export=true") // Exports transformed classes for debugging
         if (project.hasProperty("mixinAudit")) vmArgs("-Dlucidity.mixinAudit=true")
-        runDir = "../../run/${stonecutter.current.version}"
+        runDir = if (name == "clientGameTest") "../../run/gametest/${stonecutter.current.version}" else "../../run/${stonecutter.current.version}"
     }
 }
 
@@ -76,6 +76,17 @@ fabricApi {
     configureDataGeneration() {
         client = true
     }
+    configureTests {
+        createSourceSet = true
+        modId = "lucidity-gametest"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
+
+dependencies {
+    if (project.hasProperty("gametestSodium")) "gametestRuntimeOnly"("maven.modrinth:sodium:${property("deps.sodium_version")}")
 }
 java {
     withSourcesJar()

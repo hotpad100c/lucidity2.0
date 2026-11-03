@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "lucidity-gametest",
+  "version": "1.0.0",
+  "name": "Lucidity GameTest",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "ml.mypals.lucidity.gametest.RenderingGameTest"
+    ]
+  },
+  "depends": {
+    "lucidity": "*"
+  }
+}
