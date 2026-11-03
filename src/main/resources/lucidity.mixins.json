@@ -48,6 +48,7 @@
     "features.visualizers.witherDestructionRange.WitherDestructionRangeMixin",
     "features.worldEatwrMineHelper.indigo.AltModelBlockRendererMixin",
     "features.worldEatwrMineHelper.vanilla.BlockEntityRenderDispatcherMixin",
+    "features.worldEatwrMineHelper.vanilla.BlockModelLighterMixin",
     "features.worldEatwrMineHelper.vanilla.FluidRendererMixin",
     "features.yaclLikeConfig.GuiBaseAccessor",
     "features.yaclLikeConfig.GuiBaseMixin",

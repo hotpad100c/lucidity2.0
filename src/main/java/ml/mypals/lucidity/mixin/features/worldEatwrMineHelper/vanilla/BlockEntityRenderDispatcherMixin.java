@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Quaternionf;
@@ -38,7 +39,10 @@ public class BlockEntityRenderDispatcherMixin {
 
             poseStack.translate(-0.5, -0.5, -0.5);
 
+            int lightCoords = blockEntityRenderState.lightCoords;
+            blockEntityRenderState.lightCoords = LightCoordsUtil.FULL_BRIGHT;
             original.call(blockEntityRenderState, poseStack, submitNodeCollector, cameraRenderState);
+            blockEntityRenderState.lightCoords = lightCoords;
 
             poseStack.popPose();
         }

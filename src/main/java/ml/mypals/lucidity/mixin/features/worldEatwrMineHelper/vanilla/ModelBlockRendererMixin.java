@@ -1,6 +1,7 @@
 package ml.mypals.lucidity.mixin.features.worldEatwrMineHelper.vanilla;
 
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
+import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterTransformState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.BlockQuadOutput;
@@ -26,24 +27,22 @@ public abstract class ModelBlockRendererMixin {
     @Unique
     private static final ThreadLocal<ModelBlockRenderer> COPY_RENDERER = ThreadLocal.withInitial(
             () -> new ModelBlockRenderer(false, false, Minecraft.getInstance().getBlockColors()));
-    @Unique
-    private static final ThreadLocal<Boolean> RENDERING_COPY = ThreadLocal.withInitial(() -> false);
 
     @Inject(method = "tesselateBlock", at = @At("HEAD"))
     private void renderLiftedCopy(BlockQuadOutput output, float x, float y, float z, BlockAndTintGetter level, BlockPos pos,
                                   BlockState blockState, BlockStateModel model, long seed, CallbackInfo ci) {
-        if (RENDERING_COPY.get() || !WORLD_EATER_MINE_HELPER.getBooleanValue() || !WorldEaterHelperManager.shouldRender(blockState, pos)) {
+        if (WorldEaterTransformState.isRenderingTransformed() || !WORLD_EATER_MINE_HELPER.getBooleanValue() || !WorldEaterHelperManager.shouldRender(blockState, pos)) {
             return;
         }
         Matrix4f transform = WorldEaterHelperManager.transform(0, 0, 0);
-        RENDERING_COPY.set(true);
+        WorldEaterTransformState.begin(transform);
         try {
             COPY_RENDERER.get().tesselateBlock((qx, qy, qz, quad, instance) -> {
                 instance.setLightCoords(LightCoordsUtil.FULL_BRIGHT);
                 output.put(qx, qy, qz, lucidity$transform(quad, transform), instance);
             }, x, y, z, level, pos, blockState, model, seed);
         } finally {
-            RENDERING_COPY.set(false);
+            WorldEaterTransformState.end();
         }
     }
 

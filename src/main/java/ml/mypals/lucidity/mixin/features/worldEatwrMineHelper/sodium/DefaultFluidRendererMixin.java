@@ -57,16 +57,7 @@ public class DefaultFluidRendererMixin {
     @Unique
     private static final ThreadLocal<BlockPos> currentBlockPos = new ThreadLocal<>();
 
-    @Inject(
-            method = "updateQuad",
-            at = @At(
-                    value = "FIELD",
-                    target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/compile/pipeline/DefaultFluidRenderer;brightness:[F",
-                    ordinal = 0,
-                    shift = At.Shift.AFTER
-            ),
-            remap = false
-    )
+    @Inject(method = "updateQuad", at = @At("RETURN"), remap = false)
     private void redirectBrightness(ModelQuadViewMutable quad, LevelSlice level, BlockPos pos, LightPipeline lighter, Direction dir, ModelQuadFacing facing, float brightness, ColorProvider<FluidState> colorProvider, FluidState fluidState, CallbackInfo ci) {
         if (isRenderingTransformed.get()) {
             float[] brightnessArray = this.brightness;

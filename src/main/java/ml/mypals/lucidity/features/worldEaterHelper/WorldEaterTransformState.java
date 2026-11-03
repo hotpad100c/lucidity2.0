@@ -1,5 +1,6 @@
 package ml.mypals.lucidity.features.worldEaterHelper;
 
+import net.minecraft.world.level.CardinalLighting;
 import org.joml.Matrix4f;
 import org.jetbrains.annotations.Nullable;
 
@@ -12,6 +13,8 @@ import org.jetbrains.annotations.Nullable;
  * 那是另一个类，需要同一份标记才能在渲染增生模型时关掉剔除。
  */
 public final class WorldEaterTransformState {
+
+    public static final CardinalLighting UNSHADED = new CardinalLighting(1, 1, 1, 1, 1, 1);
 
     private static final ThreadLocal<Boolean> RENDERING_TRANSFORMED = ThreadLocal.withInitial(() -> false);
     private static final ThreadLocal<Matrix4f> TRANSFORM = new ThreadLocal<>();

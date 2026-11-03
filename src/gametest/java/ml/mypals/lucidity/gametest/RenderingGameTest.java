@@ -44,6 +44,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "transparency", () -> transparency(ctx, sp));
 			scene(ctx, "light", () -> light(ctx, sp));
 			scene(ctx, "world_eater", () -> worldEater(ctx, sp));
+			scene(ctx, "world_eater_dark", () -> worldEaterDark(ctx, sp));
 			scene(ctx, "fluid_transparency", () -> fluidTransparency(ctx, sp));
 			scene(ctx, "invisible_entity", () -> invisibleEntity(ctx, sp));
 			scene(ctx, "creaking_heart", () -> creakingHeart(ctx, sp));
@@ -210,6 +211,43 @@ public class RenderingGameTest implements FabricClientGameTest {
 		ctx.waitTicks(5);
 		shot(ctx, "invisible_entity_on");
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.INVISIBLE_ENTITY_OVERRIDE, false));
+	}
+
+	private static void worldEaterDark(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 7000;
+		goTo(ctx, sp, x + 3, 0);
+		server.runCommand("fill " + (x - 3) + " " + (Y - 1) + " -5 " + (x + 9) + " " + (Y + 11) + " 5 minecraft:stone hollow");
+		server.runCommand(setblock(x, Y, 0, "diamond_ore"));
+		server.runCommand(setblock(x + 3, Y, 0, "chest"));
+		server.runCommand(setblock(x + 5, Y, 0, "glass"));
+		server.runCommand(setblock(x + 7, Y, 0, "glass"));
+		server.runCommand(setblock(x + 6, Y, -1, "glass"));
+		server.runCommand(setblock(x + 6, Y, 1, "glass"));
+		server.runCommand(setblock(x + 6, Y, 0, "water"));
+		String interior = (x - 2) + " " + Y + " -4 " + (x + 8) + " " + (Y + 10) + " 4";
+		ctx.runOnClient(mc -> {
+			LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_TARGETS.setStrings(List.of("minecraft:diamond_ore", "minecraft:chest", "minecraft:water"));
+			WorldEaterHelperManager.refresh();
+			setToggle(FeatureToggle.WORLD_EATER_MINE_HELPER, true);
+		});
+		ctx.waitTicks(40);
+
+		for (String state : List.of("lit", "dark")) {
+			server.runCommand(state.equals("lit")
+				? "fill " + interior + " minecraft:light[level=15] replace minecraft:air"
+				: "fill " + interior + " minecraft:air replace minecraft:light");
+			String[] names = {"ore", "chest", "water"};
+			for (int i = 0; i < 3; i++) {
+				server.runCommand("tp @p " + (x + i * 3 + 0.5) + " " + (Y + 5.88) + " -3.5 0 0");
+				settle(ctx);
+				shot(ctx, "world_eater_" + state + "_" + names[i]);
+			}
+			server.runCommand("tp @p " + (x + 1.5) + " " + (Y + 5.88) + " -3.5 180 0");
+			settle(ctx);
+			shot(ctx, "world_eater_" + state + "_wall");
+		}
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.WORLD_EATER_MINE_HELPER, false));
 	}
 
 	private static void creakingHeart(ClientGameTestContext ctx, TestSingleplayerContext sp) {
