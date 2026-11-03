@@ -46,6 +46,7 @@
     "features.visualizers.vaultItemDisplay.TrialSpawnerBlockEntityRendererMixin",
     "features.visualizers.vaultItemDisplay.VaultBlockEntityRendererMixin",
     "features.visualizers.witherDestructionRange.WitherDestructionRangeMixin",
+    "features.worldEatwrMineHelper.indigo.AltModelBlockRendererMixin",
     "features.worldEatwrMineHelper.vanilla.BlockEntityRenderDispatcherMixin",
     "features.worldEatwrMineHelper.vanilla.FluidRendererMixin",
     "features.yaclLikeConfig.GuiBaseAccessor",
