@@ -225,5 +225,7 @@
   "lucidity.config.colors.name.tree_growth_space_color": "Tree Growth Space Color",
   "lucidity.config.colors.comment.tree_growth_space_color": "Color of the space a tree needs to grow",
   "lucidity.config.colors.name.tree_growth_blocker_color": "Tree Growth Blocker Color",
-  "lucidity.config.colors.comment.tree_growth_blocker_color": "Color of blocks that stop a tree from growing"
+  "lucidity.config.colors.comment.tree_growth_blocker_color": "Color of blocks that stop a tree from growing",
+  "lucidity.config.features.name.render_key_presses": "Render Key Presses",
+  "lucidity.config.features.comment.render_key_presses": "Show the keys and mouse buttons currently held at the bottom right corner of the screen"
 }

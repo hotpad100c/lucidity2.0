@@ -225,5 +225,7 @@
   "lucidity.config.colors.name.tree_growth_space_color": "树木生长空间颜色",
   "lucidity.config.colors.comment.tree_growth_space_color": "树木生长所需空间的颜色",
   "lucidity.config.colors.name.tree_growth_blocker_color": "树木生长阻挡方块颜色",
-  "lucidity.config.colors.comment.tree_growth_blocker_color": "阻止树木生长的方块的颜色"
+  "lucidity.config.colors.comment.tree_growth_blocker_color": "阻止树木生长的方块的颜色",
+  "lucidity.config.features.name.render_key_presses": "显示按键",
+  "lucidity.config.features.comment.render_key_presses": "在屏幕右下角显示当前按住的按键和鼠标键"
 }

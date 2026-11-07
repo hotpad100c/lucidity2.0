@@ -65,7 +65,10 @@
     "features.specialStructureDisplays.SaplingBlockAccessor",
     "features.specialStructureDisplays.TreeGrowerAccessor",
     "features.specialStructureDisplays.TrunkPlacerAccessor",
-    "features.specialStructureDisplays.UpwardsBranchingTrunkPlacerAccessor"
+    "features.specialStructureDisplays.UpwardsBranchingTrunkPlacerAccessor",
+    "features.renderKeyPresses.GuiMixin",
+    "features.renderKeyPresses.KeyboardHandlerMixin",
+    "features.renderKeyPresses.MouseHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 0

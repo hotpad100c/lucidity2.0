@@ -953,6 +953,14 @@ public class LucidityLanguageGenerator {
                 "lucidity.config.colors.comment.tree_growth_blocker_color",
                 "Color of blocks that stop a tree from growing",
                 "阻止树木生长的方块的颜色"
+                "lucidity.config.features.name.render_key_presses",
+                "Render Key Presses",
+                "显示按键"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.render_key_presses",
+                "Show the keys and mouse buttons currently held at the bottom right corner of the screen",
+                "在屏幕右下角显示当前按住的按键和鼠标键"
         );
 
         //======SUBMIT========

@@ -1,17 +1,20 @@
 package ml.mypals.lucidity.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import fi.dy.masa.malilib.config.options.ConfigFloat;
 import ml.mypals.lucidity.config.FeatureToggle;
 import ml.mypals.lucidity.config.LucidityConfigs;
 import ml.mypals.lucidity.features.commandHelper.CommandHelperManager;
 import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceCalculator;
 import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceManager;
+import ml.mypals.lucidity.features.renderKeyPresses.KeyPressesManager;
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
 import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
 import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -60,6 +63,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "command_helper", () -> commandHelper(ctx, sp));
 			scene(ctx, "mob_follow_range", () -> mobFollowRange(ctx, sp));
 			scene(ctx, "tree_growth_space", () -> treeGrowthSpace(ctx, sp));
+			scene(ctx, "key_presses", () -> keyPresses(ctx, sp));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
@@ -405,6 +409,37 @@ public class RenderingGameTest implements FabricClientGameTest {
 			}
 		}
 		return count;
+	private static void keyPresses(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 11000;
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 2, Y, -2, x + 2, Y, 2, "stone"));
+		look(ctx, server, x, Y + 2, -4, 0, 20);
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.RENDER_KEY_PRESSES, true));
+
+		TestInput input = ctx.getInput();
+		input.holdKey(InputConstants.KEY_J);
+		input.holdKey(InputConstants.KEY_K);
+		input.holdMouse(InputConstants.MOUSE_BUTTON_MIDDLE);
+		ctx.waitTicks(2);
+		logKeyPresses(ctx, "held J, K, middle");
+		shot(ctx, "key_presses_held");
+
+		input.releaseKey(InputConstants.KEY_J);
+		ctx.waitTicks(2);
+		logKeyPresses(ctx, "released J");
+
+		input.releaseKey(InputConstants.KEY_K);
+		input.releaseMouse(InputConstants.MOUSE_BUTTON_MIDDLE);
+		ctx.waitTicks(2);
+		logKeyPresses(ctx, "released all");
+		shot(ctx, "key_presses_released");
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.RENDER_KEY_PRESSES, false));
+	}
+
+	private static void logKeyPresses(ClientGameTestContext ctx, String label) {
+		String display = ctx.computeOnClient(mc -> KeyPressesManager.display());
+		LOGGER.info("[key_presses] {}: '{}'", label, display);
 	}
 
 	private static int sendHeartTrail(net.minecraft.client.Minecraft mc, BlockPos heart) {
