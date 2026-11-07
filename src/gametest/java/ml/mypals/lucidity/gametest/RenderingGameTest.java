@@ -4,6 +4,8 @@ import fi.dy.masa.malilib.config.options.ConfigFloat;
 import ml.mypals.lucidity.config.FeatureToggle;
 import ml.mypals.lucidity.config.LucidityConfigs;
 import ml.mypals.lucidity.features.commandHelper.CommandHelperManager;
+import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceCalculator;
+import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceManager;
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
 import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
@@ -57,6 +59,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "creaking_heart", () -> creakingHeart(ctx, sp));
 			scene(ctx, "command_helper", () -> commandHelper(ctx, sp));
 			scene(ctx, "mob_follow_range", () -> mobFollowRange(ctx, sp));
+			scene(ctx, "tree_growth_space", () -> treeGrowthSpace(ctx, sp));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
@@ -326,6 +329,82 @@ public class RenderingGameTest implements FabricClientGameTest {
 		}
 		LOGGER.info("[creaking] near: indicator re-created on {}/20 packets", present);
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.CREAKING_HEART_INDICATOR, false));
+	}
+
+	private static void treeGrowthSpace(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 11000;
+		goTo(ctx, sp, x + 15, 0);
+		server.runCommand(fill(x - 3, Y, -4, x + 33, Y, 4, "grass_block"));
+		server.runCommand(fill(x - 3, Y + 1, -4, x + 33, Y + 20, 4, "air"));
+		server.runCommand(setblock(x, Y + 1, 0, "oak_sapling"));
+		server.runCommand(setblock(x + 6, Y + 1, 0, "oak_sapling"));
+		server.runCommand(setblock(x + 7, Y + 4, 0, "stone"));
+		server.runCommand(setblock(x + 12, Y + 1, 0, "oak_sapling"));
+		server.runCommand(setblock(x + 12, Y + 4, 0, "stone"));
+		server.runCommand(setblock(x + 18, Y + 1, 0, "oak_sapling"));
+		server.runCommand(setblock(x + 19, Y + 8, 0, "stone"));
+		server.runCommand(fill(x + 24, Y + 1, 0, x + 25, Y + 1, 1, "dark_oak_sapling"));
+		server.runCommand(setblock(x + 31, Y + 1, 0, "dark_oak_sapling"));
+		checkBuilt(sp, ctx, new BlockPos(x + 31, Y + 1, 0));
+		look(ctx, server, x + 15, Y + 12, -16, 0, 25);
+
+		ctx.runOnClient(mc -> {
+			LucidityConfigs.Generic.TREE_GROWTH_SPACE_RANGE.setIntegerValue(32);
+			setToggle(FeatureToggle.TREE_GROWTH_SPACE_VISUALIZE, true);
+		});
+		ctx.waitTicks(25);
+		Map<BlockPos, Object[]> expected = Map.of(
+			new BlockPos(x, Y + 1, 0), new Object[]{"clear", 1.0},
+			new BlockPos(x + 6, Y + 1, 0), new Object[]{"side stone at layer 3, only fancy oak fits", 0.1},
+			new BlockPos(x + 12, Y + 1, 0), new Object[]{"stone right above at layer 3", 0.0},
+			new BlockPos(x + 18, Y + 1, 0), new Object[]{"side stone at layer 7, oak h6 fails", 0.7},
+			new BlockPos(x + 24, Y + 1, 0), new Object[]{"clear 2x2 dark oak", 1.0},
+			new BlockPos(x + 31, Y + 1, 0), new Object[]{"single dark oak", -1.0}
+		);
+		Map<BlockPos, TreeGrowthSpaceCalculator.Prediction> shown = ctx.computeOnClient(mc -> TreeGrowthSpaceManager.shown());
+		int pass = 0;
+		for (Map.Entry<BlockPos, Object[]> entry : expected.entrySet()) {
+			TreeGrowthSpaceCalculator.Prediction p = shown.get(entry.getKey());
+			double want = (double) entry.getValue()[1];
+			boolean ok = p != null && (want < 0 ? "needs 2x2".equals(p.problem()) : Math.abs(p.chance() - want) < 1e-6 && p.problem() == null);
+			if (ok) {
+				pass++;
+			}
+			LOGGER.info("[tree] {} {} ({}): expected={} got={}", ok ? "PASS" : "FAIL", entry.getKey().toShortString(), entry.getValue()[0], want,
+				p == null ? "none" : p.treeName() + (p.mega() ? " 2x2" : "") + " h" + p.minHeight() + "-" + p.maxHeight() + " chance=" + p.chance()
+					+ " problem=" + p.problem() + " spaceBoxes=" + p.space().size() + " blockers=" + p.blockers());
+		}
+		int shapes = ctx.computeOnClient(mc -> countShapes("tree_growth_space/"));
+		LOGGER.info("[tree] predictions={} expectedPassed={}/{} shapes={}", shown.size(), pass, expected.size(), shapes);
+		shot(ctx, "tree_growth_space_on");
+
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.TREE_GROWTH_SPACE_VISUALIZE, false));
+		ctx.waitTicks(2);
+		int remaining = ctx.computeOnClient(mc -> countShapes("tree_growth_space/"));
+		LOGGER.info("[tree] after toggle off: shapes={} (expected 0)", remaining);
+		ctx.runOnClient(mc -> LucidityConfigs.Generic.TREE_GROWTH_SPACE_RANGE.setIntegerValue(16));
+	}
+
+	private static int countShapes(String prefix) {
+		int count = 0;
+		for (var manager : ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers.managers) {
+			for (var map : List.of(manager.batchShapeGroup.normalShapeMap, manager.batchShapeGroup.seeThroughShapeMap)) {
+				for (var id : map.keySet()) {
+					if (id.getPath().startsWith(prefix)) {
+						count++;
+					}
+				}
+			}
+		}
+		for (var manager : ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers.emptyManagers) {
+			for (var id : manager.shapeGroup.shapeMap.keySet()) {
+				if (id.getPath().startsWith(prefix)) {
+					count++;
+				}
+			}
+		}
+		return count;
 	}
 
 	private static int sendHeartTrail(net.minecraft.client.Minecraft mc, BlockPos heart) {

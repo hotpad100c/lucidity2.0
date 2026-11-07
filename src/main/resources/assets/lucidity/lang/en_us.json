@@ -217,5 +217,13 @@
   "lucidity.config.features.name.mob_eye_line": "Mob Eye-Line Connection",
   "lucidity.config.features.comment.mob_eye_line": "Connects hostile mobs and iron golems to potential targets inside their follow range: green when the line of sight is clear, red up to the block that blocks it",
   "lucidity.config.features.name.warden_sonic_boom_range": "Warden Sonic Boom Range",
-  "lucidity.config.features.comment.warden_sonic_boom_range": "While a warden charges a sonic boom, shows the cylinder its target has to be in to get hit (15 blocks horizontally, 20 blocks up or down)"
+  "lucidity.config.features.comment.warden_sonic_boom_range": "While a warden charges a sonic boom, shows the cylinder its target has to be in to get hit (15 blocks horizontally, 20 blocks up or down)",
+  "lucidity.config.features.name.tree_growth_space_visualize": "Tree Growth Space Display",
+  "lucidity.config.features.comment.tree_growth_space_visualize": "Show the space each nearby sapling, mangrove propagule or azalea needs to grow into a tree, mark the blocks in the way, and label the chance that the next growth attempt succeeds",
+  "lucidity.config.generic.name.tree_growth_space_range": "Tree Growth Space Range",
+  "lucidity.config.generic.comment.tree_growth_space_range": "Radius in blocks around the player to search for saplings",
+  "lucidity.config.colors.name.tree_growth_space_color": "Tree Growth Space Color",
+  "lucidity.config.colors.comment.tree_growth_space_color": "Color of the space a tree needs to grow",
+  "lucidity.config.colors.name.tree_growth_blocker_color": "Tree Growth Blocker Color",
+  "lucidity.config.colors.comment.tree_growth_blocker_color": "Color of blocks that stop a tree from growing"
 }

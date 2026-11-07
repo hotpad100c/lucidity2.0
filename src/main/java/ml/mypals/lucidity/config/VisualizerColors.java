@@ -57,6 +57,12 @@ public class VisualizerColors{
     public static final ConfigColor SOUND_COLOR =
             register("sound_color",new Color(151, 73, 228, 255));
 
+    public static final ConfigColor TREE_GROWTH_SPACE_COLOR =
+            register("tree_growth_space_color",new Color(60, 200, 90, 50));
+
+    public static final ConfigColor TREE_GROWTH_BLOCKER_COLOR =
+            register("tree_growth_blocker_color",new Color(255, 40, 40, 140));
+
     public static ConfigColor register(String name, Color defaultValue) {
         return register(new ConfigColor(name, toHexRGBA(defaultValue)).apply(COLORS_KEY));
     }

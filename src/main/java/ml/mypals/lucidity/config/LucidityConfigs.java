@@ -71,6 +71,13 @@ public class LucidityConfigs implements IConfigHandler
                 1f
         ).apply(GENERIC_KEY);
 
+        public static final ConfigInteger TREE_GROWTH_SPACE_RANGE = new ConfigInteger(
+                "tree_growth_space_range",
+                16,
+                1,
+                64
+        ).apply(GENERIC_KEY);
+
 
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
                 OPEN_CONFIG_GUI,
@@ -79,7 +86,8 @@ public class LucidityConfigs implements IConfigHandler
                 WORLD_EATER_MINE_HELPER_TARGETS,
                 EXPORT_WORLD_EATER_MINE_HELPER_TARGETS,
                 WORLD_EATER_MINE_HELPER_HEIGHT,
-                INVISIBLE_ENTITY_ALPHA
+                INVISIBLE_ENTITY_ALPHA,
+                TREE_GROWTH_SPACE_RANGE
         );
         public static final List<IHotkey> HOTKEY_LIST = ImmutableList.of(
                 OPEN_CONFIG_GUI
