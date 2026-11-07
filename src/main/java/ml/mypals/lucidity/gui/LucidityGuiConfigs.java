@@ -124,6 +124,10 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         {
             this.initGui();
         }
+        if (this.searchField != null)
+        {
+            this.onSearchChanged(this.searchField.textField().getValue());
+        }
     }
 
     @Override
@@ -203,14 +207,15 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
             return;
         }
 
-        if (tab != LucidityGuiTab.FEATURES)
+        boolean fromModule = tab != LucidityGuiTab.FEATURES;
+        if (fromModule)
         {
             this.switchTab(LucidityGuiTab.FEATURES);
         }
 
         if (this.activeList instanceof FeatureConfigList list)
         {
-            if (!list.hasCategory(item.category()) && !FeatureListState.filter().isEmpty())
+            if ((fromModule || !list.hasCategory(item.category())) && !FeatureListState.filter().isEmpty())
             {
                 FeatureListState.setFilter("");
                 this.searchField.textField().setValue("");
@@ -229,7 +234,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
 
         FeatureListState.setFilter(text);
 
-        if (tab != LucidityGuiTab.FEATURES)
+        if (tab != LucidityGuiTab.FEATURES && !text.isEmpty())
         {
             this.switchTab(LucidityGuiTab.FEATURES);
             this.searchField.setFocused(true);
@@ -339,6 +344,11 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
     @Override
     public boolean onCharTyped(CharacterEvent input)
     {
+        if (this.searchField != null && this.searchField.isFocused())
+        {
+            this.searchField.onCharTyped(input);
+            return true;
+        }
         return this.imagePanel.onCharTyped(input) || super.onCharTyped(input);
     }
 

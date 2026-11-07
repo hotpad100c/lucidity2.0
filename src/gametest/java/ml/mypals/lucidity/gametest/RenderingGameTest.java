@@ -677,6 +677,53 @@ public class RenderingGameTest implements FabricClientGameTest {
 		ctx.waitTicks(5);
 		shot(ctx, "config_screen_features");
 
+		for (LucidityGuiTab module : LucidityGuiTab.values()) {
+			if (module == LucidityGuiTab.FEATURES) {
+				continue;
+			}
+			clickGui(ctx, screen -> screen.sidebar().centerOf(module));
+			clickGui(ctx, screen -> screen.sidebar().centerOf(FeatureCategory.BLOCKS));
+			LOGGER.info("[config] {} -> features: tab={} filter='{}' current={} features={}", module,
+				ctx.computeOnClient(mc -> LucidityGuiConfigs.tab), ctx.computeOnClient(mc -> FeatureListState.filter()),
+				ctx.computeOnClient(mc -> configScreenOf(mc).featureList() == null ? null : configScreenOf(mc).featureList().currentCategory()),
+				ctx.computeOnClient(mc -> configScreenOf(mc).featureList() == null ? -1 : configScreenOf(mc).featureList().visibleFeatureCount()));
+		}
+		shot(ctx, "config_screen_back_from_module");
+
+		for (String filter : List.of("trajectory", "zzzz")) {
+			ctx.runOnClient(mc -> {
+				FeatureListState.setFilter(filter);
+				LucidityGuiConfigs.tab = LucidityGuiTab.FEATURES;
+				Platform.setScreen(mc, new LucidityGuiConfigs());
+			});
+			ctx.waitTicks(2);
+			for (FeatureCategory category : List.of(FeatureCategory.ENTITIES, FeatureCategory.REDSTONE)) {
+				clickGui(ctx, screen -> screen.sidebar().centerOf(LucidityGuiTab.EXPLOSION_VISUALIZER));
+				clickGui(ctx, screen -> screen.sidebar().centerOf(category));
+				LOGGER.info("[config] filter '{}' module -> {}: filter now '{}' features={}", filter, category,
+					ctx.computeOnClient(mc -> FeatureListState.filter()),
+					ctx.computeOnClient(mc -> configScreenOf(mc).featureList() == null ? -1 : configScreenOf(mc).featureList().visibleFeatureCount()));
+			}
+		}
+		ctx.runOnClient(mc -> {
+			FeatureListState.setFilter("");
+			LucidityGuiConfigs.tab = LucidityGuiTab.OTHER;
+			Platform.setScreen(mc, new LucidityGuiConfigs());
+		});
+		ctx.waitTicks(2);
+		clickGui(ctx, screen -> new int[]{screen.sidebar().getX() + screen.sidebar().getWidth() / 2, screen.sidebar().getY() + 4 + ConfigSidebar.SEARCH_HEIGHT / 2});
+		ctx.getInput().typeChars("yaw");
+		ctx.waitTicks(2);
+		LOGGER.info("[config] typed on module page: tab={} filter='{}' features={}", ctx.computeOnClient(mc -> LucidityGuiConfigs.tab),
+			ctx.computeOnClient(mc -> FeatureListState.filter()),
+			ctx.computeOnClient(mc -> configScreenOf(mc).featureList() == null ? -1 : configScreenOf(mc).featureList().visibleFeatureCount()));
+		ctx.runOnClient(mc -> {
+			FeatureListState.setFilter("");
+			LucidityGuiConfigs.tab = LucidityGuiTab.FEATURES;
+			Platform.setScreen(mc, new LucidityGuiConfigs());
+		});
+		ctx.waitTicks(2);
+
 		clickGui(ctx, screen -> screen.sidebar().centerOf(FeatureCategory.REDSTONE));
 		LOGGER.info("[config] after category click: current={}", (Object) ctx.computeOnClient(mc -> configScreenOf(mc).featureList().currentCategory()));
 		shot(ctx, "config_screen_category");
