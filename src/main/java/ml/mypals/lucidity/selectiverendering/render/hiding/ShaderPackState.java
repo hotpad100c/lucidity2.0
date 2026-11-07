@@ -28,7 +28,7 @@ public final class ShaderPackState {
 		}
 	}
 
-	public static void assignEntityTranslucent(Object pipeline) {
+	public static void assignTranslucentTerrain(Object pipeline) {
 		if (!resolved) {
 			resolve();
 		}
@@ -39,11 +39,11 @@ public final class ShaderPackState {
 
 		try {
 			Class<?> program = Class.forName("net.irisshaders.iris.api.v0.IrisProgram");
-			Object entitiesTranslucent = program.getField("ENTITIES_TRANSLUCENT").get(null);
+			Object translucent = program.getField("TRANSLUCENT").get(null);
 
 			for (Method method : api.getClass().getMethods()) {
 				if (method.getName().equals("assignPipeline") && method.getParameterCount() == 2 && method.getParameterTypes()[1] == program) {
-					method.invoke(api, pipeline, entitiesTranslucent);
+					method.invoke(api, pipeline, translucent);
 					return;
 				}
 			}

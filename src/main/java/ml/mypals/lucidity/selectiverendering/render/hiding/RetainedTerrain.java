@@ -218,20 +218,13 @@ public final class RetainedTerrain {
 
 	private static RenderPipeline seeThroughShaderPipeline() {
 		if (seeThroughShaderPipeline == null) {
-			RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
-				.withLocation(Identifier.fromNamespaceAndPath("lucidity", "pipeline/see_through_entity_translucent"))
-				.withShaderDefine("ALPHA_CUTOUT", 0.1F)
+			seeThroughShaderPipeline = RenderPipeline.builder(RenderPipelines.BLOCK_SNIPPET)
+				.withLocation(Identifier.fromNamespaceAndPath("lucidity", "pipeline/see_through_translucent_block_depth"))
+				.withShaderDefine("ALPHA_CUTOUT", 0.01F)
 				.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-				.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true));
-			//? if >=26.3 {
-			/*builder.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.SAMPLER1);
-			*///?} else if >=26.2 {
-			/*builder.withShaderDefine("PER_FACE_LIGHTING").withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.SAMPLER1).withCull(false);
-			*///?} else {
-			builder.withShaderDefine("PER_FACE_LIGHTING").withSampler("Sampler1").withCull(false);
-			//?}
-			seeThroughShaderPipeline = builder.build();
-			ShaderPackState.assignEntityTranslucent(seeThroughShaderPipeline);
+				.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true))
+				.build();
+			ShaderPackState.assignTranslucentTerrain(seeThroughShaderPipeline);
 		}
 
 		return seeThroughShaderPipeline;
@@ -544,7 +537,7 @@ public final class RetainedTerrain {
 					// 开着光影时 Iris 的扩展顶点格式只有此时在渲染线程才能写，同步构建；
 					// 不开光影时，小的变化也同步构建。
 					if (budget > 0) {
-						Section rebuilt = build(quads, type);
+						Section rebuilt = build(quads, source.seeThrough() ? renderType(false) : type);
 						replace(source.key(), built, rebuilt);
 						built = rebuilt;
 						budget -= quads.size();
@@ -557,7 +550,7 @@ public final class RetainedTerrain {
 							pending.future().cancel(true);
 						}
 
-						VertexFormat format = type.format();
+						VertexFormat format = (source.seeThrough() ? renderType(false) : type).format();
 						pending = new Pending(quads, POOL.submit(() -> buildData(quads, format)));
 						PENDING.put(source.key(), pending);
 					}
@@ -747,6 +740,7 @@ public final class RetainedTerrain {
 		/*// 透明度由 ColorModulator 提供，顶点 alpha 恒为 255。
 		PreparedRenderType translucentBase = renderType(frame.shaders()).prepare();
 		PreparedRenderType solidBase = solidType(frame.shaders()).prepare();
+		PreparedRenderType seeThroughBase = renderType(false).prepare();
 		Matrix4f texture = new Matrix4f();
 		int globalAlpha = SelectiveRenderingManager.config().alpha();
 
@@ -756,7 +750,7 @@ public final class RetainedTerrain {
 
 			Matrix4f modelView = new Matrix4f(frame.view()).scale(DEPTH_PUSH).translate(placed.x(), placed.y(), placed.z());
 			GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(1.0F, 1.0F, 1.0F, alpha), new Vector3f(), texture);
-			PreparedRenderType base = piece.translucent ? translucentBase : solidBase;
+			PreparedRenderType base = !piece.translucent ? solidBase : placed.seeThrough() ? seeThroughBase : translucentBase;
 			RenderPipeline pipeline = placed.seeThrough() && piece.translucent ? (frame.shaders() ? seeThroughShaderPipeline() : seeThroughPipeline()) : base.pipeline();
 
 			drawPiece(withTransform(base, pipeline, transform), pass, piece);
@@ -801,6 +795,7 @@ public final class RetainedTerrain {
 	private static void drawImmediate(Frame frame, List<Placed> subset) {
 		RenderType translucentType = renderType(frame.shaders());
 		RenderType solidType = solidType(frame.shaders());
+		RenderType seeThroughType = renderType(false);
 		RenderType type = translucentType;
 
 		RenderTarget target = type.outputTarget().getRenderTarget();
@@ -839,7 +834,7 @@ public final class RetainedTerrain {
 			for (int index = 0; index < subset.size(); index++) {
 				Placed placed = subset.get(index);
 				BufferPice piece = placed.bufferPice();
-				RenderType pieceType = piece.translucent ? translucentType : solidType;
+				RenderType pieceType = !piece.translucent ? solidType : placed.seeThrough() ? seeThroughType : translucentType;
 				RenderSetup state = ((RenderTypeAccessor) (Object) pieceType).selectiveRendering$state();
 
 				renderPass.setPipeline(placed.seeThrough() && piece.translucent ? (frame.shaders() ? seeThroughShaderPipeline() : seeThroughPipeline()) : pieceType.pipeline());
