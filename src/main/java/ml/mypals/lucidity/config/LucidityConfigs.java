@@ -71,6 +71,43 @@ public class LucidityConfigs implements IConfigHandler
                 1f
         ).apply(GENERIC_KEY);
 
+        public static final ConfigInteger TREE_GROWTH_SPACE_RANGE = new ConfigInteger(
+                "tree_growth_space_range",
+                16,
+                1,
+                64
+        ).apply(GENERIC_KEY);
+
+        public static final ConfigStringList BLOCK_TOOLTIP_ATTRIBUTES = new ConfigStringList(
+                "block_tooltip_attributes",
+                ImmutableList.of(
+                        "mapColorProvider",
+                        "collidable",
+                        "soundGroup",
+                        "luminance",
+                        "resistance",
+                        "hardness",
+                        "toolRequired",
+                        "randomTicks",
+                        "slipperiness",
+                        "velocityMultiplier",
+                        "jumpVelocityMultiplier",
+                        "lootTableKey",
+                        "opaque",
+                        "isAir",
+                        "burnable",
+                        "forceSolid",
+                        "forceNotSolid",
+                        "pistonBehavior",
+                        "blockBreakParticles",
+                        "instrument",
+                        "replaceable",
+                        "solidBlockPredicate",
+                        "dynamicBounds",
+                        "offsetter"
+                )
+        ).apply(GENERIC_KEY);
+
 
         public static final ConfigInteger PORTAL_PREVIEW_RADIUS = new ConfigInteger(
                 "portal_preview_radius",
@@ -106,7 +143,9 @@ public class LucidityConfigs implements IConfigHandler
                 PORTAL_PREVIEW_RADIUS,
                 PORTAL_PREVIEW_ALPHA,
                 PORTAL_PREVIEW_FADE_SECONDS,
-                PORTAL_PREVIEW_DELETE_BROKEN
+                PORTAL_PREVIEW_DELETE_BROKEN,
+                TREE_GROWTH_SPACE_RANGE,
+                BLOCK_TOOLTIP_ATTRIBUTES
         );
         public static final List<IHotkey> HOTKEY_LIST = ImmutableList.of(
                 OPEN_CONFIG_GUI

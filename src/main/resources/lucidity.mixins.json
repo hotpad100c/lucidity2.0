@@ -23,9 +23,16 @@
     "features.worldEatwrMineHelper.sodium.LevelSliceMixin",
     "features.worldEatwrMineHelper.sodium.RenderSectionManagerMixin",
     "features.yaclLikeConfig.ButtonBaseAccessor",
-    "renderingKit.VertexBuilderGetterMixin"
+    "renderingKit.VertexBuilderGetterMixin",
+    "features.advancedAdvancedTooltip.BlockPropertiesAccessor"
   ],
   "client": [
+    "features.betterBarrier.BarrierBlockMixin",
+    "features.betterBarrier.ClientLevelMixin",
+    "features.betterBarrier.LightBlockMixin",
+    "features.betterBarrier.SpriteAnimationStateMixin",
+    "features.betterBarrier.SpriteContentsMixin",
+    "features.betterBarrier.StructureVoidBlockMixin",
     "features.enhancedMalilib.GuiConfigBaseMixin",
     "features.fallingBlockPreview.FallingBlockEntityRendererMixin",
     "features.imageRendeing.TextureManagerMixin",
@@ -61,7 +68,16 @@
     "features.zalgoDeobf.TextRendererMixin",
     "features.visualizers.fluidSource.SodiumFluidRendererMixin",
     "features.portalPreview.ClientLevelMixin",
-    "features.portalPreview.GameRendererMixin"
+    "features.portalPreview.GameRendererMixin",
+    "features.specialStructureDisplays.MangroveRootPlacerAccessor",
+    "features.specialStructureDisplays.RootPlacerAccessor",
+    "features.specialStructureDisplays.SaplingBlockAccessor",
+    "features.specialStructureDisplays.TreeGrowerAccessor",
+    "features.specialStructureDisplays.TrunkPlacerAccessor",
+    "features.specialStructureDisplays.UpwardsBranchingTrunkPlacerAccessor",
+    "features.renderKeyPresses.GuiMixin",
+    "features.renderKeyPresses.KeyboardHandlerMixin",
+    "features.renderKeyPresses.MouseHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -57,6 +57,24 @@ public class VisualizerColors{
     public static final ConfigColor SOUND_COLOR =
             register("sound_color",new Color(151, 73, 228, 255));
 
+    public static final ConfigColor TREE_GROWTH_SPACE_COLOR =
+            register("tree_growth_space_color",new Color(60, 200, 90, 50));
+
+    public static final ConfigColor TREE_GROWTH_BLOCKER_COLOR =
+            register("tree_growth_blocker_color",new Color(255, 40, 40, 140));
+    public static final ConfigColor MOB_TRAJECTORY_COLOR =
+            register("mob_trajectory_color",Color.ORANGE);
+    public static final ConfigColor SELF_TRAJECTORY_COLOR =
+            register("self_trajectory_color",Color.GREEN);
+    public static final ConfigColor PLAYER_TRAJECTORY_COLOR =
+            register("player_trajectory_color",Color.MAGENTA);
+    public static final ConfigColor LINER_TRAJECTORY_COLOR =
+            register("liner_trajectory_color",Color.RED);
+    public static final ConfigColor FAR_TRAJECTORY_COLOR =
+            register("far_trajectory_color",Color.YELLOW);
+    public static final ConfigColor NEAR_TRAJECTORY_COLOR =
+            register("near_trajectory_color",Color.CYAN);
+
     public static ConfigColor register(String name, Color defaultValue) {
         return register(new ConfigColor(name, toHexRGBA(defaultValue)).apply(COLORS_KEY));
     }

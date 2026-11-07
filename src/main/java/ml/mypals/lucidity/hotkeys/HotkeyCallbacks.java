@@ -39,6 +39,10 @@ public class HotkeyCallbacks {
         FeatureToggle.WORLD_EATER_MINE_HELPER.setValueChangeCallback(iConfigBoolean -> WorldEaterHelperManager.refresh());
         FeatureToggle.FLUID_SOURCE_HIGHLIGHT.setValueChangeCallback(iConfigBoolean -> Platform.rebuildAll());
         FeatureToggle.BLOCK_NO_RANDOM_OFFSET.setValueChangeCallback(iConfigBoolean -> Platform.rebuildAll());
+        FeatureToggle.BETTER_BARRIER.setValueChangeCallback(iConfigBoolean -> Platform.rebuildAll());
+        FeatureToggle.BETTER_STRUCTURE_VOID.setValueChangeCallback(iConfigBoolean -> Platform.rebuildAll());
+        FeatureToggle.BETTER_LIGHT.setValueChangeCallback(iConfigBoolean -> Platform.rebuildAll());
+        FeatureToggle.FORCE_RENDER_TECHNICAL_BLOCKS.setValueChangeCallback(iConfigBoolean -> Platform.rebuildAll());
         ImageRendererConfigs.IMAGES.setValueChangeCallback(configStringList -> ImageRenderManager.prepareImages());
     }
     public static class Callbacks implements IHotkeyCallback {

@@ -32,20 +32,33 @@ public enum FeatureToggle implements IHotkeyTogglable, IConfigNotifiable<IConfig
     NETHER_COORDINATE_CACULATOR("coordinate_caculator",false),
     WORLD_EATER_MINE_HELPER("world_eater_mine_helper",false),
     VAULT_ITEM_DISPLAY("vault_item_display",false),
+    ARROW_CAMERA("arrow_camera",false),
     B36_TARGET_PREVIEW("b36_preview",false),
     FLUID_SOURCE_HIGHLIGHT("fluid_source_highlight",false),
     CONTAINER_SIGNAL_PREVIEW("container_signal_preview",false),
     EXTENDED_HITBOX("extended_hitbox_visualize",false),
     BLOCK_NO_RANDOM_OFFSET("block_no_random_offset",false,true),
+    BETTER_BARRIER("better_barrier",false),
+    BETTER_STRUCTURE_VOID("better_structure_void",false),
+    BETTER_LIGHT("better_light",false),
+    FORCE_RENDER_TECHNICAL_BLOCKS("force_render_technical_blocks",false),
     //
     ZALGO_TEXT_DEOBF("zalgo_text_deobfuscate",false),
     FALLING_BLOCK_PREVIEW("falling_block_preview",false),
     SOUND_VISUALIZE("sound_visualize",false),
+    TRAJECTORY("trajectory",false),
     BLOCK_EVENT_VISUALIZE("block_event_visualize",false),
     MOB_SPAWN_VISUALIZE("mob_spawn_visualize",false,true),
     INVISIBLE_ENTITY_OVERRIDE("invisible_entity_transparency_override",false),
     MICROTIMING_MARKER_VISUALIZER("carpet_tis_microtiming_visual_enhance",false),
-    NETHER_PORTAL_PREVIEW("nether_portal_preview",false);
+    NETHER_PORTAL_PREVIEW("nether_portal_preview",false),
+    COMMAND_HELPER("command_helper",false),
+    MOB_CHASE_RANGE("mob_chase_range",false),
+    MOB_EYE_LINE("mob_eye_line",false),
+    WARDEN_SONIC_BOOM_RANGE("warden_sonic_boom_range",false),
+    TREE_GROWTH_SPACE_VISUALIZE("tree_growth_space_visualize",false),
+    RENDER_KEY_PRESSES("render_key_presses",false),
+    ADVANCED_ADVANCED_TOOLTIP("advanced_advanced_tooltip",false);
 
 
     public static final ImmutableList<@NotNull FeatureToggle> VALUES = ImmutableList.copyOf(values());

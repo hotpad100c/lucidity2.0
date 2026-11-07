@@ -1,21 +1,43 @@
 package ml.mypals.lucidity.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import fi.dy.masa.malilib.config.options.ConfigFloat;
 import ml.mypals.lucidity.config.FeatureToggle;
 import ml.mypals.lucidity.config.LucidityConfigs;
+import ml.mypals.lucidity.features.commandHelper.CommandHelperManager;
+import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceCalculator;
+import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceManager;
+import ml.mypals.lucidity.features.renderKeyPresses.KeyPressesManager;
+import ml.mypals.lucidity.features.arrowCamera.ArrowCameraManager;
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
 import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
+import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
 import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
+import ml.mypals.ryansrenderingkit.shape.line.StripLineShape;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.mixin.client.gametest.ClientLevelAccessor;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.ChatVisiblity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
+import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
+import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
+import net.minecraft.world.entity.projectile.hurtingprojectile.windcharge.WindCharge;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownExperienceBottle;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.EmptyLevelChunk;
+import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -54,6 +76,18 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "invisible_entity", () -> invisibleEntity(ctx, sp));
 			scene(ctx, "creaking_heart", () -> creakingHeart(ctx, sp));
 			scene(ctx, "portal_preview", () -> portalPreview(ctx, sp));
+			scene(ctx, "command_helper", () -> commandHelper(ctx, sp));
+			scene(ctx, "mob_follow_range", () -> mobFollowRange(ctx, sp));
+			scene(ctx, "tree_growth_space", () -> treeGrowthSpace(ctx, sp));
+			scene(ctx, "key_presses", () -> keyPresses(ctx, sp));
+			scene(ctx, "advanced_tooltip", () -> advancedTooltip(ctx));
+			scene(ctx, "better_barrier", () -> withoutVignette(ctx, () -> technicalBlock(ctx, sp, 8000, "barrier", FeatureToggle.BETTER_BARRIER)));
+			scene(ctx, "better_structure_void", () -> withoutVignette(ctx, () -> betterStructureVoid(ctx, sp)));
+			scene(ctx, "better_light", () -> withoutVignette(ctx, () -> technicalBlock(ctx, sp, 8400, "light", FeatureToggle.BETTER_LIGHT)));
+			scene(ctx, "better_force", () -> withoutVignette(ctx, () -> betterForce(ctx, sp)));
+			scene(ctx, "barrier_marker_particles", () -> barrierMarkerParticles(ctx, sp));
+			scene(ctx, "arrow_camera", () -> arrowCamera(ctx, sp));
+			scene(ctx, "trajectory", () -> trajectory(ctx, sp));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
@@ -325,6 +359,145 @@ public class RenderingGameTest implements FabricClientGameTest {
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.CREAKING_HEART_INDICATOR, false));
 	}
 
+	private static void treeGrowthSpace(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 11000;
+		goTo(ctx, sp, x + 15, 0);
+		server.runCommand(fill(x - 3, Y, -4, x + 33, Y, 4, "grass_block"));
+		server.runCommand(fill(x - 3, Y + 1, -4, x + 33, Y + 20, 4, "air"));
+		server.runCommand(setblock(x, Y + 1, 0, "oak_sapling"));
+		server.runCommand(setblock(x + 6, Y + 1, 0, "oak_sapling"));
+		server.runCommand(setblock(x + 7, Y + 4, 0, "stone"));
+		server.runCommand(setblock(x + 12, Y + 1, 0, "oak_sapling"));
+		server.runCommand(setblock(x + 12, Y + 4, 0, "stone"));
+		server.runCommand(setblock(x + 18, Y + 1, 0, "oak_sapling"));
+		server.runCommand(setblock(x + 19, Y + 8, 0, "stone"));
+		server.runCommand(fill(x + 24, Y + 1, 0, x + 25, Y + 1, 1, "dark_oak_sapling"));
+		server.runCommand(setblock(x + 31, Y + 1, 0, "dark_oak_sapling"));
+		checkBuilt(sp, ctx, new BlockPos(x + 31, Y + 1, 0));
+		look(ctx, server, x + 15, Y + 12, -16, 0, 25);
+
+		ctx.runOnClient(mc -> {
+			LucidityConfigs.Generic.TREE_GROWTH_SPACE_RANGE.setIntegerValue(32);
+			setToggle(FeatureToggle.TREE_GROWTH_SPACE_VISUALIZE, true);
+		});
+		ctx.waitTicks(25);
+		Map<BlockPos, Object[]> expected = Map.of(
+			new BlockPos(x, Y + 1, 0), new Object[]{"clear", 1.0},
+			new BlockPos(x + 6, Y + 1, 0), new Object[]{"side stone at layer 3, only fancy oak fits", 0.1},
+			new BlockPos(x + 12, Y + 1, 0), new Object[]{"stone right above at layer 3", 0.0},
+			new BlockPos(x + 18, Y + 1, 0), new Object[]{"side stone at layer 7, oak h6 fails", 0.7},
+			new BlockPos(x + 24, Y + 1, 0), new Object[]{"clear 2x2 dark oak", 1.0},
+			new BlockPos(x + 31, Y + 1, 0), new Object[]{"single dark oak", -1.0}
+		);
+		Map<BlockPos, TreeGrowthSpaceCalculator.Prediction> shown = ctx.computeOnClient(mc -> TreeGrowthSpaceManager.shown());
+		int pass = 0;
+		for (Map.Entry<BlockPos, Object[]> entry : expected.entrySet()) {
+			TreeGrowthSpaceCalculator.Prediction p = shown.get(entry.getKey());
+			double want = (double) entry.getValue()[1];
+			boolean ok = p != null && (want < 0 ? "needs 2x2".equals(p.problem()) : Math.abs(p.chance() - want) < 1e-6 && p.problem() == null);
+			if (ok) {
+				pass++;
+			}
+			LOGGER.info("[tree] {} {} ({}): expected={} got={}", ok ? "PASS" : "FAIL", entry.getKey().toShortString(), entry.getValue()[0], want,
+				p == null ? "none" : p.treeName() + (p.mega() ? " 2x2" : "") + " h" + p.minHeight() + "-" + p.maxHeight() + " chance=" + p.chance()
+					+ " problem=" + p.problem() + " spaceBoxes=" + p.space().size() + " blockers=" + p.blockers());
+		}
+		int shapes = ctx.computeOnClient(mc -> countShapes("tree_growth_space/"));
+		LOGGER.info("[tree] predictions={} expectedPassed={}/{} shapes={}", shown.size(), pass, expected.size(), shapes);
+		shot(ctx, "tree_growth_space_on");
+
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.TREE_GROWTH_SPACE_VISUALIZE, false));
+		ctx.waitTicks(2);
+		int remaining = ctx.computeOnClient(mc -> countShapes("tree_growth_space/"));
+		LOGGER.info("[tree] after toggle off: shapes={} (expected 0)", remaining);
+		ctx.runOnClient(mc -> LucidityConfigs.Generic.TREE_GROWTH_SPACE_RANGE.setIntegerValue(16));
+	}
+
+	private static int countShapes(String prefix) {
+		int count = 0;
+		for (var manager : ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers.managers) {
+			for (var map : List.of(manager.batchShapeGroup.normalShapeMap, manager.batchShapeGroup.seeThroughShapeMap)) {
+				for (var id : map.keySet()) {
+					if (id.getPath().startsWith(prefix)) {
+						count++;
+					}
+				}
+			}
+		}
+		for (var manager : ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers.emptyManagers) {
+			for (var id : manager.shapeGroup.shapeMap.keySet()) {
+				if (id.getPath().startsWith(prefix)) {
+					count++;
+				}
+			}
+		}
+		return count;
+	}
+
+	private static void keyPresses(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 11000;
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 2, Y, -2, x + 2, Y, 2, "stone"));
+		look(ctx, server, x, Y + 2, -4, 0, 20);
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.RENDER_KEY_PRESSES, true));
+
+		TestInput input = ctx.getInput();
+		input.holdKey(InputConstants.KEY_J);
+		input.holdKey(InputConstants.KEY_K);
+		input.holdMouse(InputConstants.MOUSE_BUTTON_MIDDLE);
+		ctx.waitTicks(2);
+		logKeyPresses(ctx, "held J, K, middle");
+		shot(ctx, "key_presses_held");
+
+		input.releaseKey(InputConstants.KEY_J);
+		ctx.waitTicks(2);
+		logKeyPresses(ctx, "released J");
+
+		input.releaseKey(InputConstants.KEY_K);
+		input.releaseMouse(InputConstants.MOUSE_BUTTON_MIDDLE);
+		ctx.waitTicks(2);
+		logKeyPresses(ctx, "released all");
+		shot(ctx, "key_presses_released");
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.RENDER_KEY_PRESSES, false));
+	}
+
+	private static void logKeyPresses(ClientGameTestContext ctx, String label) {
+		String display = ctx.computeOnClient(mc -> KeyPressesManager.display());
+		LOGGER.info("[key_presses] {}: '{}'", label, display);
+	}
+
+	private static void advancedTooltip(ClientGameTestContext ctx) {
+		ctx.runOnClient(mc -> {
+			List<net.minecraft.world.item.Item> items = List.of(net.minecraft.world.item.Items.STONE, net.minecraft.world.item.Items.OBSIDIAN,
+				net.minecraft.world.item.Items.GLOWSTONE, net.minecraft.world.item.Items.ICE, net.minecraft.world.item.Items.SOUL_SAND,
+				net.minecraft.world.item.Items.SHORT_GRASS, net.minecraft.world.item.Items.DIAMOND);
+			for (var item : items) {
+				int off = tooltipOf(mc, item).size();
+				setToggle(FeatureToggle.ADVANCED_ADVANCED_TOOLTIP, true);
+				List<String> on = tooltipOf(mc, item);
+				setToggle(FeatureToggle.ADVANCED_ADVANCED_TOOLTIP, false);
+				LOGGER.info("[tooltip] {}: off={} on={} added={}", item, off, on.size(), on.size() - off);
+				for (String line : on.subList(off, on.size())) {
+					LOGGER.info("[tooltip] {}   | {}", item, line);
+				}
+			}
+
+			LucidityConfigs.Generic.BLOCK_TOOLTIP_ATTRIBUTES.setStrings(List.of("hardness", "unknownAttribute"));
+			setToggle(FeatureToggle.ADVANCED_ADVANCED_TOOLTIP, true);
+			LOGGER.info("[tooltip] filtered stone: {}", tooltipOf(mc, net.minecraft.world.item.Items.STONE));
+			setToggle(FeatureToggle.ADVANCED_ADVANCED_TOOLTIP, false);
+			LucidityConfigs.Generic.BLOCK_TOOLTIP_ATTRIBUTES.resetToDefault();
+		});
+	}
+
+	private static List<String> tooltipOf(net.minecraft.client.Minecraft mc, net.minecraft.world.item.Item item) {
+		return new net.minecraft.world.item.ItemStack(item)
+			.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(mc.level), mc.player, net.minecraft.world.item.TooltipFlag.NORMAL)
+			.stream().map(net.minecraft.network.chat.Component::getString).toList();
+	}
+
 	private static int sendHeartTrail(net.minecraft.client.Minecraft mc, BlockPos heart) {
 		net.minecraft.world.phys.Vec3 target = net.minecraft.world.phys.Vec3.atCenterOf(heart);
 		mc.getConnection().handleParticleEvent(new net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket(
@@ -341,6 +514,536 @@ public class RenderingGameTest implements FabricClientGameTest {
 			}
 		}
 		return count;
+	}
+
+	private static void commandHelper(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 11000;
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 4, Y - 1, -4, x + 12, Y - 1, 8, "stone"));
+		look(ctx, server, x + 4, Y + 6, -8, 0, 30);
+		settle(ctx);
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.COMMAND_HELPER, true));
+
+		chat(ctx, "/fill " + x + " " + Y + " 0 " + (x + 3) + " " + (Y + 2) + " 4 minecraft:stone");
+		logCommandHelper(ctx, "fill_absolute expect 1 area " + x + "," + Y + ",0 -> " + (x + 3) + "," + (Y + 2) + ",4, 4 shapes");
+		shot(ctx, "command_helper_fill");
+
+		chat(ctx, "/fill ~ ~ ~ ~2 ~-1 ~2");
+		BlockPos feet = ctx.computeOnClient(mc -> mc.player.blockPosition());
+		logCommandHelper(ctx, "fill_relative expect " + feet.toShortString() + " -> " + feet.offset(2, -1, 2).toShortString());
+
+		chat(ctx, "/fill ^ ^ ^ ^ ^ ^5");
+		logCommandHelper(ctx, "fill_local expect " + feet.toShortString() + " -> 5 blocks ahead along the look vector (yaw 0, pitch 30: about +4.3z, -2.5y)");
+
+		chat(ctx, "/fill " + x + " " + Y);
+		logCommandHelper(ctx, "fill_partial expect 0 areas, 0 shapes");
+
+		chat(ctx, "/clone " + x + " " + Y + " 0 " + (x + 3) + " " + (Y + 2) + " 4 " + (x + 6) + " " + Y + " 0");
+		logCommandHelper(ctx, "clone expect 2 areas, second " + (x + 6) + "," + Y + ",0 -> " + (x + 9) + "," + (Y + 2) + ",4, 8 shapes");
+		shot(ctx, "command_helper_clone");
+
+		chat(ctx, "/clone from minecraft:the_nether " + x + " " + Y + " 0 " + (x + 3) + " " + (Y + 2) + " 4 to minecraft:overworld " + (x + 6) + " " + Y + " 0");
+		logCommandHelper(ctx, "clone_cross_dimension expect 1 area (destination only), 4 shapes");
+
+		String before = ctx.computeOnClient(mc -> mc.particleEngine.countParticles());
+		chat(ctx, "/particle minecraft:flame " + (x + 4) + " " + (Y + 2) + " 2 0.5 0.5 0.5 0 20");
+		String after = ctx.computeOnClient(mc -> mc.particleEngine.countParticles());
+		logCommandHelper(ctx, "particle expect 0 areas, 0 shapes, particles " + before + " -> " + after + " (should grow by ~60)");
+		shot(ctx, "command_helper_particle");
+
+		chat(ctx, "/fill " + x + " " + Y + " 0 " + (x + 3) + " " + (Y + 2) + " 4 minecraft:stone");
+		ctx.runOnClient(mc -> Platform.setScreen(mc, null));
+		ctx.waitTicks(3);
+		logCommandHelper(ctx, "chat_closed expect 0 areas, 0 shapes");
+
+		chat(ctx, "/fill " + x + " " + Y + " 0 " + (x + 3) + " " + (Y + 2) + " 4 minecraft:stone");
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.COMMAND_HELPER, false));
+		ctx.waitTicks(3);
+		logCommandHelper(ctx, "toggle_off expect 0 areas, 0 shapes");
+		ctx.runOnClient(mc -> Platform.setScreen(mc, null));
+	}
+
+	private static void chat(ClientGameTestContext ctx, String text) {
+		ctx.runOnClient(mc -> Platform.setScreen(mc, new net.minecraft.client.gui.screens.ChatScreen(text, false)));
+		ctx.waitTicks(3);
+	}
+
+	private static void logCommandHelper(ClientGameTestContext ctx, String label) {
+		ctx.runOnClient(mc -> {
+			int shapes = 0;
+			for (var manager : ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers.managers) {
+				for (var map : List.of(manager.batchShapeGroup.normalShapeMap, manager.batchShapeGroup.seeThroughShapeMap)) {
+					for (var id : map.keySet()) {
+						if (id.getPath().startsWith(CommandHelperManager.SHAPE_PREFIX)) {
+							shapes++;
+						}
+					}
+				}
+			}
+			StringBuilder areas = new StringBuilder();
+			for (CommandHelperManager.Area area : CommandHelperManager.shown()) {
+				areas.append(' ').append(area.first().toShortString()).append(" -> ").append(area.second().toShortString());
+			}
+			LOGGER.info("[command_helper] {}: areas={}{} shapes={}", label, CommandHelperManager.shown().size(), areas, shapes);
+		});
+	}
+
+	private static void technicalBlock(ClientGameTestContext ctx, TestSingleplayerContext sp, int x, String item, FeatureToggle toggle) {
+		BlockPos origin = buildTechnicalCube(ctx, sp, x, item);
+		TestServerContext server = sp.getServer();
+		String prefix = "better_" + item + "_";
+		java.nio.file.Path off = shot(ctx, prefix + "off");
+		Object meshOff = sectionMesh(ctx, origin);
+		try {
+			ctx.runOnClient(mc -> setToggle(toggle, true));
+			settle(ctx);
+			java.nio.file.Path hidden = shot(ctx, prefix + "on_hidden");
+			Object mesh = sectionMesh(ctx, origin);
+			checkMesh("turning the toggle on", meshOff, mesh, false);
+			check(changedPixels(off, hidden) == 0, "hidden faces draw nothing");
+
+			holdItem(server, "bedrock");
+			ctx.waitTicks(10);
+			check(changedPixels(hidden, shot(ctx, prefix + "held_other")) == 0, "another item keeps it hidden");
+
+			holdItem(server, item);
+			ctx.waitTicks(10);
+			java.nio.file.Path held = shot(ctx, prefix + "held");
+			check(changedPixels(hidden, held) > 0, "main hand item shows it");
+			checkMesh("main hand", mesh, sectionMesh(ctx, origin), true);
+			ctx.waitTicks(3);
+			check(changedPixels(held, shot(ctx, prefix + "held_later")) > 0, "the sprite keeps animating");
+
+			holdItem(server, "air");
+			ctx.waitTicks(10);
+			check(changedPixels(hidden, shot(ctx, prefix + "dropped")) == 0, "dropping the item hides it again");
+			checkMesh("drop", mesh, sectionMesh(ctx, origin), true);
+
+			server.runCommand("item replace entity @p weapon.offhand with " + item);
+			ctx.waitTicks(10);
+			check(changedPixels(hidden, shot(ctx, prefix + "off_hand")) > 0, "off hand item shows it");
+
+			ctx.runOnClient(mc -> setToggle(toggle, false));
+			settle(ctx);
+			check(changedPixels(off, shot(ctx, prefix + "off_hand_toggle_off")) == 0, "off hand item does nothing with the toggle off");
+		} finally {
+			ctx.runOnClient(mc -> setToggle(toggle, false));
+			server.runCommand("item replace entity @p weapon.offhand with air");
+			holdItem(server, "air");
+		}
+	}
+
+	private static void betterStructureVoid(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		technicalBlock(ctx, sp, 8200, "structure_void", FeatureToggle.BETTER_STRUCTURE_VOID);
+		TestServerContext server = sp.getServer();
+		BlockPos pos = new BlockPos(8200, Y, 0);
+		try {
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.BETTER_STRUCTURE_VOID, true));
+			settle(ctx);
+			check(voidOutlineSize(ctx, pos) < 1, "outline stays small without the item");
+			holdItem(server, "structure_void");
+			ctx.waitTicks(10);
+			check(voidOutlineSize(ctx, pos) == 1, "outline is a full cube while holding the item");
+		} finally {
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.BETTER_STRUCTURE_VOID, false));
+			holdItem(server, "air");
+		}
+	}
+
+	private static void betterForce(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		BlockPos origin = buildTechnicalCube(ctx, sp, 8600, "barrier");
+		TestServerContext server = sp.getServer();
+		server.runCommand(fill(origin.getX() - 5, Y, 0, origin.getX() - 2, Y + 3, 3, "structure_void"));
+		server.runCommand(fill(origin.getX() + 5, Y, 0, origin.getX() + 8, Y + 3, 3, "light"));
+		settle(ctx);
+		java.nio.file.Path off = shot(ctx, "better_force_off");
+		try {
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.FORCE_RENDER_TECHNICAL_BLOCKS, true));
+			settle(ctx);
+			check(changedPixels(off, shot(ctx, "better_force_on")) > 0, "force shows blocks with an empty hand");
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.FORCE_RENDER_TECHNICAL_BLOCKS, false));
+			settle(ctx);
+			check(changedPixels(off, shot(ctx, "better_force_off_again")) == 0, "turning force off hides them again");
+		} finally {
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.FORCE_RENDER_TECHNICAL_BLOCKS, false));
+		}
+	}
+
+	private static void barrierMarkerParticles(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		server.runCommand("gamemode creative @p");
+		ctx.waitTicks(5);
+		try {
+			holdItem(server, "barrier");
+			ctx.waitTicks(5);
+			check("minecraft:barrier".equals(markerTarget(ctx)), "feature off keeps vanilla barrier markers");
+
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.BETTER_BARRIER, true));
+			ctx.waitTicks(5);
+			check(markerTarget(ctx) == null, "showing the barrier turns its markers off");
+
+			holdItem(server, "light");
+			ctx.waitTicks(5);
+			check("minecraft:light".equals(markerTarget(ctx)), "light keeps its markers");
+		} finally {
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.BETTER_BARRIER, false));
+			holdItem(server, "air");
+			server.runCommand("gamemode spectator @p");
+		}
+	}
+
+	private static BlockPos buildTechnicalCube(ClientGameTestContext ctx, TestSingleplayerContext sp, int x, String block) {
+		TestServerContext server = sp.getServer();
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 8, Y - 1, -2, x + 11, Y - 1, 6, "stone"));
+		server.runCommand(fill(x, Y, 0, x + 3, Y + 3, 3, block));
+		holdItem(server, "air");
+		look(ctx, server, x + 1.5, Y + 7, -13, 0, 25);
+		settle(ctx);
+		return new BlockPos(x, Y, 0);
+	}
+
+	private static void withoutVignette(ClientGameTestContext ctx, Runnable body) {
+		boolean vignette = ctx.computeOnClient(mc -> mc.options.vignette().get());
+		ctx.runOnClient(mc -> mc.options.vignette().set(false));
+		try {
+			body.run();
+		} finally {
+			ctx.runOnClient(mc -> mc.options.vignette().set(vignette));
+		}
+	}
+
+	private static void holdItem(TestServerContext server, String item) {
+		server.runCommand("item replace entity @p weapon.mainhand with " + item);
+	}
+
+	private static void check(boolean condition, String description) {
+		LOGGER.info("[check] {}: {}", condition ? "ok" : "FAILED", description);
+		if (!condition) {
+			throw new AssertionError(description);
+		}
+	}
+
+	private static void checkMesh(String label, Object before, Object after, boolean kept) {
+		String description = label + (kept ? " keeps the section mesh" : " rebuilds the section mesh");
+		if (before == null || after == null) {
+			LOGGER.info("[check] skipped, no vanilla section mesh: {}", description);
+			return;
+		}
+		check((before == after) == kept, description);
+	}
+
+	private static int changedPixels(java.nio.file.Path first, java.nio.file.Path second) {
+		try {
+			java.awt.image.BufferedImage a = javax.imageio.ImageIO.read(first.toFile());
+			java.awt.image.BufferedImage b = javax.imageio.ImageIO.read(second.toFile());
+			int changed = 0;
+			for (int y = a.getHeight() / 4; y < a.getHeight() * 3 / 4; y++) {
+				for (int x = a.getWidth() / 4; x < a.getWidth() * 3 / 4; x++) {
+					int rgbA = a.getRGB(x, y);
+					int rgbB = b.getRGB(x, y);
+					int delta = Math.max(Math.abs((rgbA >> 16 & 255) - (rgbB >> 16 & 255)), Math.max(Math.abs((rgbA >> 8 & 255) - (rgbB >> 8 & 255)), Math.abs((rgbA & 255) - (rgbB & 255))));
+					if (delta > 8) {
+						changed++;
+					}
+				}
+			}
+			LOGGER.info("[diff] {} vs {}: {} pixels", first.getFileName(), second.getFileName(), changed);
+			return changed;
+		} catch (java.io.IOException e) {
+			throw new java.io.UncheckedIOException(e);
+		}
+	}
+
+	private static double voidOutlineSize(ClientGameTestContext ctx, BlockPos pos) {
+		return ctx.computeOnClient(mc -> mc.level.getBlockState(pos).getShape(mc.level, pos).bounds().getXsize());
+	}
+
+	private static String markerTarget(ClientGameTestContext ctx) {
+		return ctx.computeOnClient(mc -> {
+			try {
+				Method target = net.minecraft.client.multiplayer.ClientLevel.class.getDeclaredMethod("getMarkerParticleTarget");
+				target.setAccessible(true);
+				Object block = target.invoke(mc.level);
+				return block == null ? null : net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey((net.minecraft.world.level.block.Block) block).toString();
+			} catch (ReflectiveOperationException e) {
+				throw new RuntimeException(e);
+			}
+		});
+	}
+
+	private static Object sectionMesh(ClientGameTestContext ctx, BlockPos pos) {
+		return ctx.computeOnClient(mc -> {
+			try {
+				java.lang.reflect.Field viewArea = net.minecraft.client.renderer.LevelRenderer.class.getDeclaredField("viewArea");
+				viewArea.setAccessible(true);
+				Method section = net.minecraft.client.renderer.ViewArea.class.getDeclaredMethod("getRenderSectionAt", BlockPos.class);
+				section.setAccessible(true);
+				var renderSection = (net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection) section.invoke(viewArea.get(mc.levelRenderer), pos);
+				return renderSection == null ? null : renderSection.getSectionMesh();
+			} catch (ReflectiveOperationException e) {
+				LOGGER.warn("[mesh] reflection failed", e);
+				return null;
+			}
+		});
+	}
+
+	private static void arrowCamera(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 7000;
+		goTo(ctx, sp, x, 0);
+		int y = 280;
+		server.runCommand(fill(x - 8, y - 16, 30, x + 8, y + 8, 30, "stone"));
+		look(ctx, server, x, y, 0, 0, 0);
+		ctx.runOnClient(mc -> {
+			setToggle(FeatureToggle.ARROW_CAMERA, true);
+			mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+		});
+		settle(ctx);
+		net.minecraft.world.phys.Vec3 toWall = new net.minecraft.world.phys.Vec3(0, 0.2, 2.0);
+		shot(ctx, "arrow_camera_before");
+
+		fireProjectile(sp, false, toWall);
+		ctx.waitTicks(3);
+		logArrowCamera(ctx, "no sprint, expect inactive");
+		ctx.waitTicks(40);
+
+		ctx.getInput().holdKey(options -> options.keySprint);
+		fireProjectile(sp, false, net.minecraft.world.phys.Vec3.ZERO);
+		ctx.waitTicks(3);
+		logArrowCamera(ctx, "zero velocity, expect inactive");
+
+		fireProjectile(sp, false, toWall);
+		ctx.waitTicks(3);
+		logArrowCamera(ctx, "arrow flying, expect active third_person_back fov+1");
+		shot(ctx, "arrow_camera_flying");
+		boolean inLevel = ctx.computeOnClient(mc -> mc.level.getEntity(mc.getCameraEntity().getId()) == mc.getCameraEntity());
+		LOGGER.info("[arrow_camera] camera entity registered in client level = {}", inLevel);
+		ctx.waitTicks(5);
+		logArrowCamera(ctx, "arrow further along, expect camera z advanced");
+		shot(ctx, "arrow_camera_following");
+		ctx.waitTicks(15);
+		logArrowCamera(ctx, "arrow stuck in wall, expect camera holding near wall");
+		shot(ctx, "arrow_camera_landed");
+		ctx.waitFor(mc -> mc.options.getCameraType() == net.minecraft.client.CameraType.FIRST_PERSON, 200);
+		logArrowCamera(ctx, "returning to player, expect active first_person");
+		ctx.waitFor(mc -> !ArrowCameraManager.isActive(), 40);
+		logArrowCamera(ctx, "arrow landed, expect restored");
+		shot(ctx, "arrow_camera_restored");
+
+		fireProjectile(sp, true, toWall);
+		ctx.waitTicks(3);
+		logArrowCamera(ctx, "snowball flying, expect active");
+		ctx.waitFor(mc -> !ArrowCameraManager.isActive(), 200);
+		logArrowCamera(ctx, "snowball gone, expect restored");
+
+		ctx.runOnClient(mc -> {
+			mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+			mc.options.fov().set(110);
+		});
+		fireProjectile(sp, false, new net.minecraft.world.phys.Vec3(0, 3, 0));
+		ctx.waitTicks(3);
+		logArrowCamera(ctx, "fov 110 front view, expect active fov 110");
+		ctx.getInput().pressKey(options -> options.keyShift);
+		ctx.waitTicks(2);
+		logArrowCamera(ctx, "sneak pressed, expect restored third_person_front fov 110");
+
+		ctx.getInput().releaseKey(options -> options.keySprint);
+		ctx.runOnClient(mc -> {
+			setToggle(FeatureToggle.ARROW_CAMERA, false);
+			mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+			mc.options.fov().set(70);
+		});
+	}
+
+	private static void fireProjectile(TestSingleplayerContext sp, boolean snowball, net.minecraft.world.phys.Vec3 velocity) {
+		sp.getServer().runOnServer(s -> {
+			net.minecraft.server.level.ServerPlayer player = s.getPlayerList().getPlayers().getFirst();
+			net.minecraft.world.entity.projectile.Projectile projectile = snowball
+				? new net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball(player.level(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SNOWBALL))
+				: new net.minecraft.world.entity.projectile.arrow.Arrow(player.level(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+			projectile.setPos(player.getX(), player.getEyeY(), player.getZ() + 1);
+			projectile.setDeltaMovement(velocity);
+			player.level().addFreshEntity(projectile);
+		});
+	}
+
+	private static void logArrowCamera(ClientGameTestContext ctx, String label) {
+		ctx.runOnClient(mc -> {
+			//? if >=26.2 {
+			/*boolean hudHidden = mc.gui.hud.isHidden();
+			*///?} else {
+			boolean hudHidden = mc.options.hideGui;
+			//?}
+			LOGGER.info("[arrow_camera] {}: active={} cameraIsPlayer={} cameraPos={} type={} hudHidden={} fov={}",
+				label, ArrowCameraManager.isActive(), mc.getCameraEntity() == mc.player, mc.getCameraEntity().position(),
+				mc.options.getCameraType(), hudHidden, mc.options.fov().get());
+		});
+	}
+
+	private static void trajectory(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 8000;
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 40, Y, -40, x + 40, Y, 40, "stone"));
+		server.runCommand("gamemode creative @p");
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.TRAJECTORY, true));
+
+		look(ctx, server, x, Y + 1, -20, 0, -5);
+		settle(ctx);
+		trajectoryHeld(ctx, sp, "snowball", "minecraft:snowball", Snowball.class, 0);
+		trajectoryHeld(ctx, sp, "bow_full", "minecraft:bow", Arrow.class, 25);
+		trajectoryHeld(ctx, sp, "bow_half", "minecraft:bow", Arrow.class, 10);
+		trajectoryHeld(ctx, sp, "trident", "minecraft:trident", ThrownTrident.class, 15);
+		trajectoryHeld(ctx, sp, "crossbow", "minecraft:crossbow[charged_projectiles=[{id:\"minecraft:arrow\"}]]", Arrow.class, 0);
+		server.runCommand("item replace entity @p weapon.mainhand with minecraft:air");
+
+		look(ctx, server, x + 36, Y + 14, 0, 90, 10);
+		trajectoryFlying(ctx, sp, "snowball", "snowball", Snowball.class, x + 24, "0.0,0.3,1.0", "");
+		trajectoryFlying(ctx, sp, "splash_potion", "splash_potion", ThrownSplashPotion.class, x + 30, "0.0,0.3,1.0", "");
+		trajectoryFlying(ctx, sp, "experience_bottle", "experience_bottle", ThrownExperienceBottle.class, x - 18, "0.0,0.3,1.0", "");
+		trajectoryFlying(ctx, sp, "arrow", "arrow", Arrow.class, x - 12, "0.0,0.2,2.0", "");
+		trajectoryFlying(ctx, sp, "trident", "trident", ThrownTrident.class, x - 6, "0.0,0.2,2.0", "");
+		trajectoryFlying(ctx, sp, "wind_charge", "wind_charge", WindCharge.class, x, "0.0,-0.3,1.0", "");
+		trajectoryFlying(ctx, sp, "fireball", "fireball", LargeFireball.class, x + 6, "0.0,-0.3,1.0", "");
+		trajectoryFlying(ctx, sp, "wither_skull", "wither_skull", WitherSkull.class, x + 12, "0.0,-0.3,1.0", "");
+		trajectoryFlying(ctx, sp, "wither_skull_dangerous", "wither_skull", WitherSkull.class, x + 18, "0.0,-0.3,1.0", ",dangerous:1b");
+
+		server.runCommand(fill(x + 20, Y + 1, -40, x + 40, Y + 8, 40, "water"));
+		ctx.waitTicks(20);
+		trajectoryFlying(ctx, sp, "arrow_water", "arrow", Arrow.class, x + 30, "0.0,-0.5,1.0", "");
+		trajectoryFlying(ctx, sp, "trident_water", "trident", ThrownTrident.class, x + 26, "0.0,-0.5,1.0", "");
+		trajectoryFlying(ctx, sp, "snowball_water", "snowball", Snowball.class, x + 34, "0.0,-0.5,1.0", "");
+		server.runCommand(fill(x + 20, Y + 1, -40, x + 40, Y + 8, 40, "air"));
+
+		server.runCommand("summon minecraft:zombie " + (x + 0.5) + " " + (Y + 1) + " -20 {NoAI:1b,Rotation:[0f,-25f],equipment:{mainhand:{id:\"minecraft:snowball\",count:1}}}");
+		server.runCommand("summon minecraft:skeleton " + (x + 6.5) + " " + (Y + 1) + " -20 {NoAI:1b,equipment:{mainhand:{id:\"minecraft:bow\",count:1}}}");
+		look(ctx, server, x + 30, Y + 10, -5, 90, 15);
+		ctx.waitTicks(5);
+		LOGGER.info("[trajectory] with zombie holding snowball and idle skeleton holding bow: {}", ctx.computeOnClient(RenderingGameTest::trajectoryShapeIds));
+		shot(ctx, "trajectory_mob_snowball");
+		server.runCommand("kill @e[type=!player]");
+		ctx.waitTicks(30);
+		LOGGER.info("[trajectory] after killing the mobs: {}", ctx.computeOnClient(RenderingGameTest::trajectoryShapeIds));
+
+		server.runCommand("item replace entity @p weapon.mainhand with minecraft:snowball");
+		ctx.waitTicks(3);
+		LOGGER.info("[trajectory] holding snowball: {}", ctx.computeOnClient(RenderingGameTest::trajectoryShapeIds));
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.TRAJECTORY, false));
+		ctx.waitTicks(2);
+		LOGGER.info("[trajectory] toggled off: {}", ctx.computeOnClient(RenderingGameTest::trajectoryShapeIds));
+		server.runCommand("item replace entity @p weapon.mainhand with minecraft:air");
+		server.runCommand("gamemode spectator @p");
+	}
+
+	private static void trajectoryHeld(ClientGameTestContext ctx, TestSingleplayerContext sp, String name, String item, Class<? extends Projectile> type, int drawTicks) {
+		sp.getServer().runCommand("item replace entity @p weapon.mainhand with " + item);
+		ctx.waitTicks(3);
+		if (drawTicks > 0) {
+			ctx.getInput().holdKey(options -> options.keyUse);
+			ctx.waitTicks(drawTicks);
+		}
+		shot(ctx, "trajectory_held_" + name);
+		List<Vec3> predicted = ctx.computeOnClient(mc -> trajectoryLine(mc.player));
+		if (drawTicks > 0) {
+			ctx.getInput().releaseKey(options -> options.keyUse);
+		} else {
+			ctx.runOnClient(mc -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
+		}
+		trajectoryCompare(ctx, sp, "held " + name, type, predicted);
+		ctx.waitTicks(3);
+	}
+
+	private static void trajectoryFlying(ClientGameTestContext ctx, TestSingleplayerContext sp, String name, String id, Class<? extends Projectile> type, int x, String motion, String nbt) {
+		sp.getServer().runCommand("summon minecraft:" + id + " " + (x + 0.5) + " " + (Y + 12) + " -30.5 {Motion:[" + motion + "]" + nbt + "}");
+		List<Vec3> predicted = List.of();
+		for (int i = 0; i < 10 && predicted.isEmpty(); i++) {
+			ctx.waitTick();
+			predicted = ctx.computeOnClient(mc -> {
+				for (Entity entity : mc.level.entitiesForRendering()) {
+					if (type.isInstance(entity)) {
+						return trajectoryLine(entity);
+					}
+				}
+				return List.of();
+			});
+		}
+		shot(ctx, "trajectory_flying_" + name);
+		trajectoryCompare(ctx, sp, "flying " + name, type, predicted);
+		ctx.waitTicks(3);
+		LOGGER.info("[trajectory] after {} landed: {}", name, ctx.computeOnClient(RenderingGameTest::trajectoryShapeIds));
+	}
+
+	private static void trajectoryCompare(ClientGameTestContext ctx, TestSingleplayerContext sp, String name, Class<? extends Projectile> type, List<Vec3> predicted) {
+		List<Vec3> observed = new java.util.ArrayList<>();
+		for (int tick = 0; tick < 200; tick++) {
+			ctx.waitTick();
+			Vec3 position = sp.getServer().computeOnServer(server -> {
+				for (Entity entity : server.overworld().getAllEntities()) {
+					if (type.isInstance(entity)) {
+						return entity.position();
+					}
+				}
+				return null;
+			});
+			if (position == null) {
+				if (!observed.isEmpty()) {
+					break;
+				}
+			} else {
+				if (!observed.isEmpty() && position.distanceTo(observed.getLast()) < 1.0E-3) {
+					break;
+				}
+				observed.add(position);
+			}
+		}
+		double maxDeviation = 0;
+		for (Vec3 position : observed) {
+			double nearest = Double.MAX_VALUE;
+			for (int i = 0; i + 1 < predicted.size(); i++) {
+				nearest = Math.min(nearest, distanceToSegment(position, predicted.get(i), predicted.get(i + 1)));
+			}
+			maxDeviation = Math.max(maxDeviation, nearest);
+		}
+		LOGGER.info("[trajectory] {}: predicted {} points, end {} | observed {} samples, end {} | max deviation {}",
+			name, predicted.size(), predicted.isEmpty() ? null : predicted.getLast(), observed.size(), observed.isEmpty() ? null : observed.getLast(), maxDeviation);
+		sp.getServer().runCommand("kill @e[type=!player]");
+	}
+
+	private static double distanceToSegment(Vec3 point, Vec3 a, Vec3 b) {
+		Vec3 ab = b.subtract(a);
+		double length = ab.lengthSqr();
+		double t = length == 0 ? 0 : Math.clamp(point.subtract(a).dot(ab) / length, 0.0, 1.0);
+		return point.distanceTo(a.add(ab.scale(t)));
+	}
+
+	private static List<Vec3> trajectoryLine(Entity entity) {
+		String path = "trajectory_line_" + entity.getStringUUID().toLowerCase();
+		for (var manager : ShapeManagers.managers) {
+			for (var map : List.of(manager.batchShapeGroup.normalShapeMap, manager.batchShapeGroup.seeThroughShapeMap)) {
+				for (var shape : map.entrySet()) {
+					if (shape.getKey().getPath().equals(path) && shape.getValue() instanceof StripLineShape line) {
+						return List.copyOf(line.getVertexes());
+					}
+				}
+			}
+		}
+		return List.of();
+	}
+
+	private static List<String> trajectoryShapeIds(net.minecraft.client.Minecraft mc) {
+		List<String> ids = new java.util.ArrayList<>();
+		for (var manager : ShapeManagers.managers) {
+			for (var map : List.of(manager.batchShapeGroup.normalShapeMap, manager.batchShapeGroup.seeThroughShapeMap)) {
+				for (var id : map.keySet()) {
+					if (id.getPath().startsWith("trajectory_")) {
+						ids.add(id.getPath());
+					}
+				}
+			}
+		}
+		return ids;
 	}
 
 	private static void addRegion(BlockPos a, BlockPos b) {
@@ -414,7 +1117,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 		LOGGER.warn("[wait] {} gave up after {} ticks", label, maxTicks);
 	}
 
-	private static void shot(ClientGameTestContext ctx, String name) {
+	private static java.nio.file.Path shot(ClientGameTestContext ctx, String name) {
 		java.nio.file.Path path = ctx.takeScreenshot(name);
 		String center = "?";
 		try {
@@ -425,6 +1128,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			LOGGER.warn("[shot] could not read {}", path, e);
 		}
 		LOGGER.info("[shot] {} center={} -> {}", name, center, path.getFileName());
+		return path;
 	}
 
 	private static void logState(ClientGameTestContext ctx, String label) {
@@ -591,5 +1295,104 @@ public class RenderingGameTest implements FabricClientGameTest {
 		ctx.getInput().pressKey(options -> options.keyUse);
 		ctx.waitTicks(4);
 		ctx.getInput().releaseKey(options -> options.keyShift);
+	}
+
+	private static void mobFollowRange(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 13000;
+		goTo(ctx, sp, x + 12, 0);
+		server.runCommand("difficulty normal");
+		server.runCommand(fill(x, Y, -34, x + 30, Y, 6, "stone"));
+		server.runCommand(fill(x + 8, Y + 1, -1, x + 8, Y + 4, 1, "stone"));
+		String noAi = " {NoAI:1b,PersistenceRequired:1b}";
+		server.runCommand("summon minecraft:zombie " + (x + 10.5) + " " + (Y + 1) + " 0.5" + noAi);
+		server.runCommand("summon minecraft:villager " + (x + 14.5) + " " + (Y + 1) + " 0.5" + noAi);
+		server.runCommand("summon minecraft:villager " + (x + 5.5) + " " + (Y + 1) + " 0.5" + noAi);
+		server.runCommand("summon minecraft:villager " + (x + 10.5) + " " + (Y + 1) + " 45.5" + noAi);
+		server.runCommand("summon minecraft:warden " + (x + 20.5) + " " + (Y + 1) + " -29.5" + noAi);
+		server.runOnServer(s -> {
+			for (net.minecraft.world.entity.Entity entity : s.overworld().getAllEntities()) {
+				if (entity instanceof net.minecraft.world.entity.monster.Monster monster && entity.getX() >= x && entity.getX() <= x + 30) {
+					var followRange = monster.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
+					followRange.removeModifiers();
+					followRange.setBaseValue(monster instanceof net.minecraft.world.entity.monster.warden.Warden ? 12 : 20);
+				}
+			}
+		});
+		look(ctx, server, x + 12, Y + 40, -14, 0, 70);
+		ctx.runOnClient(mc -> {
+			setToggle(FeatureToggle.MOB_CHASE_RANGE, true);
+			setToggle(FeatureToggle.MOB_EYE_LINE, true);
+			setToggle(FeatureToggle.WARDEN_SONIC_BOOM_RANGE, true);
+		});
+		settle(ctx);
+		logMobFollowRange(ctx, "on");
+		shot(ctx, "mob_follow_range_on");
+
+		ctx.runOnClient(mc -> {
+			for (var warden : mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.warden.Warden.class, mc.player.getBoundingBox().inflate(64))) {
+				warden.handleEntityEvent((byte) 62);
+			}
+		});
+		ctx.waitTicks(5);
+		logMobFollowRange(ctx, "sonic_boom_charging");
+		shot(ctx, "mob_follow_range_sonic_boom");
+		ctx.waitTicks(60);
+		logMobFollowRange(ctx, "sonic_boom_finished");
+
+		server.runCommand("kill @e[type=minecraft:villager,x=" + (x + 14.5) + ",y=" + (Y + 1) + ",z=0.5,distance=..1]");
+		ctx.waitTicks(30);
+		logMobFollowRange(ctx, "visible_villager_killed");
+
+		server.runCommand("kill @e[type=minecraft:zombie,x=" + (x + 10.5) + ",y=" + (Y + 1) + ",z=0.5,distance=..1]");
+		ctx.waitTicks(30);
+		logMobFollowRange(ctx, "zombie_killed");
+
+		server.runCommand("tp @p " + (x + 12.5) + " " + (Y + 10) + " 200.5");
+		ctx.waitTicks(10);
+		logMobFollowRange(ctx, "player_far_away");
+
+		server.runCommand("tp @p " + (x + 12.5) + " " + (Y + 40) + " -13.5");
+		ctx.waitTicks(10);
+		ctx.runOnClient(mc -> {
+			setToggle(FeatureToggle.MOB_CHASE_RANGE, false);
+			setToggle(FeatureToggle.MOB_EYE_LINE, false);
+			setToggle(FeatureToggle.WARDEN_SONIC_BOOM_RANGE, false);
+		});
+		ctx.waitTicks(2);
+		logMobFollowRange(ctx, "off");
+	}
+
+	private static void logMobFollowRange(ClientGameTestContext ctx, String label) {
+		ctx.runOnClient(mc -> {
+			for (var mob : mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, mc.player.getBoundingBox().inflate(64))) {
+				LOGGER.info("[mob_follow_range] {} mob {} alive={} pos={} clientAttribute={} usedRange={}", label, mob.getClass().getSimpleName(), mob.isAlive(),
+					mob.position(), mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE),
+					ml.mypals.lucidity.features.visualizers.mobFollowRange.MobFollowRangeManager.getFollowRange(mob));
+			}
+			int chase = 0;
+			int eyeLine = 0;
+			int sonicBoom = 0;
+			for (var manager : ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers.managers) {
+				for (var map : List.of(manager.batchShapeGroup.normalShapeMap, manager.batchShapeGroup.seeThroughShapeMap)) {
+					for (var entry : map.entrySet()) {
+						String path = entry.getKey().getPath();
+						if (path.startsWith("mob_chase_range_") && entry.getValue() instanceof ml.mypals.ryansrenderingkit.shape.round.LineCircleShape circle) {
+							chase++;
+							LOGGER.info("[mob_follow_range] {} circle radius={}", label, circle.getRadius(false));
+						} else if (path.startsWith("mob_eye_line_") && entry.getValue() instanceof ml.mypals.ryansrenderingkit.shape.line.LineShape line) {
+							eyeLine++;
+							LOGGER.info("[mob_follow_range] {} line color={} start={} end={}", label,
+								line.getBaseColor().equals(java.awt.Color.GREEN) ? "green" : line.getBaseColor().equals(java.awt.Color.RED) ? "red" : line.getBaseColor(),
+								line.getStart(false), line.getEnd(false));
+						} else if (path.startsWith("warden_sonic_boom_range_") && entry.getValue() instanceof ml.mypals.ryansrenderingkit.shape.cylinder.CylinderWireframeShape cylinder) {
+							sonicBoom++;
+							LOGGER.info("[mob_follow_range] {} sonic boom radius={} height={}", label, cylinder.getRadius(false), cylinder.getHeight(false));
+						}
+					}
+				}
+			}
+			LOGGER.info("[mob_follow_range] {} shapes chase={} eyeLine={} sonicBoom={}", label, chase, eyeLine, sonicBoom);
+		});
 	}
 }

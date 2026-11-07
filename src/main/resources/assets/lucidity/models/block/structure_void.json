@@ -2,7 +2,6 @@
   "parent": "block/cube_all",
   "textures": {
     "all": "lucidity:block/structure_void",
-    "particle": "lucidity:block/structure_void"
-  },
-  "render_type": "translucent"
+    "particle": "minecraft:item/structure_void"
+  }
 }

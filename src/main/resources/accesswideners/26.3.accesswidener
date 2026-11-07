@@ -1,6 +1,7 @@
 accessWidener v2 official
 accessible field net/minecraft/world/entity/boss/enderdragon/phases/DragonHoldingPatternPhase currentPath Lnet/minecraft/world/level/pathfinder/Path;
 accessible field net/minecraft/world/level/pathfinder/Path nodes Ljava/util/List;
+accessible method net/minecraft/world/entity/projectile/arrow/AbstractArrow isInGround ()Z
 accessible field net/minecraft/client/multiplayer/ClientChunkCache storage Lnet/minecraft/client/multiplayer/ClientChunkCache$Storage;
 # ResourceLocation 在 1.21.11 改名为 Identifier
 accessible field net/minecraft/client/multiplayer/ClientChunkCache$Storage chunks Ljava/util/concurrent/atomic/AtomicReferenceArray;

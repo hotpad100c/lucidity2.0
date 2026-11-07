@@ -708,6 +708,47 @@ public class LucidityLanguageGenerator {
                 "禁用部分方块模型应用的随机位置偏移"
         );
 
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.better_barrier",
+                "Better Barrier",
+                "优化屏障方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.better_barrier",
+                "Shows barrier blocks while holding a barrier item",
+                "手持屏障时显示屏障方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.better_structure_void",
+                "Better Structure Void",
+                "优化结构空位方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.better_structure_void",
+                "Shows structure void blocks as full cubes while holding a structure void item",
+                "手持结构空位时以完整方块显示结构空位"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.better_light",
+                "Better Light Block",
+                "优化光源方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.better_light",
+                "Shows light blocks while holding a light item",
+                "手持光源方块时显示光源方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.force_render_technical_blocks",
+                "Force Render Technical Blocks",
+                "强制显示技术方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.force_render_technical_blocks",
+                "Always shows technical blocks without holding their item",
+                "无需手持对应物品，始终显示技术方块"
+        );
+
 
         languageProviderManager.addTranslation(
                 "lucidity.config.features.name.b36_preview",
@@ -729,6 +770,17 @@ public class LucidityLanguageGenerator {
                 "lucidity.config.features.comment.fluid_source_highlight",
                 "Allows fluid source to use custom textures.",
                 "允许流体源使用自定义材质"
+        );
+
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.command_helper",
+                "Command Helper",
+                "命令助手"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.command_helper",
+                "While typing /fill, /clone or /particle in chat, previews the target area or particles in the world.",
+                "在聊天栏输入 /fill、/clone 或 /particle 时，在世界中预览目标区域或粒子"
         );
 
 // Explosion Visualizer - 爆炸可视化
@@ -929,6 +981,86 @@ public class LucidityLanguageGenerator {
                 "lucidity.portal_preview.no_record",
                 "No preview recorded for this portal yet",
                 "这个门还没有记录过对面的场景"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.mob_chase_range",
+                "Mob Chase Range",
+                "生物追踪范围"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.mob_chase_range",
+                "Draws the follow range of hostile mobs and iron golems, the distance within which they can pick a target. In singleplayer the exact value is read from the integrated server; on a server only the entity type's default is known",
+                "画出敌对生物和铁傀儡的追踪范围，即能锁定目标的距离。单人游戏从内置服务端读取准确数值，在服务器上只能得到该实体类型的默认值"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.mob_eye_line",
+                "Mob Eye-Line Connection",
+                "生物视线连线"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.mob_eye_line",
+                "Connects hostile mobs and iron golems to potential targets inside their follow range: green when the line of sight is clear, red up to the block that blocks it",
+                "把敌对生物和铁傀儡与追踪范围内的潜在目标连线：视线畅通为绿色，被遮挡时红线画到挡住视线的方块处"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.warden_sonic_boom_range",
+                "Warden Sonic Boom Range",
+                "监守者音爆范围"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.warden_sonic_boom_range",
+                "While a warden charges a sonic boom, shows the cylinder its target has to be in to get hit (15 blocks horizontally, 20 blocks up or down)",
+                "监守者蓄力音爆时，显示目标必须处于其中才会被击中的圆柱范围（水平 15 格，上下各 20 格）"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.tree_growth_space_visualize",
+                "Tree Growth Space Display",
+                "树木生长空间显示"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.tree_growth_space_visualize",
+                "Show the space each nearby sapling, mangrove propagule or azalea needs to grow into a tree, mark the blocks in the way, and label the chance that the next growth attempt succeeds",
+                "显示附近树苗、红树胎生苗和杜鹃丛长成树所需的空间，标出挡路的方块，并标注下一次生长尝试成功的概率"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.tree_growth_space_range",
+                "Tree Growth Space Range",
+                "树木生长空间显示范围"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.tree_growth_space_range",
+                "Radius in blocks around the player to search for saplings",
+                "在玩家周围多少格内搜索树苗"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.tree_growth_space_color",
+                "Tree Growth Space Color",
+                "树木生长空间颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.tree_growth_space_color",
+                "Color of the space a tree needs to grow",
+                "树木生长所需空间的颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.tree_growth_blocker_color",
+                "Tree Growth Blocker Color",
+                "树木生长阻挡方块颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.tree_growth_blocker_color",
+                "Color of blocks that stop a tree from growing",
+                "阻止树木生长的方块的颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.render_key_presses",
+                "Render Key Presses",
+                "显示按键"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.render_key_presses",
+                "Show the keys and mouse buttons currently held at the bottom right corner of the screen",
+                "在屏幕右下角显示当前按住的按键和鼠标键"
         );
 
         //======SUBMIT========
