@@ -43,21 +43,36 @@ public final class PortalPreviewManager {
 		final PortalSnapshot.Key portal;
 		@Nullable
 		CompletableFuture<List<RetainedTerrain.External>> job;
-		long shownAt = -1;
+		long changedAt = -1;
+		float startLevel;
+		boolean fadingOut;
 
 		Preview(PortalSnapshot.Key portal) {
 			this.portal = portal;
 		}
 
-		int alpha() {
-			if (shownAt < 0) {
-				return 0;
+		boolean shown() {
+			return changedAt >= 0;
+		}
+
+		float level() {
+			if (!shown()) {
+				return 0.0F;
 			}
 
-			float target = LucidityConfigs.Generic.PORTAL_PREVIEW_ALPHA.getFloatValue();
 			float fade = LucidityConfigs.Generic.PORTAL_PREVIEW_FADE_SECONDS.getFloatValue();
-			float progress = fade <= 0 ? 1.0F : Math.min(1.0F, (System.nanoTime() - shownAt) / 1.0E9F / fade);
-			return Math.round(255 * target * progress);
+			float progress = fade <= 0 ? 1.0F : (System.nanoTime() - changedAt) / 1.0E9F / fade;
+			return fadingOut ? Math.max(0.0F, startLevel - progress) : Math.min(1.0F, startLevel + progress);
+		}
+
+		void fade(boolean out) {
+			startLevel = level();
+			fadingOut = out;
+			changedAt = System.nanoTime();
+		}
+
+		int alpha() {
+			return Math.round(255 * LucidityConfigs.Generic.PORTAL_PREVIEW_ALPHA.getFloatValue() * level());
 		}
 	}
 
@@ -253,6 +268,11 @@ public final class PortalPreviewManager {
 
 		PortalSnapshot.Key key = new PortalSnapshot.Key(PortalSnapshot.dimensionOf(level), frame.min());
 		Preview shown = preview;
+		if (shown != null && shown.portal.equals(key) && shown.shown()) {
+			shown.fade(!shown.fadingOut);
+			return;
+		}
+
 		hide();
 		if (shown != null && shown.portal.equals(key)) {
 			return;
@@ -288,6 +308,11 @@ public final class PortalPreviewManager {
 			return;
 		}
 
+		if (current.fadingOut && current.level() <= 0.0F) {
+			hide();
+			return;
+		}
+
 		if (current.job == null || !current.job.isDone()) {
 			return;
 		}
@@ -308,7 +333,7 @@ public final class PortalPreviewManager {
 			return;
 		}
 
-		current.shownAt = System.nanoTime();
+		current.changedAt = System.nanoTime();
 		RetainedTerrain.putExternal(current.id, sources, current::alpha, true);
 	}
 

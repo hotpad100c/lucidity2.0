@@ -1331,7 +1331,9 @@ public class RenderingGameTest implements FabricClientGameTest {
 			shot(ctx, "portal_preview_nether_shown");
 
 			sneakUse(ctx, server, netherView);
-			ctx.waitTicks(5);
+			ctx.waitTicks(8);
+			shot(ctx, "portal_preview_nether_fading");
+			ctx.waitTicks(25);
 			shot(ctx, "portal_preview_nether_hidden");
 
 			String overworldView = "execute in minecraft:overworld run tp @p " + (x + 1.0) + " " + (Y + 1) + " -2.5 0 15";
@@ -1345,7 +1347,9 @@ public class RenderingGameTest implements FabricClientGameTest {
 			shot(ctx, "portal_preview_overworld_shown");
 
 			sneakUse(ctx, server, overworldView);
-			ctx.waitTicks(5);
+			ctx.waitTicks(8);
+			shot(ctx, "portal_preview_overworld_fading");
+			ctx.waitTicks(25);
 			shot(ctx, "portal_preview_overworld_hidden");
 		} finally {
 			ctx.runOnClient(mc -> setToggle(FeatureToggle.NETHER_PORTAL_PREVIEW, false));
