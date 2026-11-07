@@ -221,5 +221,10 @@
   "lucidity.tooltip.block_attribute.push_reaction.destroy": "destroy",
   "lucidity.tooltip.block_attribute.push_reaction.block": "block",
   "lucidity.tooltip.block_attribute.push_reaction.ignore": "ignore",
-  "lucidity.tooltip.block_attribute.push_reaction.push_only": "push_only"
+  "lucidity.tooltip.block_attribute.push_reaction.push_only": "push_only",
+  "lucidity.tooltip.block_attribute.push_reaction.push_pull": "push_pull",
+  "lucidity.tooltip.block_attribute.push_reaction.popped": "popped",
+  "lucidity.tooltip.block_attribute.push_reaction.immoveable": "immoveable",
+  "lucidity.tooltip.block_attribute.push_reaction.ignore_entity": "ignore_entity",
+  "lucidity.tooltip.block_attribute.push_reaction.push": "push"
 }

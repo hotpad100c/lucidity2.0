@@ -221,5 +221,10 @@
   "lucidity.tooltip.block_attribute.push_reaction.destroy": "破坏",
   "lucidity.tooltip.block_attribute.push_reaction.block": "阻止",
   "lucidity.tooltip.block_attribute.push_reaction.ignore": "忽略",
-  "lucidity.tooltip.block_attribute.push_reaction.push_only": "仅推"
+  "lucidity.tooltip.block_attribute.push_reaction.push_only": "仅推",
+  "lucidity.tooltip.block_attribute.push_reaction.push_pull": "普通",
+  "lucidity.tooltip.block_attribute.push_reaction.popped": "破坏",
+  "lucidity.tooltip.block_attribute.push_reaction.immoveable": "阻止",
+  "lucidity.tooltip.block_attribute.push_reaction.ignore_entity": "忽略",
+  "lucidity.tooltip.block_attribute.push_reaction.push": "仅推"
 }
