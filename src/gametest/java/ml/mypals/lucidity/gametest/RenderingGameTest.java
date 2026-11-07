@@ -65,6 +65,11 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "tree_growth_space", () -> treeGrowthSpace(ctx, sp));
 			scene(ctx, "key_presses", () -> keyPresses(ctx, sp));
 			scene(ctx, "advanced_tooltip", () -> advancedTooltip(ctx));
+			scene(ctx, "better_barrier", () -> withoutVignette(ctx, () -> technicalBlock(ctx, sp, 8000, "barrier", FeatureToggle.BETTER_BARRIER)));
+			scene(ctx, "better_structure_void", () -> withoutVignette(ctx, () -> betterStructureVoid(ctx, sp)));
+			scene(ctx, "better_light", () -> withoutVignette(ctx, () -> technicalBlock(ctx, sp, 8400, "light", FeatureToggle.BETTER_LIGHT)));
+			scene(ctx, "better_force", () -> withoutVignette(ctx, () -> betterForce(ctx, sp)));
+			scene(ctx, "barrier_marker_particles", () -> barrierMarkerParticles(ctx, sp));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
@@ -563,6 +568,203 @@ public class RenderingGameTest implements FabricClientGameTest {
 				areas.append(' ').append(area.first().toShortString()).append(" -> ").append(area.second().toShortString());
 			}
 			LOGGER.info("[command_helper] {}: areas={}{} shapes={}", label, CommandHelperManager.shown().size(), areas, shapes);
+	private static void technicalBlock(ClientGameTestContext ctx, TestSingleplayerContext sp, int x, String item, FeatureToggle toggle) {
+		BlockPos origin = buildTechnicalCube(ctx, sp, x, item);
+		TestServerContext server = sp.getServer();
+		String prefix = "better_" + item + "_";
+		java.nio.file.Path off = shot(ctx, prefix + "off");
+		Object meshOff = sectionMesh(ctx, origin);
+		try {
+			ctx.runOnClient(mc -> setToggle(toggle, true));
+			settle(ctx);
+			java.nio.file.Path hidden = shot(ctx, prefix + "on_hidden");
+			Object mesh = sectionMesh(ctx, origin);
+			checkMesh("turning the toggle on", meshOff, mesh, false);
+			check(changedPixels(off, hidden) == 0, "hidden faces draw nothing");
+
+			holdItem(server, "bedrock");
+			ctx.waitTicks(10);
+			check(changedPixels(hidden, shot(ctx, prefix + "held_other")) == 0, "another item keeps it hidden");
+
+			holdItem(server, item);
+			ctx.waitTicks(10);
+			java.nio.file.Path held = shot(ctx, prefix + "held");
+			check(changedPixels(hidden, held) > 0, "main hand item shows it");
+			checkMesh("main hand", mesh, sectionMesh(ctx, origin), true);
+			ctx.waitTicks(3);
+			check(changedPixels(held, shot(ctx, prefix + "held_later")) > 0, "the sprite keeps animating");
+
+			holdItem(server, "air");
+			ctx.waitTicks(10);
+			check(changedPixels(hidden, shot(ctx, prefix + "dropped")) == 0, "dropping the item hides it again");
+			checkMesh("drop", mesh, sectionMesh(ctx, origin), true);
+
+			server.runCommand("item replace entity @p weapon.offhand with " + item);
+			ctx.waitTicks(10);
+			check(changedPixels(hidden, shot(ctx, prefix + "off_hand")) > 0, "off hand item shows it");
+
+			ctx.runOnClient(mc -> setToggle(toggle, false));
+			settle(ctx);
+			check(changedPixels(off, shot(ctx, prefix + "off_hand_toggle_off")) == 0, "off hand item does nothing with the toggle off");
+		} finally {
+			ctx.runOnClient(mc -> setToggle(toggle, false));
+			server.runCommand("item replace entity @p weapon.offhand with air");
+			holdItem(server, "air");
+		}
+	}
+
+	private static void betterStructureVoid(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		technicalBlock(ctx, sp, 8200, "structure_void", FeatureToggle.BETTER_STRUCTURE_VOID);
+		TestServerContext server = sp.getServer();
+		BlockPos pos = new BlockPos(8200, Y, 0);
+		try {
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.BETTER_STRUCTURE_VOID, true));
+			settle(ctx);
+			check(voidOutlineSize(ctx, pos) < 1, "outline stays small without the item");
+			holdItem(server, "structure_void");
+			ctx.waitTicks(10);
+			check(voidOutlineSize(ctx, pos) == 1, "outline is a full cube while holding the item");
+		} finally {
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.BETTER_STRUCTURE_VOID, false));
+			holdItem(server, "air");
+		}
+	}
+
+	private static void betterForce(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		BlockPos origin = buildTechnicalCube(ctx, sp, 8600, "barrier");
+		TestServerContext server = sp.getServer();
+		server.runCommand(fill(origin.getX() - 5, Y, 0, origin.getX() - 2, Y + 3, 3, "structure_void"));
+		server.runCommand(fill(origin.getX() + 5, Y, 0, origin.getX() + 8, Y + 3, 3, "light"));
+		settle(ctx);
+		java.nio.file.Path off = shot(ctx, "better_force_off");
+		try {
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.FORCE_RENDER_TECHNICAL_BLOCKS, true));
+			settle(ctx);
+			check(changedPixels(off, shot(ctx, "better_force_on")) > 0, "force shows blocks with an empty hand");
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.FORCE_RENDER_TECHNICAL_BLOCKS, false));
+			settle(ctx);
+			check(changedPixels(off, shot(ctx, "better_force_off_again")) == 0, "turning force off hides them again");
+		} finally {
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.FORCE_RENDER_TECHNICAL_BLOCKS, false));
+		}
+	}
+
+	private static void barrierMarkerParticles(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		server.runCommand("gamemode creative @p");
+		ctx.waitTicks(5);
+		try {
+			holdItem(server, "barrier");
+			ctx.waitTicks(5);
+			check("minecraft:barrier".equals(markerTarget(ctx)), "feature off keeps vanilla barrier markers");
+
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.BETTER_BARRIER, true));
+			ctx.waitTicks(5);
+			check(markerTarget(ctx) == null, "showing the barrier turns its markers off");
+
+			holdItem(server, "light");
+			ctx.waitTicks(5);
+			check("minecraft:light".equals(markerTarget(ctx)), "light keeps its markers");
+		} finally {
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.BETTER_BARRIER, false));
+			holdItem(server, "air");
+			server.runCommand("gamemode spectator @p");
+		}
+	}
+
+	private static BlockPos buildTechnicalCube(ClientGameTestContext ctx, TestSingleplayerContext sp, int x, String block) {
+		TestServerContext server = sp.getServer();
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 8, Y - 1, -2, x + 11, Y - 1, 6, "stone"));
+		server.runCommand(fill(x, Y, 0, x + 3, Y + 3, 3, block));
+		holdItem(server, "air");
+		look(ctx, server, x + 1.5, Y + 7, -13, 0, 25);
+		settle(ctx);
+		return new BlockPos(x, Y, 0);
+	}
+
+	private static void withoutVignette(ClientGameTestContext ctx, Runnable body) {
+		boolean vignette = ctx.computeOnClient(mc -> mc.options.vignette().get());
+		ctx.runOnClient(mc -> mc.options.vignette().set(false));
+		try {
+			body.run();
+		} finally {
+			ctx.runOnClient(mc -> mc.options.vignette().set(vignette));
+		}
+	}
+
+	private static void holdItem(TestServerContext server, String item) {
+		server.runCommand("item replace entity @p weapon.mainhand with " + item);
+	}
+
+	private static void check(boolean condition, String description) {
+		LOGGER.info("[check] {}: {}", condition ? "ok" : "FAILED", description);
+		if (!condition) {
+			throw new AssertionError(description);
+		}
+	}
+
+	private static void checkMesh(String label, Object before, Object after, boolean kept) {
+		String description = label + (kept ? " keeps the section mesh" : " rebuilds the section mesh");
+		if (before == null || after == null) {
+			LOGGER.info("[check] skipped, no vanilla section mesh: {}", description);
+			return;
+		}
+		check((before == after) == kept, description);
+	}
+
+	private static int changedPixels(java.nio.file.Path first, java.nio.file.Path second) {
+		try {
+			java.awt.image.BufferedImage a = javax.imageio.ImageIO.read(first.toFile());
+			java.awt.image.BufferedImage b = javax.imageio.ImageIO.read(second.toFile());
+			int changed = 0;
+			for (int y = a.getHeight() / 4; y < a.getHeight() * 3 / 4; y++) {
+				for (int x = a.getWidth() / 4; x < a.getWidth() * 3 / 4; x++) {
+					int rgbA = a.getRGB(x, y);
+					int rgbB = b.getRGB(x, y);
+					int delta = Math.max(Math.abs((rgbA >> 16 & 255) - (rgbB >> 16 & 255)), Math.max(Math.abs((rgbA >> 8 & 255) - (rgbB >> 8 & 255)), Math.abs((rgbA & 255) - (rgbB & 255))));
+					if (delta > 8) {
+						changed++;
+					}
+				}
+			}
+			LOGGER.info("[diff] {} vs {}: {} pixels", first.getFileName(), second.getFileName(), changed);
+			return changed;
+		} catch (java.io.IOException e) {
+			throw new java.io.UncheckedIOException(e);
+		}
+	}
+
+	private static double voidOutlineSize(ClientGameTestContext ctx, BlockPos pos) {
+		return ctx.computeOnClient(mc -> mc.level.getBlockState(pos).getShape(mc.level, pos).bounds().getXsize());
+	}
+
+	private static String markerTarget(ClientGameTestContext ctx) {
+		return ctx.computeOnClient(mc -> {
+			try {
+				Method target = net.minecraft.client.multiplayer.ClientLevel.class.getDeclaredMethod("getMarkerParticleTarget");
+				target.setAccessible(true);
+				Object block = target.invoke(mc.level);
+				return block == null ? null : net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey((net.minecraft.world.level.block.Block) block).toString();
+			} catch (ReflectiveOperationException e) {
+				throw new RuntimeException(e);
+			}
+		});
+	}
+
+	private static Object sectionMesh(ClientGameTestContext ctx, BlockPos pos) {
+		return ctx.computeOnClient(mc -> {
+			try {
+				java.lang.reflect.Field viewArea = net.minecraft.client.renderer.LevelRenderer.class.getDeclaredField("viewArea");
+				viewArea.setAccessible(true);
+				Method section = net.minecraft.client.renderer.ViewArea.class.getDeclaredMethod("getRenderSectionAt", BlockPos.class);
+				section.setAccessible(true);
+				var renderSection = (net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection) section.invoke(viewArea.get(mc.levelRenderer), pos);
+				return renderSection == null ? null : renderSection.getSectionMesh();
+			} catch (ReflectiveOperationException e) {
+				LOGGER.warn("[mesh] reflection failed", e);
+				return null;
+			}
 		});
 	}
 
@@ -637,7 +839,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 		LOGGER.warn("[wait] {} gave up after {} ticks", label, maxTicks);
 	}
 
-	private static void shot(ClientGameTestContext ctx, String name) {
+	private static java.nio.file.Path shot(ClientGameTestContext ctx, String name) {
 		java.nio.file.Path path = ctx.takeScreenshot(name);
 		String center = "?";
 		try {
@@ -648,6 +850,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			LOGGER.warn("[shot] could not read {}", path, e);
 		}
 		LOGGER.info("[shot] {} center={} -> {}", name, center, path.getFileName());
+		return path;
 	}
 
 	private static void logState(ClientGameTestContext ctx, String label) {

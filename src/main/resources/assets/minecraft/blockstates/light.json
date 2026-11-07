@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "level=0": {
+      "model": "lucidity:block/light"
+    },
+    "level=1": {
+      "model": "lucidity:block/light"
+    },
+    "level=2": {
+      "model": "lucidity:block/light"
+    },
+    "level=3": {
+      "model": "lucidity:block/light"
+    },
+    "level=4": {
+      "model": "lucidity:block/light"
+    },
+    "level=5": {
+      "model": "lucidity:block/light"
+    },
+    "level=6": {
+      "model": "lucidity:block/light"
+    },
+    "level=7": {
+      "model": "lucidity:block/light"
+    },
+    "level=8": {
+      "model": "lucidity:block/light"
+    },
+    "level=9": {
+      "model": "lucidity:block/light"
+    },
+    "level=10": {
+      "model": "lucidity:block/light"
+    },
+    "level=11": {
+      "model": "lucidity:block/light"
+    },
+    "level=12": {
+      "model": "lucidity:block/light"
+    },
+    "level=13": {
+      "model": "lucidity:block/light"
+    },
+    "level=14": {
+      "model": "lucidity:block/light"
+    },
+    "level=15": {
+      "model": "lucidity:block/light"
+    }
+  }
+}

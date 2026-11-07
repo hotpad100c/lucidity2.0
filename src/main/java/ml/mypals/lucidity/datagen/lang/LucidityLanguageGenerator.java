@@ -708,6 +708,47 @@ public class LucidityLanguageGenerator {
                 "禁用部分方块模型应用的随机位置偏移"
         );
 
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.better_barrier",
+                "Better Barrier",
+                "优化屏障方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.better_barrier",
+                "Shows barrier blocks while holding a barrier item",
+                "手持屏障时显示屏障方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.better_structure_void",
+                "Better Structure Void",
+                "优化结构空位方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.better_structure_void",
+                "Shows structure void blocks as full cubes while holding a structure void item",
+                "手持结构空位时以完整方块显示结构空位"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.better_light",
+                "Better Light Block",
+                "优化光源方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.better_light",
+                "Shows light blocks while holding a light item",
+                "手持光源方块时显示光源方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.force_render_technical_blocks",
+                "Force Render Technical Blocks",
+                "强制显示技术方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.force_render_technical_blocks",
+                "Always shows technical blocks without holding their item",
+                "无需手持对应物品，始终显示技术方块"
+        );
+
 
         languageProviderManager.addTranslation(
                 "lucidity.config.features.name.b36_preview",
