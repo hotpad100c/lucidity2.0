@@ -35,7 +35,17 @@ import java.util.OptionalInt;
 //?}
 //? if >=26.3 {
 /*import net.minecraft.client.renderer.StagedVertexBuffer;
-*///?}
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+*///?} else {
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+//?}
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 //? if >=26.2 {
 /*import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 *///?}
@@ -181,13 +191,28 @@ public final class RetainedTerrain {
 	public record External(Object key, List<TerrainTranslucency.Quad> quads, Set<TextureAtlasSprite> sprites, double minX, double minY, double minZ, double size) {
 	}
 
-	private record ExternalGroup(List<External> sources, java.util.function.IntSupplier alpha, float depthScale) {
+	private record ExternalGroup(List<External> sources, java.util.function.IntSupplier alpha, boolean seeThrough) {
 	}
 
 	private static final Map<java.util.UUID, ExternalGroup> EXTERNAL = new HashMap<>();
 
-	public static void putExternal(java.util.UUID id, List<External> sources, java.util.function.IntSupplier alpha, float depthScale) {
-		EXTERNAL.put(id, new ExternalGroup(List.copyOf(sources), alpha, depthScale));
+public static void putExternal(java.util.UUID id, List<External> sources, java.util.function.IntSupplier alpha, boolean seeThrough) {
+		EXTERNAL.put(id, new ExternalGroup(List.copyOf(sources), alpha, seeThrough));
+	}
+
+	private static RenderPipeline seeThroughPipeline;
+
+	private static RenderPipeline seeThroughPipeline() {
+		if (seeThroughPipeline == null) {
+			seeThroughPipeline = RenderPipeline.builder(RenderPipelines.BLOCK_SNIPPET)
+				.withLocation(Identifier.fromNamespaceAndPath("lucidity", "pipeline/see_through_translucent_block"))
+				.withShaderDefine("ALPHA_CUTOUT", 0.01F)
+				.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+				.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+				.build();
+		}
+
+		return seeThroughPipeline;
 	}
 
 	public static void removeExternal(java.util.UUID id) {
@@ -225,7 +250,6 @@ public final class RetainedTerrain {
 			return pieces;
 		}
 
-		// 半透明的块都至少排过一次序了。
 		boolean ready() {
 			for (BufferPice piece : pieces) {
 				if (piece.translucent && piece.indexCount > 0 && piece.indexBuffer == null) {
@@ -252,33 +276,20 @@ public final class RetainedTerrain {
 		SECTIONS.put(key, next);
 	}
 
-	// CPU 侧已经建好的一组顶点数据，等渲染线程上传。
 	private record PieceData(ByteBuffer vertices, int indexCount, int alpha, boolean global, boolean translucent, java.util.UUID region, float[] bounds, float[] centroids) {
 	}
 
 	private record Pending(List<TerrainTranslucency.Quad> source, Future<List<PieceData>> future) {
 	}
 
-	// 一个要绘制的来源：原版区段截流下来的四边形，或者选区的投影。origin 是世界坐标的最小角，size 是方块数。
 	private record Source(Object key, List<TerrainTranslucency.Quad> quads, Set<TextureAtlasSprite> sprites,
-		double minX, double minY, double minZ, double sizeX, double sizeY, double sizeZ, float depth) {
+		double minX, double minY, double minZ, double sizeX, double sizeY, double sizeZ, boolean seeThrough) {
 	}
 
-	private record Placed(BufferPice bufferPice, float x, float y, float z, float depth) {
+	private record Placed(BufferPice bufferPice, float x, float y, float z, boolean seeThrough) {
 	}
 
-	private record Frame(List<Placed> placed, Matrix4f view, Matrix4f bob, boolean shaders) {
-	}
-
-	private static final Matrix4f VIEW_BOB = new Matrix4f();
-
-	public static void setViewBob(org.joml.Matrix4fc bob) {
-		VIEW_BOB.set(bob);
-	}
-
-	// 视角摇晃是乘在投影矩阵里的平移，压近深度的几何体会被成倍放大偏移，所以缩放要放在摇晃之后。
-	private static Matrix4f depthScaled(Matrix4f view, Matrix4f bob, float depth) {
-		return new Matrix4f(bob).invert().scale(depth).mul(bob).mul(view);
+	private record Frame(List<Placed> placed, Matrix4f view, boolean shaders) {
 	}
 
 	public static boolean alphaFollowsDraw() {
@@ -399,13 +410,13 @@ public final class RetainedTerrain {
 			}
 
 			sources.add(new Source(entry.getKey(), entry.getValue(), TerrainTranslucency.sprites(entry.getKey()),
-				section.minBlockX(), section.minBlockY(), section.minBlockZ(), 16, 16, 16, DEPTH_PUSH));
+				section.minBlockX(), section.minBlockY(), section.minBlockZ(), 16, 16, 16, false));
 		}
 
 		for (ExternalGroup group : EXTERNAL.values()) {
 			for (External external : group.sources()) {
 				sources.add(new Source(external.key(), external.quads(), external.sprites(),
-					external.minX(), external.minY(), external.minZ(), external.size(), external.size(), external.size(), group.depthScale()));
+					external.minX(), external.minY(), external.minZ(), external.size(), external.size(), external.size(), group.seeThrough()));
 			}
 		}
 
@@ -463,7 +474,7 @@ public final class RetainedTerrain {
 			}
 
 			sources.add(new Source(entry.getKey(), lit.quads, TerrainTranslucency.projectedSprites(entry.getKey()),
-				section.minBlockX() + area.offsetX(), section.minBlockY() + area.offsetY(), section.minBlockZ() + area.offsetZ(), 16, 16, 16, DEPTH_PUSH));
+				section.minBlockX() + area.offsetX(), section.minBlockY() + area.offsetY(), section.minBlockZ() + area.offsetZ(), 16, 16, 16, false));
 		}
 
 		LIT.keySet().retainAll(projected.keySet());
@@ -605,7 +616,7 @@ public final class RetainedTerrain {
 					}
 				}
 
-				placedList.add(new Placed(piece, (float) (minX - position.x), (float) (minY - position.y), (float) (minZ - position.z), source.depth()));
+				placedList.add(new Placed(piece, (float) (minX - position.x), (float) (minY - position.y), (float) (minZ - position.z), source.seeThrough()));
 			}
 		}
 
@@ -613,9 +624,9 @@ public final class RetainedTerrain {
 		placedList.sort((a, b) -> Float.compare(distanceSquared(b), distanceSquared(a)));
 
 		//? if >=26.2 {
-		/*current = new Frame(placedList, RenderSystem.getModelViewMatrixCopy(), new Matrix4f(VIEW_BOB), shaders);
+		/*current = new Frame(placedList, RenderSystem.getModelViewMatrixCopy(), shaders);
 		*///?} else {
-		current = new Frame(placedList, new Matrix4f(), new Matrix4f(VIEW_BOB), shaders);
+		current = new Frame(placedList, new Matrix4f(), shaders);
 		//?}
 	}
 
@@ -680,10 +691,12 @@ public final class RetainedTerrain {
 			BufferPice piece = placed.bufferPice();
 			float alpha = alphaOf(piece) / 255.0F;
 
-			Matrix4f modelView = depthScaled(frame.view(), frame.bob(), placed.depth()).translate(placed.x(), placed.y(), placed.z());
+			Matrix4f modelView = new Matrix4f(frame.view()).scale(DEPTH_PUSH).translate(placed.x(), placed.y(), placed.z());
 			GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(1.0F, 1.0F, 1.0F, alpha), new Vector3f(), texture);
+			PreparedRenderType base = piece.translucent ? translucentBase : solidBase;
+			RenderPipeline pipeline = placed.seeThrough() && piece.translucent && !frame.shaders() ? seeThroughPipeline() : base.pipeline();
 
-			drawPiece(withTransform(piece.translucent ? translucentBase : solidBase, transform), pass, piece);
+			drawPiece(withTransform(base, pipeline, transform), pass, piece);
 		}
 		*///?} else {
 		drawImmediate(frame, subset);
@@ -691,11 +704,11 @@ public final class RetainedTerrain {
 	}
 
 	//? if >=26.2 {
-	/*private static PreparedRenderType withTransform(PreparedRenderType base, GpuBufferSlice transform) {
+	/*private static PreparedRenderType withTransform(PreparedRenderType base, RenderPipeline pipeline, GpuBufferSlice transform) {
 		//? if >=26.3 {
-		/^return new PreparedRenderType(base.name(), base.pipeline(), base.oitPipelineSet(), transform, base.scissorState(), base.textures());
+		/^return new PreparedRenderType(base.name(), pipeline, base.oitPipelineSet(), transform, base.scissorState(), base.textures());
 		^///?} else {
-		return new PreparedRenderType(base.pipeline(), base.outputTarget(), transform, base.scissorState(), base.textures());
+		return new PreparedRenderType(pipeline, base.outputTarget(), transform, base.scissorState(), base.textures());
 		//?}
 	}
 
@@ -744,7 +757,7 @@ public final class RetainedTerrain {
 			BufferPice piece = placed.bufferPice();
 			float alpha = alphaOf(piece) / 255.0F;
 
-			Matrix4f modelView = depthScaled(view, frame.bob(), placed.depth()).translate(placed.x(), placed.y(), placed.z());
+			Matrix4f modelView = new Matrix4f(view).scale(DEPTH_PUSH).translate(placed.x(), placed.y(), placed.z());
 			transforms.add(RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(1.0F, 1.0F, 1.0F, alpha), new Vector3f(), texture));
 		}
 
@@ -761,11 +774,12 @@ public final class RetainedTerrain {
 			RenderSystem.bindDefaultUniforms(renderPass);
 
 			for (int index = 0; index < subset.size(); index++) {
-				BufferPice piece = subset.get(index).bufferPice();
+				Placed placed = subset.get(index);
+				BufferPice piece = placed.bufferPice();
 				RenderType pieceType = piece.translucent ? translucentType : solidType;
 				RenderSetup state = ((RenderTypeAccessor) (Object) pieceType).selectiveRendering$state();
 
-				renderPass.setPipeline(pieceType.pipeline());
+				renderPass.setPipeline(placed.seeThrough() && piece.translucent && !frame.shaders() ? seeThroughPipeline() : pieceType.pipeline());
 				renderPass.setUniform("DynamicTransforms", transforms.get(index));
 				renderPass.setVertexBuffer(0, piece.buffer);
 

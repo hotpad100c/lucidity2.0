@@ -30,8 +30,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 public final class PortalPreviewManager {
-	// 预览几何体朝相机等比压近到 5%，深度上盖过真实方块；代价是离眼睛 1 格内的预览会被近裁剪面裁掉。
-	private static final float DEPTH_SCALE = 0.05F;
 	private static final int RECAPTURE_TICKS = 100;
 	private static final int DEPARTURE_GRACE_TICKS = 40;
 	private static final int ARRIVAL_TIMEOUT_TICKS = 600;
@@ -311,7 +309,7 @@ public final class PortalPreviewManager {
 		}
 
 		current.shownAt = System.nanoTime();
-		RetainedTerrain.putExternal(current.id, sources, current::alpha, DEPTH_SCALE);
+		RetainedTerrain.putExternal(current.id, sources, current::alpha, true);
 	}
 
 	private static void hide() {

@@ -68,7 +68,6 @@
     "features.zalgoDeobf.TextRendererMixin",
     "features.visualizers.fluidSource.SodiumFluidRendererMixin",
     "features.portalPreview.ClientLevelMixin",
-    "features.portalPreview.GameRendererMixin",
     "features.specialStructureDisplays.MangroveRootPlacerAccessor",
     "features.specialStructureDisplays.RootPlacerAccessor",
     "features.specialStructureDisplays.SaplingBlockAccessor",
