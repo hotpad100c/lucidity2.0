@@ -410,6 +410,8 @@ public class RenderingGameTest implements FabricClientGameTest {
 			}
 		}
 		return count;
+	}
+
 	private static void keyPresses(ClientGameTestContext ctx, TestSingleplayerContext sp) {
 		TestServerContext server = sp.getServer();
 		int x = 11000;
@@ -441,6 +443,8 @@ public class RenderingGameTest implements FabricClientGameTest {
 	private static void logKeyPresses(ClientGameTestContext ctx, String label) {
 		String display = ctx.computeOnClient(mc -> KeyPressesManager.display());
 		LOGGER.info("[key_presses] {}: '{}'", label, display);
+	}
+
 	private static void advancedTooltip(ClientGameTestContext ctx) {
 		ctx.runOnClient(mc -> {
 			List<net.minecraft.world.item.Item> items = List.of(net.minecraft.world.item.Items.STONE, net.minecraft.world.item.Items.OBSIDIAN,

@@ -915,6 +915,8 @@ public class LucidityLanguageGenerator {
                 "lucidity.config.features.comment.warden_sonic_boom_range",
                 "While a warden charges a sonic boom, shows the cylinder its target has to be in to get hit (15 blocks horizontally, 20 blocks up or down)",
                 "监守者蓄力音爆时，显示目标必须处于其中才会被击中的圆柱范围（水平 15 格，上下各 20 格）"
+        );
+        languageProviderManager.addTranslation(
                 "lucidity.config.features.name.tree_growth_space_visualize",
                 "Tree Growth Space Display",
                 "树木生长空间显示"
@@ -953,6 +955,8 @@ public class LucidityLanguageGenerator {
                 "lucidity.config.colors.comment.tree_growth_blocker_color",
                 "Color of blocks that stop a tree from growing",
                 "阻止树木生长的方块的颜色"
+        );
+        languageProviderManager.addTranslation(
                 "lucidity.config.features.name.render_key_presses",
                 "Render Key Presses",
                 "显示按键"
