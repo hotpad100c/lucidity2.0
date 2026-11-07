@@ -68,15 +68,66 @@ final class PortalPreviewBaker {
 		}
 	}
 
+	record Baked(List<Cell> cells, float maxDistance) {
+	}
+
+	static final class Cell {
+		private final RetainedTerrain.External full;
+		private final float[] distances;
+		private int shown = -1;
+		@Nullable
+		private RetainedTerrain.External current;
+
+		Cell(RetainedTerrain.External full, float[] distances) {
+			this.full = full;
+			this.distances = distances;
+		}
+
+		boolean reveal(float radius) {
+			int low = 0;
+			int high = distances.length;
+			while (low < high) {
+				int middle = (low + high) >>> 1;
+				if (distances[middle] <= radius) {
+					low = middle + 1;
+				}
+				else {
+					high = middle;
+				}
+			}
+
+			if (low == shown) {
+				return false;
+			}
+
+			shown = low;
+			current = low == 0 ? null : low == distances.length ? full
+				: new RetainedTerrain.External(full.key(), List.copyOf(full.quads().subList(0, low)), full.sprites(), full.minX(), full.minY(), full.minZ(), full.size());
+			return true;
+		}
+
+		@Nullable
+		RetainedTerrain.External current() {
+			return current;
+		}
+	}
+
+	private record Placed(TerrainTranslucency.Quad quad, float distance) {
+	}
+
 	private static final class Cells {
-		final Map<Long, List<TerrainTranslucency.Quad>> quads = new HashMap<>();
+		final Map<Long, List<Placed>> quads = new HashMap<>();
 		final Map<Long, Set<TextureAtlasSprite>> sprites = new HashMap<>();
 		final Placement placement;
 		final UUID id;
+		final double centerX, centerY, centerZ;
 
-		Cells(Placement placement, UUID id) {
+		Cells(Placement placement, UUID id, PortalFrame local) {
 			this.placement = placement;
 			this.id = id;
+			this.centerX = local.centerX();
+			this.centerY = local.centerY();
+			this.centerZ = local.centerZ();
 		}
 
 		void add(float[] relative, float[] uvs, int[] colors, float nx, float ny, float nz, @Nullable TextureAtlasSprite sprite) {
@@ -109,31 +160,45 @@ final class PortalPreviewBaker {
 			int[] lights = {FULL_BRIGHT, FULL_BRIGHT, FULL_BRIGHT, FULL_BRIGHT};
 			long cell = SectionPos.asLong(sectionX, sectionY, sectionZ);
 
+			float distance = (float) Math.sqrt((cx - centerX) * (cx - centerX) + (cy - centerY) * (cy - centerY) + (cz - centerZ) * (cz - centerZ));
 			quads.computeIfAbsent(cell, ignored -> new ArrayList<>())
-				.add(new TerrainTranslucency.Quad(world, uvs, colors, lights, turnedNx, ny, turnedNz, 255, false, true, id, false));
+				.add(new Placed(new TerrainTranslucency.Quad(world, uvs, colors, lights, turnedNx, ny, turnedNz, 255, false, true, id, false), distance));
 			if (sprite != null) {
 				sprites.computeIfAbsent(cell, ignored -> new HashSet<>()).add(sprite);
 			}
 		}
 
-		List<RetainedTerrain.External> sources() {
-			List<RetainedTerrain.External> result = new ArrayList<>();
-			for (Map.Entry<Long, List<TerrainTranslucency.Quad>> entry : quads.entrySet()) {
+		Baked baked() {
+			List<Cell> result = new ArrayList<>();
+			float maxDistance = 0.0F;
+
+			for (Map.Entry<Long, List<Placed>> entry : quads.entrySet()) {
+				List<Placed> placed = entry.getValue();
+				placed.sort(java.util.Comparator.comparingDouble(Placed::distance));
+
+				List<TerrainTranslucency.Quad> sorted = new ArrayList<>(placed.size());
+				float[] distances = new float[placed.size()];
+				for (int i = 0; i < placed.size(); i++) {
+					sorted.add(placed.get(i).quad());
+					distances[i] = placed.get(i).distance();
+				}
+
+				maxDistance = Math.max(maxDistance, distances[distances.length - 1]);
 				SectionPos section = SectionPos.of(entry.getKey());
-				result.add(new RetainedTerrain.External(new CellKey(id, entry.getKey()), entry.getValue(),
-					sprites.getOrDefault(entry.getKey(), Set.of()), section.minBlockX(), section.minBlockY(), section.minBlockZ(), 16));
+				result.add(new Cell(new RetainedTerrain.External(new CellKey(id, entry.getKey()), sorted,
+					sprites.getOrDefault(entry.getKey(), Set.of()), section.minBlockX(), section.minBlockY(), section.minBlockZ(), 16), distances));
 			}
 
-			return result;
+			return new Baked(result, maxDistance);
 		}
 	}
 
 	private record CellKey(UUID id, long cell) {
 	}
 
-	static List<RetainedTerrain.External> bake(PortalSnapshot remote, PortalFrame local, UUID id, Level level) {
+	static Baked bake(PortalSnapshot remote, PortalFrame local, UUID id, Level level) {
 		Minecraft minecraft = Minecraft.getInstance();
-		Cells cells = new Cells(Placement.of(remote.frame, local), id);
+		Cells cells = new Cells(Placement.of(remote.frame, local), id, local);
 		Getter getter = new Getter(remote, biome(level, remote.biome));
 		BlockPos origin = remote.frame.min();
 
@@ -191,7 +256,7 @@ final class PortalPreviewBaker {
 			MovingBlockRenderContext.clear();
 		}
 
-		return cells.sources();
+		return cells.baked();
 	}
 
 	@Nullable

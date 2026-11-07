@@ -6,6 +6,7 @@ import ml.mypals.lucidity.Lucidity;
 import ml.mypals.lucidity.config.FeatureToggle;
 import ml.mypals.lucidity.config.LucidityConfigs;
 import ml.mypals.lucidity.selectiverendering.render.hiding.RetainedTerrain;
+import ml.mypals.lucidity.selectiverendering.render.hiding.ShaderPackState;
 import ml.mypals.lucidity.utils.LucidityMiscHelpers;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -42,7 +44,9 @@ public final class PortalPreviewManager {
 		final UUID id = UUID.randomUUID();
 		final PortalSnapshot.Key portal;
 		@Nullable
-		CompletableFuture<List<RetainedTerrain.External>> job;
+		CompletableFuture<PortalPreviewBaker.Baked> job;
+		@Nullable
+		PortalPreviewBaker.Baked baked;
 		long changedAt = -1;
 		float startLevel;
 		boolean fadingOut;
@@ -72,7 +76,33 @@ public final class PortalPreviewManager {
 		}
 
 		int alpha() {
-			return Math.round(255 * LucidityConfigs.Generic.PORTAL_PREVIEW_ALPHA.getFloatValue() * level());
+			float level = ShaderPackState.active() ? 1.0F : level();
+			return Math.round(255 * LucidityConfigs.Generic.PORTAL_PREVIEW_ALPHA.getFloatValue() * level);
+		}
+
+		void reveal() {
+			if (baked == null) {
+				return;
+			}
+
+			float radius = ShaderPackState.active() ? level() * baked.maxDistance() : Float.MAX_VALUE;
+			boolean changed = false;
+			for (PortalPreviewBaker.Cell cell : baked.cells()) {
+				changed |= cell.reveal(radius);
+			}
+
+			if (!changed) {
+				return;
+			}
+
+			List<RetainedTerrain.External> sources = new ArrayList<>();
+			for (PortalPreviewBaker.Cell cell : baked.cells()) {
+				if (cell.current() != null) {
+					sources.add(cell.current());
+				}
+			}
+
+			RetainedTerrain.putExternal(id, sources, this::alpha, true);
 		}
 	}
 
@@ -313,28 +343,25 @@ public final class PortalPreviewManager {
 			return;
 		}
 
-		if (current.job == null || !current.job.isDone()) {
-			return;
+		if (current.job != null && current.job.isDone()) {
+			try {
+				current.baked = current.job.join();
+			}
+			catch (RuntimeException exception) {
+				Lucidity.LOGGER.warn("Failed to bake portal preview", exception);
+			}
+
+			current.job = null;
+			if (current.baked == null) {
+				preview = null;
+				LucidityMiscHelpers.overlayMessage(minecraft.player, Component.translatable("lucidity.portal_preview.no_record"));
+				return;
+			}
+
+			current.changedAt = System.nanoTime();
 		}
 
-		List<RetainedTerrain.External> sources;
-		try {
-			sources = current.job.join();
-		}
-		catch (RuntimeException exception) {
-			Lucidity.LOGGER.warn("Failed to bake portal preview", exception);
-			sources = null;
-		}
-
-		current.job = null;
-		if (sources == null) {
-			preview = null;
-			LucidityMiscHelpers.overlayMessage(minecraft.player, Component.translatable("lucidity.portal_preview.no_record"));
-			return;
-		}
-
-		current.changedAt = System.nanoTime();
-		RetainedTerrain.putExternal(current.id, sources, current::alpha, true);
+		current.reveal();
 	}
 
 	private static void hide() {
