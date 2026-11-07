@@ -41,9 +41,7 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 //?}
-import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.CompareOp;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 //? if >=26.2 {
@@ -207,7 +205,7 @@ public final class RetainedTerrain {
 				.withLocation(Identifier.fromNamespaceAndPath("lucidity", "pipeline/see_through_translucent_block"))
 				.withShaderDefine("ALPHA_CUTOUT", 0.01F)
 				.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-				.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
+				.withDepthStencilState(java.util.Optional.empty())
 				.build();
 		}
 
@@ -222,7 +220,7 @@ public final class RetainedTerrain {
 				.withLocation(Identifier.fromNamespaceAndPath("lucidity", "pipeline/see_through_entity_translucent"))
 				.withShaderDefine("ALPHA_CUTOUT", 0.1F)
 				.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-				.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false));
+				.withDepthStencilState(java.util.Optional.empty());
 			//? if >=26.3 {
 			/*builder.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.SAMPLER1);
 			*///?} else if >=26.2 {
@@ -311,7 +309,11 @@ public final class RetainedTerrain {
 	private record Placed(BufferPice bufferPice, float x, float y, float z, boolean seeThrough) {
 	}
 
-	private record Frame(List<Placed> placed, Matrix4f view, boolean shaders) {
+	private static final int SOLID = 0;
+	private static final int TRANSLUCENT = 1;
+	private static final int SEE_THROUGH = 2;
+
+	private record Frame(List<Placed> placed, Matrix4f view, boolean shaders, boolean[] drawn) {
 	}
 
 	public static boolean alphaFollowsDraw() {
@@ -646,9 +648,9 @@ public final class RetainedTerrain {
 		placedList.sort((a, b) -> Float.compare(distanceSquared(b), distanceSquared(a)));
 
 		//? if >=26.2 {
-		/*current = new Frame(placedList, RenderSystem.getModelViewMatrixCopy(), shaders);
+		/*current = new Frame(placedList, RenderSystem.getModelViewMatrixCopy(), shaders, new boolean[3]);
 		*///?} else {
-		current = new Frame(placedList, new Matrix4f(), shaders);
+		current = new Frame(placedList, new Matrix4f(), shaders, new boolean[3]);
 		//?}
 	}
 
@@ -656,21 +658,44 @@ public final class RetainedTerrain {
 	// 半透明的在半透明阶段画。
 	//? if >=26.3 {
 	/*public static void drawSolid(RenderPass pass, Object storage) {
-		drawFrame(pass, storage, false);
+		drawFrame(pass, storage, SOLID);
 	}
 
 	public static void drawTranslucent(RenderPass pass, Object storage) {
-		drawFrame(pass, storage, true);
+		drawFrame(pass, storage, TRANSLUCENT);
+	}
+
+	public static void drawSeeThrough(RenderPass pass, Object storage) {
+		drawFrame(pass, storage, SEE_THROUGH);
 	}
 	*///?} else {
 	public static void drawSolid(Object storage) {
-		drawFrame(null, storage, false);
+		drawFrame(null, storage, SOLID);
 	}
 
 	public static void drawTranslucent(Object storage) {
-		drawFrame(null, storage, true);
+		drawFrame(null, storage, TRANSLUCENT);
+	}
+
+	public static void drawSeeThrough(Object storage) {
+		drawFrame(null, storage, SEE_THROUGH);
 	}
 	//?}
+
+	public static boolean hasSeeThrough(Object storage) {
+		Frame frame = current;
+		if (frame == null || storage != currentStorage || frame.drawn()[SEE_THROUGH]) {
+			return false;
+		}
+
+		for (Placed placed : frame.placed()) {
+			if (placed.seeThrough() && placed.bufferPice().translucent) {
+				return true;
+			}
+		}
+
+		return false;
+	}
 
 	private static BufferBuilder newBuilder(ByteBufferBuilder bytes, VertexFormat format) {
 		//? if >=26.2 {
@@ -680,20 +705,18 @@ public final class RetainedTerrain {
 		//?}
 	}
 
-	private static void drawFrame(Object pass, Object storage, boolean translucentPhase) {
+	private static void drawFrame(Object pass, Object storage, int phase) {
 		Frame frame = current;
-		if (frame == null || storage != currentStorage) {
+		if (frame == null || storage != currentStorage || frame.drawn()[phase]) {
 			return;
 		}
 
-		// 实心阶段先于半透明阶段，等半透明阶段画完这一帧的数据才作废。
-		if (translucentPhase) {
-			current = null;
-		}
+		frame.drawn()[phase] = true;
 
 		List<Placed> subset = new ArrayList<>();
 		for (Placed placed : frame.placed()) {
-			if (placed.bufferPice().translucent == translucentPhase) {
+			boolean translucent = placed.bufferPice().translucent;
+			if (phase == SOLID ? !translucent : translucent && placed.seeThrough() == (phase == SEE_THROUGH)) {
 				subset.add(placed);
 			}
 		}

@@ -1308,6 +1308,9 @@ public class RenderingGameTest implements FabricClientGameTest {
 			server.runCommand("execute in minecraft:the_nether run " + (alongX
 				? fill(portal[0] - 1, portal[1], portal[2] - 4, portal[0] + 2, portal[1] + 3, portal[2] - 1, "air")
 				: fill(portal[0] - 4, portal[1], portal[2] - 1, portal[0] - 1, portal[1] + 3, portal[2] + 2, "air")));
+			server.runCommand("execute in minecraft:the_nether run " + (alongX
+				? fill(portal[0] - 1, portal[1] - 1, portal[2] - 3, portal[0] + 2, portal[1] - 1, portal[2] - 1, "light_blue_stained_glass")
+				: fill(portal[0] - 3, portal[1] - 1, portal[2] - 1, portal[0] - 1, portal[1] - 1, portal[2] + 2, "light_blue_stained_glass")));
 			String netherView = "execute in minecraft:the_nether run tp @p " + viewX + " " + (portal[1] + 0.5) + " " + viewZ + " " + yaw + " 15";
 			server.runCommand(netherView);
 			ctx.waitTicks(5);

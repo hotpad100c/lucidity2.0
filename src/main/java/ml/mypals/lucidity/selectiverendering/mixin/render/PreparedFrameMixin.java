@@ -32,6 +32,16 @@ public class PreparedFrameMixin {
 	private void selectiveRendering$drawTranslucentTerrain(RenderPass pass, CallbackInfo ci) {
 		RetainedTerrain.drawTranslucent(pass, this.submitNodeStorage);
 	}
+
+	@Inject(method = "executeSeeThrough", at = @At("HEAD"))
+	private void selectiveRendering$drawSeeThroughTerrain(RenderPass pass, CallbackInfo ci) {
+		RetainedTerrain.drawSeeThrough(pass, this.submitNodeStorage);
+	}
+
+	@com.llamalad7.mixinextras.injector.ModifyReturnValue(method = "hasAnySeeThrough", at = @At("RETURN"))
+	private boolean selectiveRendering$hasSeeThroughTerrain(boolean original) {
+		return original || RetainedTerrain.hasSeeThrough(this.submitNodeStorage);
+	}
 	^///?} else {
 	@Inject(method = "executeSolid", at = @At("HEAD"))
 	private void selectiveRendering$drawSolidTerrain(CallbackInfo ci) {
@@ -41,6 +51,11 @@ public class PreparedFrameMixin {
 	@Inject(method = "executeTranslucent", at = @At("HEAD"))
 	private void selectiveRendering$drawTranslucentTerrain(CallbackInfo ci) {
 		RetainedTerrain.drawTranslucent(this.submitNodeStorage);
+	}
+
+	@Inject(method = "executeTranslucentAfterTerrain", at = @At("TAIL"))
+	private void selectiveRendering$drawSeeThroughTerrain(CallbackInfo ci) {
+		RetainedTerrain.drawSeeThrough(this.submitNodeStorage);
 	}
 	//?}
 }
@@ -59,6 +74,11 @@ public class PreparedFrameMixin {
 	@Inject(method = "renderTranslucentFeatures", at = @At("HEAD"))
 	private void selectiveRendering$drawTranslucentTerrain(CallbackInfo ci) {
 		RetainedTerrain.drawTranslucent(this.submitNodeStorage);
+	}
+
+	@Inject(method = "renderTranslucentParticles", at = @At("TAIL"))
+	private void selectiveRendering$drawSeeThroughTerrain(CallbackInfo ci) {
+		RetainedTerrain.drawSeeThrough(this.submitNodeStorage);
 	}
 }
 //?}
