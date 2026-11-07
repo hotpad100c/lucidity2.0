@@ -188,5 +188,7 @@
   "lucidity.flashback.target": "Target",
   "lucidity.flashback.target.global": "Global",
   "lucidity.flashback.target.area": "Area %s",
-  "lucidity.flashback.target.area_missing": "Area %s (gone)"
+  "lucidity.flashback.target.area_missing": "Area %s (gone)",
+  "lucidity.config.features.name.render_key_presses": "Render Key Presses",
+  "lucidity.config.features.comment.render_key_presses": "Show the keys and mouse buttons currently held at the bottom right corner of the screen"
 }

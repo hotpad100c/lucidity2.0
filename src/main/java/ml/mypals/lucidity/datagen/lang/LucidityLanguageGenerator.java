@@ -853,6 +853,17 @@ public class LucidityLanguageGenerator {
                 "渲染隐形实体时使用的透明度（0.0 为完全不可见，1.0 为完全可见）"
         );
 
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.render_key_presses",
+                "Render Key Presses",
+                "显示按键"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.render_key_presses",
+                "Show the keys and mouse buttons currently held at the bottom right corner of the screen",
+                "在屏幕右下角显示当前按住的按键和鼠标键"
+        );
+
         //======SUBMIT========
         languageProviderManager.submit(pack);
     }

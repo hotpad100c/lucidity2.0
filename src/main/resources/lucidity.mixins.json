@@ -58,7 +58,10 @@
     "features.yaclLikeConfig.GuiBaseMixin",
     "features.yaclLikeConfig.GuiConfigBaseMixin",
     "features.zalgoDeobf.TextRendererMixin",
-    "features.visualizers.fluidSource.SodiumFluidRendererMixin"
+    "features.visualizers.fluidSource.SodiumFluidRendererMixin",
+    "features.renderKeyPresses.GuiMixin",
+    "features.renderKeyPresses.KeyboardHandlerMixin",
+    "features.renderKeyPresses.MouseHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 0

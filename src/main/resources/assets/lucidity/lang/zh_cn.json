@@ -188,5 +188,7 @@
   "lucidity.flashback.target": "目标",
   "lucidity.flashback.target.global": "全局",
   "lucidity.flashback.target.area": "选区 %s",
-  "lucidity.flashback.target.area_missing": "选区 %s（已不存在）"
+  "lucidity.flashback.target.area_missing": "选区 %s（已不存在）",
+  "lucidity.config.features.name.render_key_presses": "显示按键",
+  "lucidity.config.features.comment.render_key_presses": "在屏幕右下角显示当前按住的按键和鼠标键"
 }
