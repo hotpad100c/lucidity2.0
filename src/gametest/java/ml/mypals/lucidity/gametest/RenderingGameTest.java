@@ -53,6 +53,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "fluid_transparency", () -> fluidTransparency(ctx, sp));
 			scene(ctx, "invisible_entity", () -> invisibleEntity(ctx, sp));
 			scene(ctx, "creaking_heart", () -> creakingHeart(ctx, sp));
+			scene(ctx, "portal_preview", () -> portalPreview(ctx, sp));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
@@ -491,5 +492,104 @@ public class RenderingGameTest implements FabricClientGameTest {
 
 	private static String setblock(int x, int y, int z, String block) {
 		return "setblock " + x + " " + y + " " + z + " minecraft:" + block;
+	}
+
+	private static void portalPreview(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 13000;
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.NETHER_PORTAL_PREVIEW, true));
+		try {
+			goTo(ctx, sp, x, 0);
+			server.runCommand(fill(x - 10, Y, -10, x + 10, Y, 10, "grass_block"));
+			server.runCommand(fill(x - 1, Y, 0, x + 2, Y + 4, 0, "obsidian"));
+			server.runCommand(fill(x, Y + 1, 0, x + 1, Y + 3, 0, "nether_portal[axis=x] strict"));
+			server.runCommand(fill(x - 5, Y + 1, -5, x - 5, Y + 5, -5, "gold_block"));
+			server.runCommand(fill(x + 5, Y + 1, 4, x + 5, Y + 7, 4, "diamond_block"));
+			server.runCommand(fill(x - 3, Y + 1, 3, x - 1, Y + 1, 5, "glass"));
+			server.runCommand(setblock(x + 3, Y + 1, -3, "water"));
+			server.runCommand("gamemode creative @p");
+			look(ctx, server, x, Y + 2, -6, 0, 10);
+			settle(ctx);
+			shot(ctx, "portal_preview_overworld_real");
+
+			server.runCommand("gamemode spectator @p");
+			server.runCommand("tp @p " + (x + 1.0) + " " + (Y + 1) + " 0.5 0 0");
+			ctx.waitTicks(10);
+			server.runCommand("gamemode survival @p");
+			ctx.waitFor(mc -> mc.level.dimension() == net.minecraft.world.level.Level.NETHER, 600);
+			ctx.waitFor(mc -> ml.mypals.lucidity.features.portalPreview.PortalFrame.touching(mc.level, mc.player.getBoundingBox().inflate(1.0)) != null, 400);
+			ctx.waitTicks(2);
+
+			int[] portal = ctx.computeOnClient(mc -> {
+				var frame = ml.mypals.lucidity.features.portalPreview.PortalFrame.touching(mc.level, mc.player.getBoundingBox().inflate(1.0));
+				return frame == null ? null : new int[]{frame.min().getX(), frame.min().getY(), frame.min().getZ(), frame.axis() == net.minecraft.core.Direction.Axis.X ? 1 : 0};
+			});
+			LOGGER.info("[portal] nether portal {}", portal == null ? "missing" : java.util.Arrays.toString(portal));
+			if (portal == null) {
+				return;
+			}
+
+			boolean alongX = portal[3] == 1;
+			double viewX = alongX ? portal[0] + 1.0 : portal[0] - 2.5;
+			double viewZ = alongX ? portal[2] - 2.5 : portal[2] + 1.0;
+			float yaw = alongX ? 0 : -90;
+			server.runCommand("execute in minecraft:the_nether run " + (alongX
+				? fill(portal[0] - 1, portal[1], portal[2] - 4, portal[0] + 2, portal[1] + 3, portal[2] - 1, "air")
+				: fill(portal[0] - 4, portal[1], portal[2] - 1, portal[0] - 1, portal[1] + 3, portal[2] + 2, "air")));
+			String netherView = "execute in minecraft:the_nether run tp @p " + viewX + " " + (portal[1] + 0.5) + " " + viewZ + " " + yaw + " 15";
+			server.runCommand(netherView);
+			ctx.waitTicks(5);
+			server.runCommand("gamemode creative @p");
+			ctx.waitTicks(2);
+			ctx.runOnClient(mc -> mc.player.getAbilities().flying = true);
+			ctx.waitFor(mc -> {
+				String world = ml.mypals.lucidity.features.portalPreview.PortalPreviewStorage.worldFolder(mc);
+				return world != null && !ml.mypals.lucidity.features.portalPreview.PortalPreviewStorage.keys(world, "minecraft:the_nether").isEmpty()
+					&& !ml.mypals.lucidity.features.portalPreview.PortalPreviewStorage.keys(world, "minecraft:overworld").isEmpty();
+			}, 1200);
+			ctx.waitTicks(10);
+			settle(ctx);
+			shot(ctx, "portal_preview_nether_real");
+
+			sneakUse(ctx, server, netherView);
+			ctx.waitTicks(40);
+			shot(ctx, "portal_preview_nether_shown");
+
+			sneakUse(ctx, server, netherView);
+			ctx.waitTicks(5);
+			shot(ctx, "portal_preview_nether_hidden");
+
+			String overworldView = "execute in minecraft:overworld run tp @p " + (x + 1.0) + " " + (Y + 1) + " -2.5 0 15";
+			server.runCommand(overworldView);
+			ctx.waitFor(mc -> mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD, 600);
+			ctx.runOnClient(mc -> mc.player.getAbilities().flying = true);
+			ctx.waitTicks(20);
+			settle(ctx);
+			sneakUse(ctx, server, overworldView);
+			ctx.waitTicks(40);
+			shot(ctx, "portal_preview_overworld_shown");
+
+			sneakUse(ctx, server, overworldView);
+			ctx.waitTicks(5);
+			shot(ctx, "portal_preview_overworld_hidden");
+		} finally {
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.NETHER_PORTAL_PREVIEW, false));
+			server.runCommand("execute in minecraft:overworld run tp @p " + (x + 0.5) + " " + (Y + 10) + " 0.5");
+			server.runCommand("gamemode spectator @p");
+		}
+	}
+
+	private static void sneakUse(ClientGameTestContext ctx, TestServerContext server, String view) {
+		server.runCommand(view);
+		ctx.runOnClient(mc -> mc.player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO));
+		ctx.waitTicks(3);
+		String target = ctx.computeOnClient(mc -> mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
+			? mc.level.getBlockState(hit.getBlockPos()).toString() : String.valueOf(mc.hitResult == null ? null : mc.hitResult.getType()));
+		LOGGER.info("[portal] use target {}", target);
+		ctx.getInput().holdKey(options -> options.keyShift);
+		ctx.waitTicks(2);
+		ctx.getInput().pressKey(options -> options.keyUse);
+		ctx.waitTicks(4);
+		ctx.getInput().releaseKey(options -> options.keyShift);
 	}
 }

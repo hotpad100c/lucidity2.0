@@ -44,7 +44,8 @@ public enum FeatureToggle implements IHotkeyTogglable, IConfigNotifiable<IConfig
     BLOCK_EVENT_VISUALIZE("block_event_visualize",false),
     MOB_SPAWN_VISUALIZE("mob_spawn_visualize",false,true),
     INVISIBLE_ENTITY_OVERRIDE("invisible_entity_transparency_override",false),
-    MICROTIMING_MARKER_VISUALIZER("carpet_tis_microtiming_visual_enhance",false);
+    MICROTIMING_MARKER_VISUALIZER("carpet_tis_microtiming_visual_enhance",false),
+    NETHER_PORTAL_PREVIEW("nether_portal_preview",false);
 
 
     public static final ImmutableList<@NotNull FeatureToggle> VALUES = ImmutableList.copyOf(values());

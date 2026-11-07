@@ -10,6 +10,7 @@ import ml.mypals.lucidity.features.visualizers.soundVisualize.SoundListener;
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
 import ml.mypals.lucidity.init.LucidityInit;
 import ml.mypals.lucidity.features.netherPosCaculator.NetherPosCaculatorManager;
+import ml.mypals.lucidity.features.portalPreview.PortalPreviewManager;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -68,6 +69,7 @@ public class Lucidity implements ModInitializer {
         });
 
         FluidSourceResourceLoader.init();
+        PortalPreviewManager.init();
 
         if (Boolean.getBoolean("lucidity.mixinAudit")) {
             net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(client -> {

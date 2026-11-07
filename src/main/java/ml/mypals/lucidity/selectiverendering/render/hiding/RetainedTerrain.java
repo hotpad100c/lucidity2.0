@@ -171,6 +171,27 @@ public final class RetainedTerrain {
 		for (ml.mypals.lucidity.selectiverendering.region.Region region : SelectiveRenderingManager.config().regions()) {
 			OVERRIDES.put(region.id(), region.options().alphaOverride());
 		}
+
+		for (Map.Entry<java.util.UUID, ExternalGroup> entry : EXTERNAL.entrySet()) {
+			OVERRIDES.put(entry.getKey(), entry.getValue().alpha().getAsInt());
+		}
+	}
+
+	// 四边形的 region 必须是所属分组的 id，绘制时才会用分组的 alpha。
+	public record External(Object key, List<TerrainTranslucency.Quad> quads, Set<TextureAtlasSprite> sprites, double minX, double minY, double minZ, double size) {
+	}
+
+	private record ExternalGroup(List<External> sources, java.util.function.IntSupplier alpha, float depthScale) {
+	}
+
+	private static final Map<java.util.UUID, ExternalGroup> EXTERNAL = new HashMap<>();
+
+	public static void putExternal(java.util.UUID id, List<External> sources, java.util.function.IntSupplier alpha, float depthScale) {
+		EXTERNAL.put(id, new ExternalGroup(List.copyOf(sources), alpha, depthScale));
+	}
+
+	public static void removeExternal(java.util.UUID id) {
+		EXTERNAL.remove(id);
 	}
 
 	// 一块缓冲当前应该用的透明度：选区的覆盖在绘制时取最新值，所以改透明度覆盖不用重建缓冲。
@@ -240,13 +261,24 @@ public final class RetainedTerrain {
 
 	// 一个要绘制的来源：原版区段截流下来的四边形，或者选区的投影。origin 是世界坐标的最小角，size 是方块数。
 	private record Source(Object key, List<TerrainTranslucency.Quad> quads, Set<TextureAtlasSprite> sprites,
-		double minX, double minY, double minZ, double sizeX, double sizeY, double sizeZ) {
+		double minX, double minY, double minZ, double sizeX, double sizeY, double sizeZ, float depth) {
 	}
 
-	private record Placed(BufferPice bufferPice, float x, float y, float z) {
+	private record Placed(BufferPice bufferPice, float x, float y, float z, float depth) {
 	}
 
-	private record Frame(List<Placed> placed, Matrix4f view, boolean shaders) {
+	private record Frame(List<Placed> placed, Matrix4f view, Matrix4f bob, boolean shaders) {
+	}
+
+	private static final Matrix4f VIEW_BOB = new Matrix4f();
+
+	public static void setViewBob(org.joml.Matrix4fc bob) {
+		VIEW_BOB.set(bob);
+	}
+
+	// 视角摇晃是乘在投影矩阵里的平移，压近深度的几何体会被成倍放大偏移，所以缩放要放在摇晃之后。
+	private static Matrix4f depthScaled(Matrix4f view, Matrix4f bob, float depth) {
+		return new Matrix4f(bob).invert().scale(depth).mul(bob).mul(view);
 	}
 
 	public static boolean alphaFollowsDraw() {
@@ -307,6 +339,7 @@ public final class RetainedTerrain {
 			TerrainTranslucency.clear();
 			ProjectionLight.clear();
 			LIT.clear();
+			EXTERNAL.clear();
 			lastLevel = level;
 		}
 
@@ -328,6 +361,11 @@ public final class RetainedTerrain {
 
 		Set<Object> live = new HashSet<>(sections.keySet());
 		live.addAll(projected.keySet());
+		for (ExternalGroup group : EXTERNAL.values()) {
+			for (External external : group.sources()) {
+				live.add(external.key());
+			}
+		}
 
 		SECTIONS.entrySet().removeIf(entry -> {
 			if (live.contains(entry.getKey())) {
@@ -361,7 +399,14 @@ public final class RetainedTerrain {
 			}
 
 			sources.add(new Source(entry.getKey(), entry.getValue(), TerrainTranslucency.sprites(entry.getKey()),
-				section.minBlockX(), section.minBlockY(), section.minBlockZ(), 16, 16, 16));
+				section.minBlockX(), section.minBlockY(), section.minBlockZ(), 16, 16, 16, DEPTH_PUSH));
+		}
+
+		for (ExternalGroup group : EXTERNAL.values()) {
+			for (External external : group.sources()) {
+				sources.add(new Source(external.key(), external.quads(), external.sprites(),
+					external.minX(), external.minY(), external.minZ(), external.size(), external.size(), external.size(), group.depthScale()));
+			}
 		}
 
 		for (Map.Entry<TerrainTranslucency.ProjectionKey, List<TerrainTranslucency.Quad>> entry : projected.entrySet()) {
@@ -418,7 +463,7 @@ public final class RetainedTerrain {
 			}
 
 			sources.add(new Source(entry.getKey(), lit.quads, TerrainTranslucency.projectedSprites(entry.getKey()),
-				section.minBlockX() + area.offsetX(), section.minBlockY() + area.offsetY(), section.minBlockZ() + area.offsetZ(), 16, 16, 16));
+				section.minBlockX() + area.offsetX(), section.minBlockY() + area.offsetY(), section.minBlockZ() + area.offsetZ(), 16, 16, 16, DEPTH_PUSH));
 		}
 
 		LIT.keySet().retainAll(projected.keySet());
@@ -560,7 +605,7 @@ public final class RetainedTerrain {
 					}
 				}
 
-				placedList.add(new Placed(piece, (float) (minX - position.x), (float) (minY - position.y), (float) (minZ - position.z)));
+				placedList.add(new Placed(piece, (float) (minX - position.x), (float) (minY - position.y), (float) (minZ - position.z), source.depth()));
 			}
 		}
 
@@ -568,9 +613,9 @@ public final class RetainedTerrain {
 		placedList.sort((a, b) -> Float.compare(distanceSquared(b), distanceSquared(a)));
 
 		//? if >=26.2 {
-		/*current = new Frame(placedList, RenderSystem.getModelViewMatrixCopy(), shaders);
+		/*current = new Frame(placedList, RenderSystem.getModelViewMatrixCopy(), new Matrix4f(VIEW_BOB), shaders);
 		*///?} else {
-		current = new Frame(placedList, new Matrix4f(), shaders);
+		current = new Frame(placedList, new Matrix4f(), new Matrix4f(VIEW_BOB), shaders);
 		//?}
 	}
 
@@ -635,7 +680,7 @@ public final class RetainedTerrain {
 			BufferPice piece = placed.bufferPice();
 			float alpha = alphaOf(piece) / 255.0F;
 
-			Matrix4f modelView = new Matrix4f(frame.view()).scale(DEPTH_PUSH).translate(placed.x(), placed.y(), placed.z());
+			Matrix4f modelView = depthScaled(frame.view(), frame.bob(), placed.depth()).translate(placed.x(), placed.y(), placed.z());
 			GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(1.0F, 1.0F, 1.0F, alpha), new Vector3f(), texture);
 
 			drawPiece(withTransform(piece.translucent ? translucentBase : solidBase, transform), pass, piece);
@@ -699,7 +744,7 @@ public final class RetainedTerrain {
 			BufferPice piece = placed.bufferPice();
 			float alpha = alphaOf(piece) / 255.0F;
 
-			Matrix4f modelView = new Matrix4f(view).scale(DEPTH_PUSH).translate(placed.x(), placed.y(), placed.z());
+			Matrix4f modelView = depthScaled(view, frame.bob(), placed.depth()).translate(placed.x(), placed.y(), placed.z());
 			transforms.add(RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(1.0F, 1.0F, 1.0F, alpha), new Vector3f(), texture));
 		}
 

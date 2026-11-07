@@ -209,5 +209,16 @@
   "lucidity.flashback.target": "目标",
   "lucidity.flashback.target.global": "全局",
   "lucidity.flashback.target.area": "选区 %s",
-  "lucidity.flashback.target.area_missing": "选区 %s（已不存在）"
+  "lucidity.flashback.target.area_missing": "选区 %s（已不存在）",
+  "lucidity.config.features.name.nether_portal_preview": "地狱门对面预览",
+  "lucidity.config.features.comment.nether_portal_preview": "经过地狱门传送时记录两侧门周围的方块。空手潜行右键地狱门，把门对面的场景叠加显示出来；再次右键或传送到对面后消失",
+  "lucidity.config.generic.name.portal_preview_radius": "地狱门预览记录半径",
+  "lucidity.config.generic.comment.portal_preview_radius": "传送时记录门周围球形范围的半径",
+  "lucidity.config.generic.name.portal_preview_alpha": "地狱门预览透明度",
+  "lucidity.config.generic.comment.portal_preview_alpha": "地狱门预览淡入后的最终不透明度（0.0 为不可见，1.0 为不透明）",
+  "lucidity.config.generic.name.portal_preview_fade_seconds": "地狱门预览淡入时间",
+  "lucidity.config.generic.comment.portal_preview_fade_seconds": "地狱门预览淡入所用的秒数",
+  "lucidity.config.generic.name.portal_preview_delete_broken": "门被破坏时删除预览",
+  "lucidity.config.generic.comment.portal_preview_delete_broken": "发现记录过的门被破坏时，删除它的预览记录和本地文件",
+  "lucidity.portal_preview.no_record": "这个门还没有记录过对面的场景"
 }

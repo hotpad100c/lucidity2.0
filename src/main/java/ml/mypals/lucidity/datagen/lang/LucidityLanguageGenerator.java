@@ -875,6 +875,62 @@ public class LucidityLanguageGenerator {
                 "渲染隐形实体时使用的透明度（0.0 为完全不可见，1.0 为完全可见）"
         );
 
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.nether_portal_preview",
+                "Nether Portal Preview",
+                "地狱门对面预览"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.nether_portal_preview",
+                "Records the blocks around both portals when you travel through a nether portal. Sneak and right-click the portal with an empty hand to overlay the scene on the other side; do it again or travel through to hide it",
+                "经过地狱门传送时记录两侧门周围的方块。空手潜行右键地狱门，把门对面的场景叠加显示出来；再次右键或传送到对面后消失"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.portal_preview_radius",
+                "Portal Preview Radius",
+                "地狱门预览记录半径"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.portal_preview_radius",
+                "Radius of the sphere around a portal that is recorded when you travel through it",
+                "传送时记录门周围球形范围的半径"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.portal_preview_alpha",
+                "Portal Preview Transparency",
+                "地狱门预览透明度"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.portal_preview_alpha",
+                "Opacity the portal preview fades in to (0.0 = invisible, 1.0 = opaque)",
+                "地狱门预览淡入后的最终不透明度（0.0 为不可见，1.0 为不透明）"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.portal_preview_fade_seconds",
+                "Portal Preview Fade-in Time",
+                "地狱门预览淡入时间"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.portal_preview_fade_seconds",
+                "Seconds the portal preview takes to fade in",
+                "地狱门预览淡入所用的秒数"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.portal_preview_delete_broken",
+                "Delete Preview of Broken Portals",
+                "门被破坏时删除预览"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.portal_preview_delete_broken",
+                "When a recorded portal is found broken, delete its preview record and local file",
+                "发现记录过的门被破坏时，删除它的预览记录和本地文件"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.portal_preview.no_record",
+                "No preview recorded for this portal yet",
+                "这个门还没有记录过对面的场景"
+        );
+
         //======SUBMIT========
         languageProviderManager.submit(pack);
     }

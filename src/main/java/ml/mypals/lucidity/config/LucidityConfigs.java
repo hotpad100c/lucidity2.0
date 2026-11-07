@@ -72,6 +72,29 @@ public class LucidityConfigs implements IConfigHandler
         ).apply(GENERIC_KEY);
 
 
+        public static final ConfigInteger PORTAL_PREVIEW_RADIUS = new ConfigInteger(
+                "portal_preview_radius",
+                20,
+                4,
+                32
+        ).apply(GENERIC_KEY);
+        public static final ConfigFloat PORTAL_PREVIEW_ALPHA = new ConfigFloat(
+                "portal_preview_alpha",
+                0.6f,
+                0f,
+                1f
+        ).apply(GENERIC_KEY);
+        public static final ConfigFloat PORTAL_PREVIEW_FADE_SECONDS = new ConfigFloat(
+                "portal_preview_fade_seconds",
+                1f,
+                0f,
+                10f
+        ).apply(GENERIC_KEY);
+        public static final ConfigBoolean PORTAL_PREVIEW_DELETE_BROKEN = new ConfigBoolean(
+                "portal_preview_delete_broken",
+                false
+        ).apply(GENERIC_KEY);
+
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
                 OPEN_CONFIG_GUI,
                 SCULK_DETECT_RANGE,
@@ -79,7 +102,11 @@ public class LucidityConfigs implements IConfigHandler
                 WORLD_EATER_MINE_HELPER_TARGETS,
                 EXPORT_WORLD_EATER_MINE_HELPER_TARGETS,
                 WORLD_EATER_MINE_HELPER_HEIGHT,
-                INVISIBLE_ENTITY_ALPHA
+                INVISIBLE_ENTITY_ALPHA,
+                PORTAL_PREVIEW_RADIUS,
+                PORTAL_PREVIEW_ALPHA,
+                PORTAL_PREVIEW_FADE_SECONDS,
+                PORTAL_PREVIEW_DELETE_BROKEN
         );
         public static final List<IHotkey> HOTKEY_LIST = ImmutableList.of(
                 OPEN_CONFIG_GUI

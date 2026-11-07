@@ -59,7 +59,9 @@
     "features.yaclLikeConfig.GuiBaseMixin",
     "features.yaclLikeConfig.GuiConfigBaseMixin",
     "features.zalgoDeobf.TextRendererMixin",
-    "features.visualizers.fluidSource.SodiumFluidRendererMixin"
+    "features.visualizers.fluidSource.SodiumFluidRendererMixin",
+    "features.portalPreview.ClientLevelMixin",
+    "features.portalPreview.GameRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0

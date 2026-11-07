@@ -209,5 +209,16 @@
   "lucidity.flashback.target": "Target",
   "lucidity.flashback.target.global": "Global",
   "lucidity.flashback.target.area": "Area %s",
-  "lucidity.flashback.target.area_missing": "Area %s (gone)"
+  "lucidity.flashback.target.area_missing": "Area %s (gone)",
+  "lucidity.config.features.name.nether_portal_preview": "Nether Portal Preview",
+  "lucidity.config.features.comment.nether_portal_preview": "Records the blocks around both portals when you travel through a nether portal. Sneak and right-click the portal with an empty hand to overlay the scene on the other side; do it again or travel through to hide it",
+  "lucidity.config.generic.name.portal_preview_radius": "Portal Preview Radius",
+  "lucidity.config.generic.comment.portal_preview_radius": "Radius of the sphere around a portal that is recorded when you travel through it",
+  "lucidity.config.generic.name.portal_preview_alpha": "Portal Preview Transparency",
+  "lucidity.config.generic.comment.portal_preview_alpha": "Opacity the portal preview fades in to (0.0 = invisible, 1.0 = opaque)",
+  "lucidity.config.generic.name.portal_preview_fade_seconds": "Portal Preview Fade-in Time",
+  "lucidity.config.generic.comment.portal_preview_fade_seconds": "Seconds the portal preview takes to fade in",
+  "lucidity.config.generic.name.portal_preview_delete_broken": "Delete Preview of Broken Portals",
+  "lucidity.config.generic.comment.portal_preview_delete_broken": "When a recorded portal is found broken, delete its preview record and local file",
+  "lucidity.portal_preview.no_record": "No preview recorded for this portal yet"
 }
