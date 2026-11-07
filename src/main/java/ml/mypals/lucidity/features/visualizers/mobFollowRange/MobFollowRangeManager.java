@@ -7,6 +7,8 @@ import ml.mypals.ryansrenderingkit.shape.cylinder.CylinderWireframeShape;
 import ml.mypals.ryansrenderingkit.shape.line.LineShape;
 import ml.mypals.ryansrenderingkit.shape.round.LineCircleShape;
 import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.lucidity.selectiverendering.compat.Platform;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.resources.Identifier;
@@ -30,6 +32,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import org.joml.Vector3fc;
+
 import java.awt.*;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -51,6 +55,7 @@ public class MobFollowRangeManager {
     private static final Vec3 CIRCLE_OFFSET = new Vec3(0, 0.05, 0);
 
     private static final Map<Identifier, Shape> shapes = new HashMap<>();
+    private static final Map<Identifier, EyeLine> eyeLines = new HashMap<>();
     private static volatile Map<Integer, Double> serverFollowRanges = Map.of();
 
     public static void tick() {
@@ -85,6 +90,7 @@ public class MobFollowRangeManager {
             entry.getValue().discard();
             return true;
         });
+        eyeLines.keySet().retainAll(touched);
     }
 
     public static double getFollowRange(Mob mob) {
@@ -131,18 +137,48 @@ public class MobFollowRangeManager {
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, mob.getBoundingBox().inflate(followRange),
                 target -> target != mob && target.isAlive() && isPotentialTarget(mob, target) && mob.distanceToSqr(target) <= followRange * followRange);
         for (LivingEntity target : targets) {
-            Vec3 targetEye = target.getEyePosition();
-            BlockHitResult hit = level.clip(new ClipContext(eye, targetEye, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob));
+            BlockHitResult hit = level.clip(new ClipContext(eye, target.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob));
             boolean visible = hit.getType() == HitResult.Type.MISS;
-            Vec3 end = visible ? targetEye : hit.getLocation();
-            LineShape line = getOrCreate("mob_eye_line_" + mob.getStringUUID() + "_" + target.getStringUUID(), touched, () -> ShapeGenerator.generateLine()
+            String path = "mob_eye_line_" + mob.getStringUUID() + "_" + target.getStringUUID();
+            EyeLine eyeLine = eyeLines.computeIfAbsent(Identifier.fromNamespaceAndPath(MOD_ID, path), key -> new EyeLine(mob, target));
+            eyeLine.blockedAt = visible ? null : hit.getLocation();
+            LineShape line = getOrCreate(path, touched, () -> ShapeGenerator.generateLine()
                     .start(eye)
-                    .end(end)
+                    .end(target.getEyePosition())
                     .seeThrough(true)
-                    .build(Shape.RenderingType.BATCH));
-            line.setStart(eye);
-            line.setEnd(end);
+                    .transform(transformer -> eyeLine.place((LineShape) transformer.getShape()))
+                    .build(Shape.RenderingType.IMMEDIATE));
             line.setBaseColor(visible ? Color.GREEN : Color.RED);
+        }
+    }
+
+    private static final class EyeLine {
+        private static final double CROSSHAIR_DISTANCE = 1.0;
+
+        private final Mob mob;
+        private final LivingEntity target;
+        private volatile Vec3 blockedAt;
+
+        private EyeLine(Mob mob, LivingEntity target) {
+            this.mob = mob;
+            this.target = target;
+        }
+
+        private void place(LineShape line) {
+            Minecraft mc = Minecraft.getInstance();
+            float partialTick = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+            Vec3 blocked = this.blockedAt;
+            line.forceSetStart(this.mob.getEyePosition(partialTick));
+            line.forceSetEnd(blocked != null ? blocked : targetPoint(mc, partialTick));
+        }
+
+        private Vec3 targetPoint(Minecraft mc, float partialTick) {
+            if (this.target == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) {
+                Camera camera = Platform.camera(mc);
+                Vector3fc forward = camera.forwardVector();
+                return camera.position().add(forward.x() * CROSSHAIR_DISTANCE, forward.y() * CROSSHAIR_DISTANCE, forward.z() * CROSSHAIR_DISTANCE);
+            }
+            return this.target.getEyePosition(partialTick);
         }
     }
 

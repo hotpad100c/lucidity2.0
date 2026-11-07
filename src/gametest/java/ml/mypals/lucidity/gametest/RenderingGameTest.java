@@ -1423,6 +1423,25 @@ public class RenderingGameTest implements FabricClientGameTest {
 		ctx.waitTicks(10);
 		logMobFollowRange(ctx, "player_far_away");
 
+		server.runCommand("gamemode creative @p");
+		server.runCommand("tp @p " + (x + 20.5) + " " + (Y + 1) + " -24.5 135 0");
+		ctx.waitTicks(20);
+		ctx.runOnClient(mc -> {
+			var camera = ml.mypals.lucidity.selectiverendering.compat.Platform.camera(mc);
+			var forward = camera.forwardVector();
+			var crosshair = camera.position().add(forward.x(), forward.y(), forward.z());
+			for (var manager : ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers.managers) {
+				for (var entry : manager.immediateShapeGroup.seeThroughShapeMap.entrySet()) {
+					if (entry.getKey().getPath().startsWith("mob_eye_line_") && entry.getValue() instanceof ml.mypals.ryansrenderingkit.shape.line.LineShape line
+						&& entry.getKey().getPath().endsWith(mc.player.getStringUUID())) {
+						LOGGER.info("[mob_follow_range] first_person line end={} crosshair={} distance={}", line.getEnd(false), crosshair, line.getEnd(false).distanceTo(crosshair));
+					}
+				}
+			}
+		});
+		shot(ctx, "mob_follow_range_first_person");
+		server.runCommand("gamemode spectator @p");
+
 		server.runCommand("tp @p " + (x + 12.5) + " " + (Y + 40) + " -13.5");
 		ctx.waitTicks(10);
 		ctx.runOnClient(mc -> {
@@ -1445,7 +1464,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			int eyeLine = 0;
 			int sonicBoom = 0;
 			for (var manager : ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers.managers) {
-				for (var map : List.of(manager.batchShapeGroup.normalShapeMap, manager.batchShapeGroup.seeThroughShapeMap)) {
+				for (var map : List.of(manager.batchShapeGroup.normalShapeMap, manager.batchShapeGroup.seeThroughShapeMap, manager.immediateShapeGroup.seeThroughShapeMap)) {
 					for (var entry : map.entrySet()) {
 						String path = entry.getKey().getPath();
 						if (path.startsWith("mob_chase_range_") && entry.getValue() instanceof ml.mypals.ryansrenderingkit.shape.round.LineCircleShape circle) {
