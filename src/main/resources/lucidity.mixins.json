@@ -27,6 +27,7 @@
     "features.advancedAdvancedTooltip.BlockPropertiesAccessor"
   ],
   "client": [
+    "compat.iris.FrontendRenderPassMixin",
     "features.betterBarrier.BarrierBlockMixin",
     "features.betterBarrier.ClientLevelMixin",
     "features.betterBarrier.LightBlockMixin",

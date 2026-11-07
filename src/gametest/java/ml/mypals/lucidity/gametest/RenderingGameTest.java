@@ -80,6 +80,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "fluid_transparency", () -> fluidTransparency(ctx, sp));
 			scene(ctx, "invisible_entity", () -> invisibleEntity(ctx, sp));
 			scene(ctx, "creaking_heart", () -> creakingHeart(ctx, sp));
+			scene(ctx, "iris_shaders", () -> irisShaders(ctx, sp));
 			scene(ctx, "portal_preview", () -> portalPreview(ctx, sp));
 			scene(ctx, "command_helper", () -> commandHelper(ctx, sp));
 			scene(ctx, "mob_follow_range", () -> mobFollowRange(ctx, sp));
@@ -338,6 +339,46 @@ public class RenderingGameTest implements FabricClientGameTest {
 			setFloat(LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_HEIGHT, "7");
 			setToggle(FeatureToggle.WORLD_EATER_MINE_HELPER, false);
 		});
+	}
+
+	private static void irisShaders(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		String pack = System.getProperty("lucidity.gametest.shaderPack");
+		if (pack == null) {
+			LOGGER.info("[iris] skipped, no -PgametestShaderPack");
+			return;
+		}
+		TestServerContext server = sp.getServer();
+		int x = 32000;
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 6, Y, -6, x + 6, Y, 6, "grass_block"));
+		server.runCommand(setblock(x + 2, Y + 1, 2, "chest"));
+		server.runCommand("summon minecraft:husk " + (x - 1.5) + " " + (Y + 1) + " 2.5 {NoAI:1b,PersistenceRequired:1b}");
+		look(ctx, server, x, Y + 2, -5, 0, 15);
+		ctx.runOnClient(mc -> setIrisShaders(java.nio.file.Path.of(pack), true));
+		ctx.waitTicks(40);
+		settle(ctx);
+		shot(ctx, "iris_shaders_on");
+		ctx.runOnClient(mc -> setIrisShaders(null, false));
+		ctx.waitTicks(20);
+	}
+
+	private static void setIrisShaders(java.nio.file.Path pack, boolean enabled) {
+		try {
+			Class<?> iris = Class.forName("net.irisshaders.iris.Iris");
+			Object config = iris.getMethod("getIrisConfig").invoke(null);
+			if (pack != null) {
+				java.nio.file.Path dir = (java.nio.file.Path) iris.getMethod("getShaderpacksDirectory").invoke(null);
+				java.nio.file.Files.createDirectories(dir);
+				java.nio.file.Files.copy(pack, dir.resolve(pack.getFileName().toString()), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+				config.getClass().getMethod("setShaderPackName", String.class).invoke(config, pack.getFileName().toString());
+			}
+			config.getClass().getMethod("setShadersEnabled", boolean.class).invoke(config, enabled);
+			config.getClass().getMethod("save").invoke(config);
+			iris.getMethod("reload").invoke(null);
+			LOGGER.info("[iris] shaders {} pack={}", enabled, pack);
+		} catch (ReflectiveOperationException | java.io.IOException e) {
+			throw new RuntimeException(e);
+		}
 	}
 
 	private static void creakingHeart(ClientGameTestContext ctx, TestSingleplayerContext sp) {
