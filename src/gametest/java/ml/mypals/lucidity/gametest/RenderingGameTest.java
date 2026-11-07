@@ -48,6 +48,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "fluid_transparency", () -> fluidTransparency(ctx, sp));
 			scene(ctx, "invisible_entity", () -> invisibleEntity(ctx, sp));
 			scene(ctx, "creaking_heart", () -> creakingHeart(ctx, sp));
+			scene(ctx, "better_barrier", () -> betterBarrier(ctx, sp));
 		}
 	}
 
@@ -292,6 +293,66 @@ public class RenderingGameTest implements FabricClientGameTest {
 			}
 		}
 		return count;
+	}
+
+	private static void betterBarrier(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 8000;
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 6, Y - 1, -2, x + 6, Y - 1, 6, "stone"));
+		server.runCommand(fill(x - 5, Y, 0, x - 1, Y + 3, 0, "barrier"));
+		server.runCommand(fill(x + 1, Y, 0, x + 4, Y + 3, 3, "barrier"));
+		server.runCommand("item replace entity @p weapon.mainhand with air");
+		checkBuilt(sp, ctx, new BlockPos(x - 5, Y, 0));
+		look(ctx, server, x, Y + 5, -9, 0, 25);
+		settle(ctx);
+		shot(ctx, "better_barrier_off");
+
+		BlockPos probe = new BlockPos(x - 5, Y, 0);
+		Object meshOff = sectionMesh(ctx, probe);
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.BETTER_BARRIER, true));
+		settle(ctx);
+		shot(ctx, "better_barrier_on_hidden");
+		Object meshHidden = sectionMesh(ctx, probe);
+		logRebuilt("toggle on", meshOff, meshHidden);
+
+		server.runCommand("item replace entity @p weapon.mainhand with barrier");
+		ctx.waitTicks(10);
+		shot(ctx, "better_barrier_held");
+		logRebuilt("hold barrier", meshHidden, sectionMesh(ctx, probe));
+		ctx.waitTicks(3);
+		shot(ctx, "better_barrier_held_3_ticks_later");
+
+		server.runCommand("item replace entity @p weapon.mainhand with air");
+		ctx.waitTicks(10);
+		shot(ctx, "better_barrier_dropped");
+		logRebuilt("drop barrier", meshHidden, sectionMesh(ctx, probe));
+
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.BETTER_BARRIER, false));
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.FORCE_RENDER_TECHNICAL_BLOCKS, true));
+		settle(ctx);
+		shot(ctx, "better_barrier_forced");
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.FORCE_RENDER_TECHNICAL_BLOCKS, false));
+	}
+
+	private static void logRebuilt(String label, Object before, Object after) {
+		LOGGER.info("[mesh] {} rebuilt={}", label, before == null || after == null ? "unknown on this renderer" : before != after);
+	}
+
+	private static Object sectionMesh(ClientGameTestContext ctx, BlockPos pos) {
+		return ctx.computeOnClient(mc -> {
+			try {
+				java.lang.reflect.Field viewArea = net.minecraft.client.renderer.LevelRenderer.class.getDeclaredField("viewArea");
+				viewArea.setAccessible(true);
+				Method section = net.minecraft.client.renderer.ViewArea.class.getDeclaredMethod("getRenderSectionAt", BlockPos.class);
+				section.setAccessible(true);
+				var renderSection = (net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection) section.invoke(viewArea.get(mc.levelRenderer), pos);
+				return renderSection == null ? null : renderSection.getSectionMesh();
+			} catch (ReflectiveOperationException e) {
+				LOGGER.warn("[mesh] reflection failed", e);
+				return null;
+			}
+		});
 	}
 
 	private static void addRegion(BlockPos a, BlockPos b) {

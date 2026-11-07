@@ -708,6 +708,27 @@ public class LucidityLanguageGenerator {
                 "禁用部分方块模型应用的随机位置偏移"
         );
 
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.better_barrier",
+                "Better Barrier",
+                "优化屏障方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.better_barrier",
+                "Shows barrier blocks while holding a barrier item",
+                "手持屏障时显示屏障方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.force_render_technical_blocks",
+                "Force Render Technical Blocks",
+                "强制显示技术方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.force_render_technical_blocks",
+                "Always shows technical blocks without holding their item",
+                "无需手持对应物品，始终显示技术方块"
+        );
+
 
         languageProviderManager.addTranslation(
                 "lucidity.config.features.name.b36_preview",

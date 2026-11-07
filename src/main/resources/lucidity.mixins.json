@@ -23,6 +23,9 @@
     "renderingKit.VertexBuilderGetterMixin"
   ],
   "client": [
+    "features.betterBarrier.BarrierBlockMixin",
+    "features.betterBarrier.SpriteAnimationStateMixin",
+    "features.betterBarrier.SpriteContentsMixin",
     "features.enhancedMalilib.GuiConfigBaseMixin",
     "features.fallingBlockPreview.FallingBlockEntityRendererMixin",
     "features.imageRendeing.TextureManagerMixin",

@@ -2,7 +2,6 @@
   "parent": "block/cube_all",
   "textures": {
     "all": "lucidity:block/barrier",
-    "particle": "lucidity:block/barrier"
-  },
-  "render_type": "translucent"
+    "particle": "minecraft:item/barrier"
+  }
 }
