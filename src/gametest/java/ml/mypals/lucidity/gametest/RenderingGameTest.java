@@ -20,12 +20,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Method;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class RenderingGameTest implements FabricClientGameTest {
 	private static final Logger LOGGER = LoggerFactory.getLogger("lucidity-gametest");
 	private static final int Y = 200;
+	private static final String SCENE_FILTER = System.getProperty("lucidity.gametest.scenes");
+	private static final Set<String> REQUESTED_SCENES = SCENE_FILTER == null ? null : new HashSet<>(List.of(SCENE_FILTER.split(",")));
 
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
@@ -50,9 +54,17 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "creaking_heart", () -> creakingHeart(ctx, sp));
 			scene(ctx, "better_barrier", () -> betterBarrier(ctx, sp));
 		}
+
+		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
+			throw new IllegalArgumentException("Unknown gametest scenes: " + REQUESTED_SCENES);
+		}
 	}
 
 	private static void scene(ClientGameTestContext ctx, String name, Runnable body) {
+		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.remove(name)) {
+			return;
+		}
+
 		LOGGER.info("[scene] {} start", name);
 		try {
 			body.run();

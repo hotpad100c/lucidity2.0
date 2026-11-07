@@ -52,6 +52,17 @@ public final class Platform {
 		//?}
 	}
 
+	public static void markSection(int x, int y, int z) {
+		//? if >=26.2 {
+		/*Minecraft.getInstance().levelExtractor.setSectionDirty(x, y, z);
+		*///?} else {
+		LevelRenderer renderer = Minecraft.getInstance().levelRenderer;
+		if (renderer != null) {
+			renderer.setSectionDirty(x, y, z);
+		}
+		//?}
+	}
+
 	public static void rebuildAll() {
 		//? if >=26.2 {
 		/*Minecraft.getInstance().levelExtractor.allChanged();

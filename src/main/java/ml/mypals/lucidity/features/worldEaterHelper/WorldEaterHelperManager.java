@@ -7,6 +7,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import com.mojang.math.Axis;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -16,7 +20,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
 
+import static ml.mypals.lucidity.config.FeatureToggle.WORLD_EATER_MINE_HELPER;
 import static ml.mypals.lucidity.config.LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_HEIGHT;
 import static ml.mypals.lucidity.config.LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_TARGETS;
 import static ml.mypals.lucidity.utils.BlockMatchRule.parseRule;
@@ -35,6 +41,62 @@ public class WorldEaterHelperManager {
                 .translate(originX + 0.5f, originY + 0.5f + WORLD_EATER_MINE_HELPER_HEIGHT.getFloatValue(), originZ + 0.5f)
                 .rotate(TILT)
                 .translate(-(originX + 0.5f), -(originY + 0.5f), -(originZ + 0.5f));
+    }
+
+    public static boolean active() {
+        return WORLD_EATER_MINE_HELPER.getBooleanValue() && !RULES.isEmpty();
+    }
+
+    public static void forEachProjection(SectionPos section, BlockGetter level, BiConsumer<BlockPos, BlockState> consumer) {
+        if (!active()) {
+            return;
+        }
+
+        float height = WORLD_EATER_MINE_HELPER_HEIGHT.getFloatValue();
+        int minY = Math.max(level.getMinY(), Mth.ceil(section.minBlockY() - 0.5f - height));
+        int maxY = section.getY() == level.getMaxSectionY() ? level.getMaxY() : Mth.ceil(section.minBlockY() + 15.5f - height) - 1;
+
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int y = minY; y <= maxY; y++) {
+            for (int z = section.minBlockZ(); z <= section.maxBlockZ(); z++) {
+                for (int x = section.minBlockX(); x <= section.maxBlockX(); x++) {
+                    BlockState state = level.getBlockState(pos.set(x, y, z));
+                    if (isSelectedBlockType(state) && !AlphaGetter.isHidden(state, pos) && shouldRender(state, pos)) {
+                        consumer.accept(pos, state);
+                    }
+                }
+            }
+        }
+    }
+
+    public static boolean hasProjectionSource(ChunkAccess chunk, int sectionY) {
+        if (!active()) {
+            return false;
+        }
+
+        int index = chunk.getSectionIndexFromSectionY(sectionY - 1);
+        return index >= 0 && chunk.getSections()[index].maybeHas(WorldEaterHelperManager::isSelectedBlockType);
+    }
+
+    public static int sliceReach() {
+        return active() ? Mth.ceil(WORLD_EATER_MINE_HELPER_HEIGHT.getFloatValue()) + 2 : 0;
+    }
+
+    public static void markProjectionDirty(BlockPos pos) {
+        if (!active()) {
+            return;
+        }
+
+        float height = WORLD_EATER_MINE_HELPER_HEIGHT.getFloatValue();
+        int minY = SectionPos.blockToSectionCoord(Mth.floor(pos.getY() - 0.5f + height));
+        int maxY = SectionPos.blockToSectionCoord(Mth.floor(pos.getY() + 1.5f + height));
+        for (int y = minY; y <= maxY; y++) {
+            for (int z = SectionPos.blockToSectionCoord(pos.getZ() - 1); z <= SectionPos.blockToSectionCoord(pos.getZ() + 1); z++) {
+                for (int x = SectionPos.blockToSectionCoord(pos.getX() - 1); x <= SectionPos.blockToSectionCoord(pos.getX() + 1); x++) {
+                    Platform.markSection(x, y, z);
+                }
+            }
+        }
     }
 
     public static void refresh() {

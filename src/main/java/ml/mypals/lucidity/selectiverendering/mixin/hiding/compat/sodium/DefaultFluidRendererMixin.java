@@ -1,5 +1,6 @@
 package ml.mypals.lucidity.selectiverendering.mixin.hiding.compat.sodium;
 
+import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterTransformState;
 import net.caffeinemc.mods.sodium.api.util.NormI8;
 import ml.mypals.lucidity.selectiverendering.render.hiding.TerrainTranslucency;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
@@ -59,9 +60,10 @@ public class DefaultFluidRendererMixin {
 
 	@Inject(method = "render", at = @At("HEAD"), cancellable = true)
 	private void selectiveRendering$onRender(LevelSlice level, BlockState state, FluidState fluidState, BlockPos pos, BlockPos offset, TranslucentGeometryCollector collector, ChunkModelBuilder meshBuilder, Material material, ColorProvider<FluidState> colorProvider, FluidModel model, CallbackInfo ci) {
-		int alpha = AlphaGetter.getFluidAlpha(state, pos);
+		boolean copy = WorldEaterTransformState.isRenderingTransformed();
+		int alpha = copy ? -1 : AlphaGetter.getFluidAlpha(state, pos);
 		selectiveRendering$alpha = alpha;
-		selectiveRendering$pos = pos;
+		selectiveRendering$pos = copy ? null : pos;
 		selectiveRendering$level = level;
 		selectiveRendering$forcedFaces = 0;
 
