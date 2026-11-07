@@ -88,6 +88,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "barrier_marker_particles", () -> barrierMarkerParticles(ctx, sp));
 			scene(ctx, "arrow_camera", () -> arrowCamera(ctx, sp));
 			scene(ctx, "trajectory", () -> trajectory(ctx, sp));
+			scene(ctx, "enhanced_world_border", () -> enhancedWorldBorder(ctx, sp));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
@@ -461,6 +462,73 @@ public class RenderingGameTest implements FabricClientGameTest {
 		logKeyPresses(ctx, "released all");
 		shot(ctx, "key_presses_released");
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.RENDER_KEY_PRESSES, false));
+	}
+
+	private static void enhancedWorldBorder(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 21000;
+		goTo(ctx, sp, x, 0);
+		int top = ctx.computeOnClient(mc -> mc.level.getMaxY() + 1);
+		try {
+			compareWorldBorder(ctx, server, "near", "overworld", x, top - 4);
+			compareWorldBorder(ctx, server, "mid", "overworld", x, top - 24);
+			compareWorldBorder(ctx, server, "far", "overworld", x, top - 60);
+			server.runCommand("worldborder center " + x + " 0");
+			server.runCommand("worldborder set 40");
+			ctx.waitTicks(5);
+			compareWorldBorder(ctx, server, "edge", "overworld", x + 12, top - 3, -90, -30);
+			server.runCommand("worldborder set 59999968");
+			server.runCommand("worldborder center 0 0");
+			server.runCommand("execute in minecraft:the_nether run tp @p " + (x / 8 + 0.5) + " 250 0.5");
+			ctx.waitFor(mc -> mc.level.dimension() == net.minecraft.world.level.Level.NETHER, 600);
+			ctx.waitTicks(40);
+			int netherTop = ctx.computeOnClient(mc -> mc.level.getMaxY() + 1);
+			LOGGER.info("[world_border] nether top = {}", netherTop);
+			compareWorldBorder(ctx, server, "nether", "the_nether", x / 8, netherTop - 4);
+		} finally {
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.ENHANCED_WORLD_BORDER, false));
+			server.runCommand("worldborder set 59999968");
+			server.runCommand("worldborder center 0 0");
+			server.runCommand("execute in minecraft:overworld run tp @p " + (x + 0.5) + " " + (Y + 10) + " 0.5");
+			ctx.waitFor(mc -> mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD, 600);
+		}
+	}
+
+	private static void compareWorldBorder(ClientGameTestContext ctx, TestServerContext server, String label, String dimension, int x, int y) {
+		compareWorldBorder(ctx, server, label, dimension, x, y, 0, -45);
+	}
+
+	private static void compareWorldBorder(ClientGameTestContext ctx, TestServerContext server, String label, String dimension, int x, int y, float yaw, float pitch) {
+		server.runCommand("time set 6000");
+		server.runCommand("execute in minecraft:" + dimension + " run tp @p " + (x + 0.5) + " " + y + " 0.5 " + yaw + " " + pitch);
+		ctx.waitTicks(5);
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.ENHANCED_WORLD_BORDER, false));
+		ctx.waitTicks(2);
+		java.nio.file.Path off = shot(ctx, "enhanced_world_border_" + label + "_off");
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.ENHANCED_WORLD_BORDER, true));
+		ctx.waitTicks(2);
+		java.nio.file.Path on = shot(ctx, "enhanced_world_border_" + label);
+		try {
+			java.awt.image.BufferedImage a = javax.imageio.ImageIO.read(off.toFile());
+			java.awt.image.BufferedImage b = javax.imageio.ImageIO.read(on.toFile());
+			int changed = 0;
+			for (int px = 0; px < a.getWidth(); px++) {
+				for (int py = 0; py < a.getHeight(); py++) {
+					int before = a.getRGB(px, py);
+					int after = b.getRGB(px, py);
+					int diff = 0;
+					for (int shift = 0; shift <= 16; shift += 8) {
+						diff += Math.abs(((before >> shift) & 0xFF) - ((after >> shift) & 0xFF));
+					}
+					if (diff > 24) {
+						changed++;
+					}
+				}
+			}
+			LOGGER.info("[world_border] {}: y={} changed pixels {} / {}", label, y, changed, a.getWidth() * a.getHeight());
+		} catch (Exception e) {
+			LOGGER.warn("[world_border] could not compare {}", label, e);
+		}
 	}
 
 	private static void logKeyPresses(ClientGameTestContext ctx, String label) {

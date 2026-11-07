@@ -132,6 +132,19 @@ public class LucidityConfigs implements IConfigHandler
                 false
         ).apply(GENERIC_KEY);
 
+        public static final ConfigInteger ENHANCED_WORLD_BORDER_DISTANCE = new ConfigInteger(
+                "enhanced_world_border_distance",
+                32,
+                1,
+                256
+        ).apply(GENERIC_KEY);
+        public static final ConfigFloat ENHANCED_WORLD_BORDER_ALPHA = new ConfigFloat(
+                "enhanced_world_border_alpha",
+                1f,
+                0f,
+                1f
+        ).apply(GENERIC_KEY);
+
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
                 OPEN_CONFIG_GUI,
                 SCULK_DETECT_RANGE,
@@ -145,7 +158,9 @@ public class LucidityConfigs implements IConfigHandler
                 PORTAL_PREVIEW_FADE_SECONDS,
                 PORTAL_PREVIEW_DELETE_BROKEN,
                 TREE_GROWTH_SPACE_RANGE,
-                BLOCK_TOOLTIP_ATTRIBUTES
+                BLOCK_TOOLTIP_ATTRIBUTES,
+                ENHANCED_WORLD_BORDER_DISTANCE,
+                ENHANCED_WORLD_BORDER_ALPHA
         );
         public static final List<IHotkey> HOTKEY_LIST = ImmutableList.of(
                 OPEN_CONFIG_GUI

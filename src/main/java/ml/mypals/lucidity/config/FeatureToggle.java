@@ -58,7 +58,8 @@ public enum FeatureToggle implements IHotkeyTogglable, IConfigNotifiable<IConfig
     WARDEN_SONIC_BOOM_RANGE("warden_sonic_boom_range",false),
     TREE_GROWTH_SPACE_VISUALIZE("tree_growth_space_visualize",false),
     RENDER_KEY_PRESSES("render_key_presses",false),
-    ADVANCED_ADVANCED_TOOLTIP("advanced_advanced_tooltip",false);
+    ADVANCED_ADVANCED_TOOLTIP("advanced_advanced_tooltip",false),
+    ENHANCED_WORLD_BORDER("enhanced_world_border",false);
 
 
     public static final ImmutableList<@NotNull FeatureToggle> VALUES = ImmutableList.copyOf(values());

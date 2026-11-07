@@ -76,7 +76,8 @@
     "features.specialStructureDisplays.UpwardsBranchingTrunkPlacerAccessor",
     "features.renderKeyPresses.GuiMixin",
     "features.renderKeyPresses.KeyboardHandlerMixin",
-    "features.renderKeyPresses.MouseHandlerMixin"
+    "features.renderKeyPresses.MouseHandlerMixin",
+    "features.enhancedWorldBorder.WorldBorderRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -1062,6 +1062,36 @@ public class LucidityLanguageGenerator {
                 "Show the keys and mouse buttons currently held at the bottom right corner of the screen",
                 "在屏幕右下角显示当前按住的按键和鼠标键"
         );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.enhanced_world_border",
+                "Enhanced World Border",
+                "增强世界边界"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.enhanced_world_border",
+                "Also draws the world border pattern at the build height limit and the bottom of the world, fading in as you get close",
+                "在建筑高度上限和世界底部也画出世界边界的条纹，靠近时逐渐显现"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.enhanced_world_border_distance",
+                "Enhanced World Border Distance",
+                "增强世界边界显示距离"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.enhanced_world_border_distance",
+                "How many blocks from the top or bottom of the world the border starts to fade in",
+                "离世界顶部或底部多少格时边界开始淡入"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.enhanced_world_border_alpha",
+                "Enhanced World Border Opacity",
+                "增强世界边界不透明度"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.enhanced_world_border_alpha",
+                "Opacity of the top and bottom border when you touch it (0.0 = invisible, 1.0 = same as the vanilla border)",
+                "贴近顶部或底部边界时的不透明度（0.0 为不可见，1.0 与原版边界相同）"
+        );
 
         //======SUBMIT========
         languageProviderManager.submit(pack);
