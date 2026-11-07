@@ -85,12 +85,12 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "better_light", () -> withoutVignette(ctx, () -> technicalBlock(ctx, sp, 8400, "light", FeatureToggle.BETTER_LIGHT)));
 			scene(ctx, "better_force", () -> withoutVignette(ctx, () -> betterForce(ctx, sp)));
 			scene(ctx, "barrier_marker_particles", () -> barrierMarkerParticles(ctx, sp));
+			scene(ctx, "arrow_camera", () -> arrowCamera(ctx, sp));
+			scene(ctx, "trajectory", () -> trajectory(ctx, sp));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
 			throw new IllegalArgumentException("Unknown gametest scenes: " + REQUESTED_SCENES);
-			scene(ctx, "arrow_camera", () -> arrowCamera(ctx, sp));
-			scene(ctx, "trajectory", () -> trajectory(ctx, sp));
 		}
 	}
 
@@ -585,6 +585,9 @@ public class RenderingGameTest implements FabricClientGameTest {
 				areas.append(' ').append(area.first().toShortString()).append(" -> ").append(area.second().toShortString());
 			}
 			LOGGER.info("[command_helper] {}: areas={}{} shapes={}", label, CommandHelperManager.shown().size(), areas, shapes);
+		});
+	}
+
 	private static void technicalBlock(ClientGameTestContext ctx, TestSingleplayerContext sp, int x, String item, FeatureToggle toggle) {
 		BlockPos origin = buildTechnicalCube(ctx, sp, x, item);
 		TestServerContext server = sp.getServer();
@@ -782,6 +785,9 @@ public class RenderingGameTest implements FabricClientGameTest {
 				LOGGER.warn("[mesh] reflection failed", e);
 				return null;
 			}
+		});
+	}
+
 	private static void arrowCamera(ClientGameTestContext ctx, TestSingleplayerContext sp) {
 		TestServerContext server = sp.getServer();
 		int x = 7000;
@@ -873,6 +879,8 @@ public class RenderingGameTest implements FabricClientGameTest {
 				label, ArrowCameraManager.isActive(), mc.getCameraEntity() == mc.player, mc.getCameraEntity().position(),
 				mc.options.getCameraType(), hudHidden, mc.options.fov().get());
 		});
+	}
+
 	private static void trajectory(ClientGameTestContext ctx, TestSingleplayerContext sp) {
 		TestServerContext server = sp.getServer();
 		int x = 8000;
