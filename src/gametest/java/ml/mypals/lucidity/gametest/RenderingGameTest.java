@@ -64,6 +64,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "mob_follow_range", () -> mobFollowRange(ctx, sp));
 			scene(ctx, "tree_growth_space", () -> treeGrowthSpace(ctx, sp));
 			scene(ctx, "key_presses", () -> keyPresses(ctx, sp));
+			scene(ctx, "advanced_tooltip", () -> advancedTooltip(ctx));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
@@ -440,6 +441,34 @@ public class RenderingGameTest implements FabricClientGameTest {
 	private static void logKeyPresses(ClientGameTestContext ctx, String label) {
 		String display = ctx.computeOnClient(mc -> KeyPressesManager.display());
 		LOGGER.info("[key_presses] {}: '{}'", label, display);
+	private static void advancedTooltip(ClientGameTestContext ctx) {
+		ctx.runOnClient(mc -> {
+			List<net.minecraft.world.item.Item> items = List.of(net.minecraft.world.item.Items.STONE, net.minecraft.world.item.Items.OBSIDIAN,
+				net.minecraft.world.item.Items.GLOWSTONE, net.minecraft.world.item.Items.ICE, net.minecraft.world.item.Items.SOUL_SAND,
+				net.minecraft.world.item.Items.SHORT_GRASS, net.minecraft.world.item.Items.DIAMOND);
+			for (var item : items) {
+				int off = tooltipOf(mc, item).size();
+				setToggle(FeatureToggle.ADVANCED_ADVANCED_TOOLTIP, true);
+				List<String> on = tooltipOf(mc, item);
+				setToggle(FeatureToggle.ADVANCED_ADVANCED_TOOLTIP, false);
+				LOGGER.info("[tooltip] {}: off={} on={} added={}", item, off, on.size(), on.size() - off);
+				for (String line : on.subList(off, on.size())) {
+					LOGGER.info("[tooltip] {}   | {}", item, line);
+				}
+			}
+
+			LucidityConfigs.Generic.BLOCK_TOOLTIP_ATTRIBUTES.setStrings(List.of("hardness", "unknownAttribute"));
+			setToggle(FeatureToggle.ADVANCED_ADVANCED_TOOLTIP, true);
+			LOGGER.info("[tooltip] filtered stone: {}", tooltipOf(mc, net.minecraft.world.item.Items.STONE));
+			setToggle(FeatureToggle.ADVANCED_ADVANCED_TOOLTIP, false);
+			LucidityConfigs.Generic.BLOCK_TOOLTIP_ATTRIBUTES.resetToDefault();
+		});
+	}
+
+	private static List<String> tooltipOf(net.minecraft.client.Minecraft mc, net.minecraft.world.item.Item item) {
+		return new net.minecraft.world.item.ItemStack(item)
+			.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(mc.level), mc.player, net.minecraft.world.item.TooltipFlag.NORMAL)
+			.stream().map(net.minecraft.network.chat.Component::getString).toList();
 	}
 
 	private static int sendHeartTrail(net.minecraft.client.Minecraft mc, BlockPos heart) {

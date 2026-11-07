@@ -23,7 +23,8 @@
     "features.worldEatwrMineHelper.sodium.LevelSliceMixin",
     "features.worldEatwrMineHelper.sodium.RenderSectionManagerMixin",
     "features.yaclLikeConfig.ButtonBaseAccessor",
-    "renderingKit.VertexBuilderGetterMixin"
+    "renderingKit.VertexBuilderGetterMixin",
+    "features.advancedAdvancedTooltip.BlockPropertiesAccessor"
   ],
   "client": [
     "features.enhancedMalilib.GuiConfigBaseMixin",

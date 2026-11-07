@@ -1,6 +1,7 @@
 package ml.mypals.lucidity;
 
 import fi.dy.masa.malilib.event.InitializationHandler;
+import ml.mypals.lucidity.features.advancedAdvancedTooltip.AdvancedAdvancedTooltip;
 import ml.mypals.lucidity.features.imageRender.ImageRenderManager;
 import ml.mypals.lucidity.features.tisMicroTiminghighlight.MicrotimingKeyWorldTracker;
 import ml.mypals.lucidity.features.visualizers.VisualizerManager;
@@ -68,6 +69,7 @@ public class Lucidity implements ModInitializer {
         });
 
         FluidSourceResourceLoader.init();
+        AdvancedAdvancedTooltip.register();
 
         if (Boolean.getBoolean("lucidity.mixinAudit")) {
             net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
