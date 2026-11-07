@@ -187,7 +187,6 @@ public final class RetainedTerrain {
 		}
 	}
 
-	// 四边形的 region 必须是所属分组的 id，绘制时才会用分组的 alpha。
 	public record External(Object key, List<TerrainTranslucency.Quad> quads, Set<TextureAtlasSprite> sprites, double minX, double minY, double minZ, double size) {
 	}
 
@@ -196,7 +195,7 @@ public final class RetainedTerrain {
 
 	private static final Map<java.util.UUID, ExternalGroup> EXTERNAL = new HashMap<>();
 
-public static void putExternal(java.util.UUID id, List<External> sources, java.util.function.IntSupplier alpha, boolean seeThrough) {
+	public static void putExternal(java.util.UUID id, List<External> sources, java.util.function.IntSupplier alpha, boolean seeThrough) {
 		EXTERNAL.put(id, new ExternalGroup(List.copyOf(sources), alpha, seeThrough));
 	}
 
@@ -213,6 +212,29 @@ public static void putExternal(java.util.UUID id, List<External> sources, java.u
 		}
 
 		return seeThroughPipeline;
+	}
+
+	private static RenderPipeline seeThroughShaderPipeline;
+
+	private static RenderPipeline seeThroughShaderPipeline() {
+		if (seeThroughShaderPipeline == null) {
+			RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+				.withLocation(Identifier.fromNamespaceAndPath("lucidity", "pipeline/see_through_entity_translucent"))
+				.withShaderDefine("ALPHA_CUTOUT", 0.1F)
+				.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+				.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false));
+			//? if >=26.3 {
+			/*builder.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.SAMPLER1);
+			*///?} else if >=26.2 {
+			/*builder.withShaderDefine("PER_FACE_LIGHTING").withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.SAMPLER1).withCull(false);
+			*///?} else {
+			builder.withShaderDefine("PER_FACE_LIGHTING").withSampler("Sampler1").withCull(false);
+			//?}
+			seeThroughShaderPipeline = builder.build();
+			ShaderPackState.assignEntityTranslucent(seeThroughShaderPipeline);
+		}
+
+		return seeThroughShaderPipeline;
 	}
 
 	public static void removeExternal(java.util.UUID id) {
@@ -694,7 +716,7 @@ public static void putExternal(java.util.UUID id, List<External> sources, java.u
 			Matrix4f modelView = new Matrix4f(frame.view()).scale(DEPTH_PUSH).translate(placed.x(), placed.y(), placed.z());
 			GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(1.0F, 1.0F, 1.0F, alpha), new Vector3f(), texture);
 			PreparedRenderType base = piece.translucent ? translucentBase : solidBase;
-			RenderPipeline pipeline = placed.seeThrough() && piece.translucent && !frame.shaders() ? seeThroughPipeline() : base.pipeline();
+			RenderPipeline pipeline = placed.seeThrough() && piece.translucent ? (frame.shaders() ? seeThroughShaderPipeline() : seeThroughPipeline()) : base.pipeline();
 
 			drawPiece(withTransform(base, pipeline, transform), pass, piece);
 		}
@@ -779,7 +801,7 @@ public static void putExternal(java.util.UUID id, List<External> sources, java.u
 				RenderType pieceType = piece.translucent ? translucentType : solidType;
 				RenderSetup state = ((RenderTypeAccessor) (Object) pieceType).selectiveRendering$state();
 
-				renderPass.setPipeline(placed.seeThrough() && piece.translucent && !frame.shaders() ? seeThroughPipeline() : pieceType.pipeline());
+				renderPass.setPipeline(placed.seeThrough() && piece.translucent ? (frame.shaders() ? seeThroughShaderPipeline() : seeThroughPipeline()) : pieceType.pipeline());
 				renderPass.setUniform("DynamicTransforms", transforms.get(index));
 				renderPass.setVertexBuffer(0, piece.buffer);
 

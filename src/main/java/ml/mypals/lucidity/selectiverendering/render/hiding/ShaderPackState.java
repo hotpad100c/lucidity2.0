@@ -28,6 +28,31 @@ public final class ShaderPackState {
 		}
 	}
 
+	public static void assignEntityTranslucent(Object pipeline) {
+		if (!resolved) {
+			resolve();
+		}
+
+		if (api == null) {
+			return;
+		}
+
+		try {
+			Class<?> program = Class.forName("net.irisshaders.iris.api.v0.IrisProgram");
+			Object entitiesTranslucent = program.getField("ENTITIES_TRANSLUCENT").get(null);
+
+			for (Method method : api.getClass().getMethods()) {
+				if (method.getName().equals("assignPipeline") && method.getParameterCount() == 2 && method.getParameterTypes()[1] == program) {
+					method.invoke(api, pipeline, entitiesTranslucent);
+					return;
+				}
+			}
+		}
+		catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
+			ml.mypals.lucidity.selectiverendering.util.Log.error("[terrain] failed to assign pipeline to Iris", exception);
+		}
+	}
+
 	private static synchronized void resolve() {
 		if (resolved) {
 			return;
