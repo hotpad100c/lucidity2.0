@@ -1,6 +1,7 @@
 package ml.mypals.lucidity;
 
 import fi.dy.masa.malilib.event.InitializationHandler;
+import ml.mypals.lucidity.features.arrowCamera.ArrowCameraManager;
 import ml.mypals.lucidity.features.imageRender.ImageRenderManager;
 import ml.mypals.lucidity.features.tisMicroTiminghighlight.MicrotimingKeyWorldTracker;
 import ml.mypals.lucidity.features.visualizers.VisualizerManager;
@@ -46,6 +47,7 @@ public class Lucidity implements ModInitializer {
             VisualizerManager.tick();
             ExplosionSimulatorManager.tick();
             ImageRenderManager.onClientTick();
+            ArrowCameraManager.onClientTick();
             if(!hasWorldLoaded && client.level != null){
                 onEnterLevel(client);
                 hasWorldLoaded = true;
@@ -66,6 +68,7 @@ public class Lucidity implements ModInitializer {
         });
 
         FluidSourceResourceLoader.init();
+        ArrowCameraManager.init();
 
         if (Boolean.getBoolean("lucidity.mixinAudit")) {
             net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(client -> {

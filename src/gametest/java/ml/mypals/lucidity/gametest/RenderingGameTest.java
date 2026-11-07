@@ -3,6 +3,7 @@ package ml.mypals.lucidity.gametest;
 import fi.dy.masa.malilib.config.options.ConfigFloat;
 import ml.mypals.lucidity.config.FeatureToggle;
 import ml.mypals.lucidity.config.LucidityConfigs;
+import ml.mypals.lucidity.features.arrowCamera.ArrowCameraManager;
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
 import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
@@ -48,6 +49,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "fluid_transparency", () -> fluidTransparency(ctx, sp));
 			scene(ctx, "invisible_entity", () -> invisibleEntity(ctx, sp));
 			scene(ctx, "creaking_heart", () -> creakingHeart(ctx, sp));
+			scene(ctx, "arrow_camera", () -> arrowCamera(ctx, sp));
 		}
 	}
 
@@ -292,6 +294,99 @@ public class RenderingGameTest implements FabricClientGameTest {
 			}
 		}
 		return count;
+	}
+
+	private static void arrowCamera(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 7000;
+		goTo(ctx, sp, x, 0);
+		int y = 280;
+		server.runCommand(fill(x - 8, y - 16, 30, x + 8, y + 8, 30, "stone"));
+		look(ctx, server, x, y, 0, 0, 0);
+		ctx.runOnClient(mc -> {
+			setToggle(FeatureToggle.ARROW_CAMERA, true);
+			mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+		});
+		settle(ctx);
+		net.minecraft.world.phys.Vec3 toWall = new net.minecraft.world.phys.Vec3(0, 0.2, 2.0);
+		shot(ctx, "arrow_camera_before");
+
+		fireProjectile(sp, false, toWall);
+		ctx.waitTicks(3);
+		logArrowCamera(ctx, "no sprint, expect inactive");
+		ctx.waitTicks(40);
+
+		ctx.getInput().holdKey(options -> options.keySprint);
+		fireProjectile(sp, false, net.minecraft.world.phys.Vec3.ZERO);
+		ctx.waitTicks(3);
+		logArrowCamera(ctx, "zero velocity, expect inactive");
+
+		fireProjectile(sp, false, toWall);
+		ctx.waitTicks(3);
+		logArrowCamera(ctx, "arrow flying, expect active third_person_back fov+1");
+		shot(ctx, "arrow_camera_flying");
+		boolean inLevel = ctx.computeOnClient(mc -> mc.level.getEntity(mc.getCameraEntity().getId()) == mc.getCameraEntity());
+		LOGGER.info("[arrow_camera] camera entity registered in client level = {}", inLevel);
+		ctx.waitTicks(5);
+		logArrowCamera(ctx, "arrow further along, expect camera z advanced");
+		shot(ctx, "arrow_camera_following");
+		ctx.waitTicks(15);
+		logArrowCamera(ctx, "arrow stuck in wall, expect camera holding near wall");
+		shot(ctx, "arrow_camera_landed");
+		ctx.waitFor(mc -> mc.options.getCameraType() == net.minecraft.client.CameraType.FIRST_PERSON, 200);
+		logArrowCamera(ctx, "returning to player, expect active first_person");
+		ctx.waitFor(mc -> !ArrowCameraManager.isActive(), 40);
+		logArrowCamera(ctx, "arrow landed, expect restored");
+		shot(ctx, "arrow_camera_restored");
+
+		fireProjectile(sp, true, toWall);
+		ctx.waitTicks(3);
+		logArrowCamera(ctx, "snowball flying, expect active");
+		ctx.waitFor(mc -> !ArrowCameraManager.isActive(), 200);
+		logArrowCamera(ctx, "snowball gone, expect restored");
+
+		ctx.runOnClient(mc -> {
+			mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+			mc.options.fov().set(110);
+		});
+		fireProjectile(sp, false, new net.minecraft.world.phys.Vec3(0, 3, 0));
+		ctx.waitTicks(3);
+		logArrowCamera(ctx, "fov 110 front view, expect active fov 110");
+		ctx.getInput().pressKey(options -> options.keyShift);
+		ctx.waitTicks(2);
+		logArrowCamera(ctx, "sneak pressed, expect restored third_person_front fov 110");
+
+		ctx.getInput().releaseKey(options -> options.keySprint);
+		ctx.runOnClient(mc -> {
+			setToggle(FeatureToggle.ARROW_CAMERA, false);
+			mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+			mc.options.fov().set(70);
+		});
+	}
+
+	private static void fireProjectile(TestSingleplayerContext sp, boolean snowball, net.minecraft.world.phys.Vec3 velocity) {
+		sp.getServer().runOnServer(s -> {
+			net.minecraft.server.level.ServerPlayer player = s.getPlayerList().getPlayers().getFirst();
+			net.minecraft.world.entity.projectile.Projectile projectile = snowball
+				? new net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball(player.level(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SNOWBALL))
+				: new net.minecraft.world.entity.projectile.arrow.Arrow(player.level(), player, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+			projectile.setPos(player.getX(), player.getEyeY(), player.getZ() + 1);
+			projectile.setDeltaMovement(velocity);
+			player.level().addFreshEntity(projectile);
+		});
+	}
+
+	private static void logArrowCamera(ClientGameTestContext ctx, String label) {
+		ctx.runOnClient(mc -> {
+			//? if >=26.2 {
+			/*boolean hudHidden = mc.gui.hud.isHidden();
+			*///?} else {
+			boolean hudHidden = mc.options.hideGui;
+			//?}
+			LOGGER.info("[arrow_camera] {}: active={} cameraIsPlayer={} cameraPos={} type={} hudHidden={} fov={}",
+				label, ArrowCameraManager.isActive(), mc.getCameraEntity() == mc.player, mc.getCameraEntity().position(),
+				mc.options.getCameraType(), hudHidden, mc.options.fov().get());
+		});
 	}
 
 	private static void addRegion(BlockPos a, BlockPos b) {

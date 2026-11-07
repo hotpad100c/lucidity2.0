@@ -32,6 +32,7 @@ public enum FeatureToggle implements IHotkeyTogglable, IConfigNotifiable<IConfig
     NETHER_COORDINATE_CACULATOR("coordinate_caculator",false),
     WORLD_EATER_MINE_HELPER("world_eater_mine_helper",false),
     VAULT_ITEM_DISPLAY("vault_item_display",false),
+    ARROW_CAMERA("arrow_camera",false),
     B36_TARGET_PREVIEW("b36_preview",false),
     FLUID_SOURCE_HIGHLIGHT("fluid_source_highlight",false),
     CONTAINER_SIGNAL_PREVIEW("container_signal_preview",false),
