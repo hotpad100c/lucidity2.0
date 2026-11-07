@@ -2,6 +2,7 @@ package ml.mypals.lucidity.features.commandHelper;
 
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
 import ml.mypals.ryansrenderingkit.shape.Shape;
 import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
@@ -49,7 +50,7 @@ public class CommandHelperManager {
     public static void tick() {
         Minecraft mc = Minecraft.getInstance();
         List<Area> areas = List.of();
-        if (COMMAND_HELPER.getBooleanValue() && mc.player != null && mc.level != null && mc.screen instanceof ChatScreen chat) {
+        if (COMMAND_HELPER.getBooleanValue() && mc.player != null && mc.level != null && Platform.screen(mc) instanceof ChatScreen chat) {
             String input = chatInput(chat);
             if (input != null && input.startsWith("/")) {
                 areas = handle(mc.player, mc.level, input);

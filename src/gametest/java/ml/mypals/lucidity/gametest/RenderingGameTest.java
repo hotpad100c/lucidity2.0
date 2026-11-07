@@ -6,6 +6,7 @@ import ml.mypals.lucidity.config.LucidityConfigs;
 import ml.mypals.lucidity.features.commandHelper.CommandHelperManager;
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
 import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
+import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
 import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -345,7 +346,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 		shot(ctx, "command_helper_particle");
 
 		chat(ctx, "/fill " + x + " " + Y + " 0 " + (x + 3) + " " + (Y + 2) + " 4 minecraft:stone");
-		ctx.runOnClient(mc -> mc.setScreen(null));
+		ctx.runOnClient(mc -> Platform.setScreen(mc, null));
 		ctx.waitTicks(3);
 		logCommandHelper(ctx, "chat_closed expect 0 areas, 0 shapes");
 
@@ -353,11 +354,11 @@ public class RenderingGameTest implements FabricClientGameTest {
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.COMMAND_HELPER, false));
 		ctx.waitTicks(3);
 		logCommandHelper(ctx, "toggle_off expect 0 areas, 0 shapes");
-		ctx.runOnClient(mc -> mc.setScreen(null));
+		ctx.runOnClient(mc -> Platform.setScreen(mc, null));
 	}
 
 	private static void chat(ClientGameTestContext ctx, String text) {
-		ctx.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen(text, false)));
+		ctx.runOnClient(mc -> Platform.setScreen(mc, new net.minecraft.client.gui.screens.ChatScreen(text, false)));
 		ctx.waitTicks(3);
 	}
 
