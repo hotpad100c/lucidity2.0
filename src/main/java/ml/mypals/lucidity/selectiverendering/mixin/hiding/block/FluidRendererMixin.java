@@ -2,6 +2,7 @@ package ml.mypals.lucidity.selectiverendering.mixin.hiding.block;
 
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.Minecraft;
+import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterTransformState;
 import ml.mypals.lucidity.selectiverendering.render.hiding.MovingBlockRenderContext;
 import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
 import ml.mypals.lucidity.selectiverendering.render.hiding.VanillaCapture;
@@ -45,9 +46,10 @@ public class FluidRendererMixin {
 
 	@Inject(method = "tesselate", at = @At("HEAD"), cancellable = true)
 	private void selectiveRendering$onTesselate(BlockAndTintGetter level, BlockPos pos, FluidRenderer.Output output, BlockState state, FluidState fluidState, CallbackInfo ci) {
-		int alpha = MovingBlockRenderContext.alpha() != -1 ? -1 : AlphaGetter.getFluidAlpha(state, pos);
+		boolean copy = WorldEaterTransformState.isRenderingTransformed();
+		int alpha = copy || MovingBlockRenderContext.alpha() != -1 ? -1 : AlphaGetter.getFluidAlpha(state, pos);
 		ALPHA.set(alpha);
-		POS.set(pos);
+		POS.set(copy ? null : pos);
 		TRANSLUCENT_LAYER.set(Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluidState).layer() == ChunkSectionLayer.TRANSLUCENT);
 		LEVEL.set(level);
 

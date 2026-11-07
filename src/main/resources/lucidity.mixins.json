@@ -18,7 +18,10 @@
     "features.visualizers.sculkSensorRange.WardenTickerMixin",
     "features.worldEatwrMineHelper.sodium.AbstractBlockRenderContextMixin",
     "features.worldEatwrMineHelper.sodium.BlockRendererMixin",
+    "features.worldEatwrMineHelper.sodium.ChunkBuilderMeshingTaskMixin",
     "features.worldEatwrMineHelper.sodium.DefaultFluidRendererMixin",
+    "features.worldEatwrMineHelper.sodium.LevelSliceMixin",
+    "features.worldEatwrMineHelper.sodium.RenderSectionManagerMixin",
     "features.yaclLikeConfig.ButtonBaseAccessor",
     "renderingKit.VertexBuilderGetterMixin"
   ],
@@ -48,13 +51,13 @@
     "features.visualizers.witherDestructionRange.WitherDestructionRangeMixin",
     "features.worldEatwrMineHelper.indigo.AltModelBlockRendererMixin",
     "features.worldEatwrMineHelper.vanilla.BlockEntityRenderDispatcherMixin",
-    "features.worldEatwrMineHelper.vanilla.BlockModelLighterMixin",
+    "features.worldEatwrMineHelper.vanilla.ClientLevelMixin",
     "features.worldEatwrMineHelper.vanilla.FluidRendererMixin",
+    "features.worldEatwrMineHelper.vanilla.SectionCompilerMixin",
     "features.yaclLikeConfig.GuiBaseAccessor",
     "features.yaclLikeConfig.GuiBaseMixin",
     "features.yaclLikeConfig.GuiConfigBaseMixin",
     "features.zalgoDeobf.TextRendererMixin",
-    "features.worldEatwrMineHelper.vanilla.ModelBlockRendererMixin",
     "features.visualizers.fluidSource.SodiumFluidRendererMixin"
   ],
   "injectors": {

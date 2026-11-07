@@ -1,5 +1,6 @@
 package ml.mypals.lucidity.selectiverendering.mixin.hiding.compat.sodium;
 
+import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterTransformState;
 import ml.mypals.lucidity.selectiverendering.util.BlockPosScratch;
 import net.minecraft.core.Direction;
 import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
@@ -50,11 +51,12 @@ public class BlockRendererMixin {
 	@WrapMethod(method = "renderModel")
 	private void selectiveRendering$renderModel(BlockStateModel model, BlockState state, BlockPos pos, BlockPos origin, Operation<Void> original) {
 		BlockRenderContextAccess context = this.selectiveRendering$context();
-		int alpha = AlphaGetter.getAlpha(state, pos);
+		boolean copy = WorldEaterTransformState.isRenderingTransformed();
+		int alpha = copy ? -1 : AlphaGetter.getAlpha(state, pos);
 
 		context.selectiveRendering$setAlpha(alpha);
 		context.selectiveRendering$setForcedFaces(0);
-		this.selectiveRendering$pos = pos;
+		this.selectiveRendering$pos = copy ? null : pos;
 
 		try {
 			// 被隐藏的方块如果在投影的源范围里，也要走一遍，好把它的四边形复制给投影（真实网格里仍然不出现）。

@@ -43,7 +43,7 @@ dependencies {
     compileOnly("com.terraformersmc:modmenu:${property("deps.mod_menu_version")}")
     implementation("maven.modrinth:ryansrenderingkit:${property("deps.ryansrenderingkit_version")}")
     compileOnly("net.fabricmc.fabric-api:fabric-renderer-api-v1:${property("deps.fabric_renderer_api")}")
-    compileOnly("maven.modrinth:sodium:${property("deps.sodium_version")}")
+    implementation("maven.modrinth:sodium:${property("deps.sodium_version")}")
     compileOnly("maven.modrinth:flashback:${property("deps.flashback_version")}")
     implementation("maven.modrinth:malilib:${property("deps.malilib_version")}")
     if (project.hasProperty("mixinAudit")) runtimeOnly("maven.modrinth:sodium:${property("deps.sodium_version")}")
