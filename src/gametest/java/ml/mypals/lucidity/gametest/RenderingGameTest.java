@@ -14,11 +14,14 @@ import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceCalcu
 import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceManager;
 import ml.mypals.lucidity.features.renderKeyPresses.KeyPressesManager;
 import ml.mypals.lucidity.features.arrowCamera.ArrowCameraManager;
+import ml.mypals.lucidity.features.shaderBypass.BypassTarget;
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
 import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
 import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
+import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
+import ml.mypals.ryansrenderingkit.shape.Shape;
 import ml.mypals.ryansrenderingkit.shape.line.StripLineShape;
 import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -28,6 +31,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.mixin.client.gametest.ClientLevelAccessor;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.ChatVisiblity;
@@ -81,6 +85,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "invisible_entity", () -> invisibleEntity(ctx, sp));
 			scene(ctx, "creaking_heart", () -> creakingHeart(ctx, sp));
 			scene(ctx, "iris_shaders", () -> irisShaders(ctx, sp));
+			scene(ctx, "shader_bypass", () -> shaderBypass(ctx, sp));
 			scene(ctx, "portal_preview", () -> portalPreview(ctx, sp));
 			scene(ctx, "command_helper", () -> commandHelper(ctx, sp));
 			scene(ctx, "mob_follow_range", () -> mobFollowRange(ctx, sp));
@@ -381,6 +386,83 @@ public class RenderingGameTest implements FabricClientGameTest {
 		}
 	}
 
+	private static final Identifier BYPASS_SHAPES = Identifier.fromNamespaceAndPath("lucidity", "gametest_shader_bypass");
+	private static final java.awt.Color[] BYPASS_COLORS = {java.awt.Color.RED, java.awt.Color.GREEN, java.awt.Color.BLUE};
+
+	private static void shaderBypass(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		String pack = System.getProperty("lucidity.gametest.shaderPack");
+		if (pack == null) {
+			LOGGER.info("[bypass] skipped, no -PgametestShaderPack");
+			return;
+		}
+		TestServerContext server = sp.getServer();
+		int x = 41000;
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 8, Y, -2, x + 8, Y, 10, "grass_block"));
+		look(ctx, server, x, Y + 2, -3, 0, 10);
+		Shape.RenderingType[] types = {Shape.RenderingType.IMMEDIATE, Shape.RenderingType.BATCH, Shape.RenderingType.BUFFERED};
+		ctx.runOnClient(mc -> {
+			for (int i = 0; i < types.length; i++) {
+				Vec3 min = new Vec3(x - 3.5 + i * 3, Y + 1, 4);
+				ShapeManagers.addShape(BYPASS_SHAPES.withSuffix("/" + types[i].name().toLowerCase()), ShapeGenerator.generateBoxFace()
+						.aabb(min, min.add(2, 2, 2))
+						.color(BYPASS_COLORS[i])
+						.seeThrough(false)
+						.build(types[i]));
+			}
+		});
+		BypassTarget.RYANS_RENDERING_KIT.config().setBooleanValue(true);
+		settle(ctx);
+		int[] vanilla = countBypassColors(shot(ctx, "shader_bypass_vanilla"));
+
+		ctx.runOnClient(mc -> setIrisShaders(java.nio.file.Path.of(pack), true));
+		ctx.waitTicks(40);
+		settle(ctx);
+		int[] on = countBypassColors(shot(ctx, "shader_bypass_on"));
+
+		BypassTarget.RYANS_RENDERING_KIT.config().setBooleanValue(false);
+		ctx.waitTicks(10);
+		int[] off = countBypassColors(shot(ctx, "shader_bypass_off"));
+		BypassTarget.RYANS_RENDERING_KIT.config().setBooleanValue(true);
+
+		ctx.runOnClient(mc -> {
+			setIrisShaders(null, false);
+			ShapeManagers.removeShapes(BYPASS_SHAPES);
+		});
+		ctx.waitTicks(20);
+
+		for (int i = 0; i < types.length; i++) {
+			LOGGER.info("[bypass] {} pixels: vanilla={} shaders+bypass={} shaders-only={}", types[i], vanilla[i], on[i], off[i]);
+		}
+		for (int i = 0; i < types.length; i++) {
+			check(vanilla[i] > 500, types[i] + " shape is visible without shaders");
+			check(on[i] >= vanilla[i] * 0.8, types[i] + " shape keeps its vanilla colour under shaders with the bypass on");
+		}
+	}
+
+	private static int[] countBypassColors(java.nio.file.Path path) {
+		int[] counts = new int[BYPASS_COLORS.length];
+		try {
+			java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(path.toFile());
+			for (int py = 0; py < image.getHeight(); py++) {
+				for (int px = 0; px < image.getWidth(); px++) {
+					int rgb = image.getRGB(px, py);
+					for (int i = 0; i < BYPASS_COLORS.length; i++) {
+						java.awt.Color color = BYPASS_COLORS[i];
+						if (Math.abs(((rgb >> 16) & 0xFF) - color.getRed()) <= 12
+								&& Math.abs(((rgb >> 8) & 0xFF) - color.getGreen()) <= 12
+								&& Math.abs((rgb & 0xFF) - color.getBlue()) <= 12) {
+							counts[i]++;
+						}
+					}
+				}
+			}
+		} catch (java.io.IOException e) {
+			throw new RuntimeException(e);
+		}
+		return counts;
+	}
+
 	private static void creakingHeart(ClientGameTestContext ctx, TestSingleplayerContext sp) {
 		TestServerContext server = sp.getServer();
 		int x = 6000;
@@ -612,6 +694,9 @@ public class RenderingGameTest implements FabricClientGameTest {
 
 		clickGui(ctx, screen -> screen.sidebar().centerOf(LucidityGuiTab.IMAGE_RENDERING));
 		shot(ctx, "config_screen_image");
+		clickGui(ctx, screen -> screen.sidebar().centerOf(LucidityGuiTab.SHADER_BYPASS));
+		shot(ctx, "config_screen_shader_bypass");
+		clickGui(ctx, screen -> screen.sidebar().centerOf(LucidityGuiTab.IMAGE_RENDERING));
 		ctx.getInput().resizeWindow(1920, 924);
 		ctx.runOnClient(mc -> {
 			mc.options.guiScale().set(4);

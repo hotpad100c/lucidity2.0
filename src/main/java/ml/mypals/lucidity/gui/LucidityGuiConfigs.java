@@ -34,6 +34,8 @@ import ml.mypals.lucidity.LucidityModInfo;
 import ml.mypals.lucidity.config.*;
 import ml.mypals.lucidity.gui.imageRendering.ImageRenderingList;
 import ml.mypals.lucidity.gui.imageRendering.ImageRenderingPanel;
+import ml.mypals.lucidity.gui.shaderBypass.ShaderBypassList;
+import ml.mypals.lucidity.gui.shaderBypass.ShaderBypassPanel;
 import ml.mypals.lucidity.gui.v2.ConfigSidebar;
 import ml.mypals.lucidity.gui.v2.FeatureConfigList;
 import ml.mypals.lucidity.gui.v2.FeatureListState;
@@ -63,6 +65,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
     private static final int MARGIN = 10;
     private static int selectiveRenderingScroll = -1;
     private final ImageRenderingPanel imagePanel = new ImageRenderingPanel(this, () -> this.getListWidget().refreshEntries());
+    private final ShaderBypassPanel shaderBypassPanel = new ShaderBypassPanel(this, () -> this.getListWidget().refreshEntries());
     private int imageListWidth;
     private WidgetListConfigOptions activeList;
     private ConfigSidebar sidebar;
@@ -171,6 +174,16 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         {
             this.imagePanel.close();
         }
+
+        if (tab == LucidityGuiTab.SHADER_BYPASS)
+        {
+            int panelX = this.getListX() + this.getBrowserWidth() + 8;
+            this.shaderBypassPanel.init(panelX, this.getListY() + 4, this.width - panelX - MARGIN, this.getBrowserHeight() - 8);
+        }
+        else
+        {
+            this.shaderBypassPanel.close();
+        }
     }
 
     private Object selectedSidebarKey()
@@ -257,6 +270,10 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
             int minimum = ImageRenderingList.minimumWidth(this);
             return Math.max(minimum, Math.min(available * 11 / 20, available - 140));
         }
+        if (tab == LucidityGuiTab.SHADER_BYPASS)
+        {
+            return Math.max(140, Math.min(available * 2 / 5, available - 160));
+        }
         return available;
     }
 
@@ -294,6 +311,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
     {
         super.drawContents(ctx, mouseX, mouseY, partialTicks);
         this.imagePanel.draw(ctx);
+        this.shaderBypassPanel.draw(ctx);
     }
 
     @Override
@@ -329,6 +347,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
     {
         this.imagePanel.commit();
         this.imagePanel.close();
+        this.shaderBypassPanel.close();
         boolean unsaved = this.settingsChanged && (this.activeList == null || !this.activeList.wereConfigsModified());
         super.removed();
         if (unsaved)
@@ -364,6 +383,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
             case EXPLOSION_VISUALIZER -> ConfigOptionWrapper.createFor(FeatureRegistry.EXPLOSION_VISUALIZER);
             case SELECTIVE_RENDERING -> ModConfigs.buildFullConfigList();
             case IMAGE_RENDERING -> this.imagePanel.listEntries();
+            case SHADER_BYPASS -> this.shaderBypassPanel.listEntries();
             case OTHER -> ConfigOptionWrapper.createFor(FeatureRegistry.HOTKEYS_AND_OTHER);
         };
     }
@@ -380,6 +400,9 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         }
         if (tab == LucidityGuiTab.IMAGE_RENDERING) {
             return new ImageRenderingList(listX, listY, this.getBrowserWidth(), this.getBrowserHeight(), this.getConfigWidth(), this);
+        }
+        if (tab == LucidityGuiTab.SHADER_BYPASS) {
+            return new ShaderBypassList(listX, listY, this.getBrowserWidth(), this.getBrowserHeight(), this.getConfigWidth(), this);
         }
         return new WidgetListConfigOptions(listX, listY,
                 this.getBrowserWidth(), this.getBrowserHeight(),

@@ -28,6 +28,12 @@ repositories {
     strictMaven("https://masa.dy.fi/maven", "masa", "masa.dy.fi")
     strictMaven("https://jitpack.io", "jitpack", "com.github.sakura-ryoko")
     strictMaven( "https://maven.fallenbreath.me/releases","me.fallenbreath" )
+    // 26.1 的 EXIT 只有本地构建：emergency-exit 的 port/26.1.2 分支下执行 gradlew :fabric:publishToMavenLocal -Pversion=0.1.5+26.1
+    mavenLocal { content { includeGroup("com.github.Shader-Escape.emergency-exit") } }
+    maven("https://jitpack.io") {
+        name = "jitpack-exit"
+        content { includeGroup("com.github.Shader-Escape.emergency-exit") }
+    }
     flatDir {
         dirs("libs")
     }
@@ -47,6 +53,8 @@ dependencies {
     if (project.hasProperty("deps.iris_version")) implementation("maven.modrinth:iris:${property("deps.iris_version")}")
     compileOnly("maven.modrinth:flashback:${property("deps.flashback_version")}")
     implementation("maven.modrinth:malilib:${property("deps.malilib_version")}")
+    implementation("com.github.Shader-Escape.emergency-exit:emergency_exit-fabric:${property("deps.exit_version")}") { isTransitive = false }
+    include("com.github.Shader-Escape.emergency-exit:emergency_exit-fabric:${property("deps.exit_version")}")
     if (project.hasProperty("mixinAudit")) runtimeOnly("maven.modrinth:sodium:${property("deps.sodium_version")}")
 }
 val accesswidener = when {

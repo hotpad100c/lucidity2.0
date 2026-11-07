@@ -10,6 +10,7 @@ public enum LucidityGuiTab
     EXPLOSION_VISUALIZER    (MOD_ID + ".config_gui.explosion_visualizer"),
     SELECTIVE_RENDERING     (MOD_ID + ".config_gui.selective_rendering"),
     IMAGE_RENDERING         (MOD_ID + ".config_gui.image_rendering"),
+    SHADER_BYPASS           (MOD_ID + ".config_gui.shader_bypass"),
     OTHER                   (MOD_ID + ".config_gui.other");
 
     private final String translationKey;

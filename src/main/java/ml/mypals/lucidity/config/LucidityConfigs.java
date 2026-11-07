@@ -13,6 +13,7 @@ import fi.dy.masa.malilib.util.FileUtils;
 import fi.dy.masa.malilib.util.JsonUtils;
 import ml.mypals.lucidity.Lucidity;
 import ml.mypals.lucidity.LucidityModInfo;
+import ml.mypals.lucidity.features.shaderBypass.BypassTarget;
 import ml.mypals.lucidity.gui.LucidityGuiConfigs;
 
 import java.nio.file.Files;
@@ -220,6 +221,7 @@ public class LucidityConfigs implements IConfigHandler
                 ConfigUtils.readHotkeyToggleOptions(root, "FeatureHotKeys","FeatureToggles", FeatureToggle.VALUES);
                 ConfigUtils.readConfigBase(root,"ImageRendering",ImageRendererConfigs.VALUES);
                 ConfigUtils.readConfigBase(root, "Other", LucidityConfigs.Other.OPTIONS);
+                ConfigUtils.readConfigBase(root, "ShaderBypass", BypassTarget.CONFIGS);
                 Lucidity.onConfigLoaded();
             }
         }
@@ -244,6 +246,7 @@ public class LucidityConfigs implements IConfigHandler
             ConfigUtils.writeHotkeyToggleOptions(root, "FeatureHotKeys","FeatureToggles", FeatureToggle.VALUES);
             ConfigUtils.writeConfigBase(root,"ImageRendering",ImageRendererConfigs.VALUES);
             ConfigUtils.writeConfigBase(root, "Other", LucidityConfigs.Other.OPTIONS);
+            ConfigUtils.writeConfigBase(root, "ShaderBypass", BypassTarget.CONFIGS);
             JsonUtils.writeJsonToFileAsPath(root, dir.resolve(CONFIG_FILE_NAME));
         }
     }
