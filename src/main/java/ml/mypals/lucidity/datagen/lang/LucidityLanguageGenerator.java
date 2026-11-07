@@ -842,6 +842,28 @@ public class LucidityLanguageGenerator {
                 "单个方块所表示的图像像素数量"
         );
 
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.add_file", "Add from File", "从文件添加");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.add_url", "Add URL", "添加 URL");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.added", "Added %s image(s)", "已添加 %s 张图片");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.browse", "Browse", "选择");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.busy", "A file dialog is already open", "文件选择窗口已经打开");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.dialog_filter", "Images", "图片文件");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.dialog_title", "Select images", "选择图片");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.empty", "Add an image on the left", "在左侧添加图片");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.failed", "Cannot load this image", "无法加载这张图片");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.frames", "%s frames", "%s 帧");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.invalid_entry", "This entry cannot be parsed", "这条配置无法解析");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.invalid_name", "Names cannot be empty or contain ;", "名字不能为空，也不能包含 ;");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.invalid_value", "Invalid value for %s", "%s 的值无效");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.loading", "Loading...", "加载中...");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.position", "Position", "位置");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.rejected", "Skipped %s unsupported file(s)", "跳过了 %s 个不支持的文件");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.remove", "Remove", "删除");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.rotation", "Rotation", "旋转");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.scale", "Scale", "缩放");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.source", "Source", "来源");
+        languageProviderManager.addTranslation("lucidity.config.image_rendering.gui.url_title", "Add image by URL or path", "通过 URL 或路径添加图片");
+
         languageProviderManager.addTranslation(
                 "lucidity.config.generic.name.invisible_entity_alpha",
                 "Invisible Entity Transparency",

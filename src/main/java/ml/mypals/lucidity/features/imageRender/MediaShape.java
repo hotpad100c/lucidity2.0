@@ -1,29 +1,23 @@
 package ml.mypals.lucidity.features.imageRender;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.platform.CompareOp;
-import net.minecraft.util.LightCoordsUtil;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import ml.mypals.lucidity.utils.LucidityConfigHelper;
 import ml.mypals.lucidity.utils.axis.AxisObject;
 import ml.mypals.ryansrenderingkit.builders.vertexBuilders.VertexBuilder;
 import ml.mypals.ryansrenderingkit.shape.Shape;
 import ml.mypals.ryansrenderingkit.shape.basics.tags.EmptyMesh;
 import ml.mypals.ryansrenderingkit.transform.shapeTransformers.DefaultTransformer;
-import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.*;
-import net.minecraft.client.renderer.rendertype.*;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.TriState;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
@@ -38,38 +32,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Function;
 
 import static ml.mypals.lucidity.LucidityModInfo.MOD_ID;
 import static ml.mypals.lucidity.config.ImageRendererConfigs.*;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-//? if >=26.2 {
-/*import com.mojang.blaze3d.vertex.PoseStack;
-import ml.mypals.ryansrenderingkit.utils.Helpers;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.SubmitNodeStorage;
-*///?}
-import static net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED_SNIPPET;
+
 public class MediaShape extends Shape implements EmptyMesh {
-
-    public static final RenderPipeline MEDIA_SHAPE_TEXTURE;
-    private static final Function<Identifier, RenderType> MEDIA_SHAPE_RENDER_TYPE;
-    static {
-        MEDIA_SHAPE_TEXTURE = RenderPipelines.register(RenderPipeline.builder(GUI_TEXTURED_SNIPPET)
-                .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN, true))
-                .withCull(false).withLocation("pipeline/gui_textured").build());
-
-        MEDIA_SHAPE_RENDER_TYPE = Util.memoize((identifier) ->
-                RenderType.create("media_shape_texture",
-                RenderSetup.builder(RenderPipelines.GUI_TEXTURED)
-                        .withTexture("Sampler0", identifier)
-                        //? if <26.2 {
-                        .bufferSize(1536)
-                        //?}
-                        .createRenderSetup()));
-    }
-
+    private static final int TRANSFORM_FLAGS = DefaultTransformer.WORLD | DefaultTransformer.LOCAL | DefaultTransformer.MATRIX | DefaultTransformer.CAMSPACE;
 
     private MediaData mediaData;
 
@@ -77,6 +45,8 @@ public class MediaShape extends Shape implements EmptyMesh {
 
     private int currentFrame = 0;
     private long lastFrameTime = 0;
+    private Identifier sizedTextureId;
+    private float[] sizedTexture;
 
     public static final Identifier LOST = Identifier.fromNamespaceAndPath(MOD_ID, "textures/lost-file.png");
     public static final Identifier LOADING = Identifier.fromNamespaceAndPath(MOD_ID, "textures/loading.png");
@@ -177,101 +147,71 @@ public class MediaShape extends Shape implements EmptyMesh {
 
     @Override
     protected void drawInternal(VertexBuilder builder) {
-        if (!IMAGER_RENDERING.getBooleanValue()) return;
-        if (indexBuffer.length < 4) {
-            generateRawGeometry(false);
+    }
+
+    public void submit(PoseStack poseStack, OrderedSubmitNodeCollector collector) {
+        if (!this.enabled) return;
+        if (this.indexBuffer.length < 4) {
+            this.generateRawGeometry(false);
         }
 
-
-        Minecraft client = Minecraft.getInstance();
-        AtomicReference<Float> textureWidth = new AtomicReference<>((float) 16);
-        AtomicReference<Float> textureHeight = new AtomicReference<>((float) 16);
-
-        try {
-            AbstractTexture texture = client.getTextureManager().getTexture(currentTextureId);
-
-            if (texture instanceof DynamicTexture dynamicTexture) {
-                NativeImage image = dynamicTexture.getPixels();
-                if (image != null) {
-                    textureWidth.set((float) image.getWidth() / PIXELS_PER_BLOCK.getFloatValue());
-                    textureHeight.set((float) image.getHeight() / PIXELS_PER_BLOCK.getFloatValue());
-                }
-            } else {
-                Optional<NativeImage> imageOptional = client.getResourceManager()
-                        .getResource(currentTextureId)
-                        .map(resource -> {
-                            try (InputStream inputStream = resource.open()) {
-                                return NativeImage.read(inputStream);
-                            } catch (IOException e) {
-                                return null;
-                            }
-                        });
-
-                if (imageOptional.isPresent()) {
-                    NativeImage image = imageOptional.get();
-                    textureWidth.set((float) image.getWidth() / PIXELS_PER_BLOCK.getFloatValue());
-                    textureHeight.set((float) image.getHeight() / PIXELS_PER_BLOCK.getFloatValue());
-                    image.close();
-                }
-            }
-        } catch (Exception e) {
-            loadFallbackTexture(client, ref -> {
-                textureWidth.set(ref[0]);
-                textureHeight.set(ref[1]);
-            });
-        }
-
-        float scaledWidth = (float) (textureWidth.get() * mediaData.scale.x);
-        float scaledHeight = (float) (textureHeight.get() * mediaData.scale.y);
+        float[] size = this.textureSize();
+        float halfWidth = (float) (size[0] / PIXELS_PER_BLOCK.getFloatValue() * mediaData.scale.x);
+        float halfHeight = (float) (size[1] / PIXELS_PER_BLOCK.getFloatValue() * mediaData.scale.y);
 
         this.modelVertexes.clear();
-        this.modelVertexes.add(new Vec3(-scaledWidth, -scaledHeight, 0));
-        this.modelVertexes.add(new Vec3(scaledWidth, -scaledHeight, 0));
-        this.modelVertexes.add(new Vec3(scaledWidth, scaledHeight, 0));
-        this.modelVertexes.add(new Vec3(-scaledWidth, scaledHeight, 0));
+        this.modelVertexes.add(new Vec3(-halfWidth, -halfHeight, 0));
+        this.modelVertexes.add(new Vec3(halfWidth, -halfHeight, 0));
+        this.modelVertexes.add(new Vec3(halfWidth, halfHeight, 0));
+        this.modelVertexes.add(new Vec3(-halfWidth, halfHeight, 0));
 
-        //? if >=26.2 {
-        /*SubmitNodeStorage storage = new SubmitNodeStorage();
-        PoseStack poseStack = new PoseStack();
-        poseStack.last().pose().set(builder.getPositionMatrix());
-        storage.submitCustomGeometry(poseStack, MEDIA_SHAPE_RENDER_TYPE.apply(currentTextureId), (pose, consumer) -> {
-                    consumer.addVertex(pose, (float) modelVertexes.get(0).x, (float) modelVertexes.get(0).y, (float) modelVertexes.get(0).z) .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(0.0f, 1.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
-                    consumer.addVertex(pose, (float) modelVertexes.get(1).x, (float) modelVertexes.get(1).y, (float) modelVertexes.get(1).z) .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(1.0f, 1.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
-                    consumer.addVertex(pose, (float) modelVertexes.get(2).x, (float) modelVertexes.get(2).y, (float) modelVertexes.get(2).z) .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(1.0f, 0.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
-                    consumer.addVertex(pose, (float) modelVertexes.get(3).x, (float) modelVertexes.get(3).y, (float) modelVertexes.get(3).z) .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(0.0f, 0.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
-        });
-        Helpers.renderFeatures(Minecraft.getInstance(), storage);
-        *///?} else {
-        BufferBuilder bufferBuilder = Tesselator.getInstance().begin(
-                VertexFormat.Mode.QUADS,
-                DefaultVertexFormat.POSITION_TEX_COLOR
-        );
+        Identifier texture = this.currentTextureId;
+        int color = this.baseColor.getRGB();
+        poseStack.pushPose();
+        this.transformer.applyTransformations(poseStack, true, TRANSFORM_FLAGS);
+        collector.submitCustomGeometry(poseStack,
+                this.seeThrough ? RenderTypes.textSeeThrough(texture) : RenderTypes.text(texture),
+                (pose, consumer) -> {
+                    vertex(consumer, pose, -halfWidth, -halfHeight, color, 0, 1);
+                    vertex(consumer, pose, halfWidth, -halfHeight, color, 1, 1);
+                    vertex(consumer, pose, halfWidth, halfHeight, color, 1, 0);
+                    vertex(consumer, pose, -halfWidth, halfHeight, color, 0, 0);
 
+                    vertex(consumer, pose, -halfWidth, halfHeight, color, 0, 0);
+                    vertex(consumer, pose, halfWidth, halfHeight, color, 1, 0);
+                    vertex(consumer, pose, halfWidth, -halfHeight, color, 1, 1);
+                    vertex(consumer, pose, -halfWidth, -halfHeight, color, 0, 1);
+                });
+        poseStack.popPose();
+    }
 
+    private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, float x, float y, int color, float u, float v) {
+        consumer.addVertex(pose, x, y, 0).setColor(color).setUv(u, v).setLight(LightCoordsUtil.FULL_BRIGHT);
+    }
 
-        bufferBuilder.addVertex(builder.getPositionMatrix(),
-                        (float) modelVertexes.get(0).x, (float) modelVertexes.get(0).y, (float) modelVertexes.get(0).z)
-                .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(0.0f, 1.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
-        bufferBuilder.addVertex(builder.getPositionMatrix(),
-                        (float) modelVertexes.get(1).x, (float) modelVertexes.get(1).y, (float) modelVertexes.get(1).z)
-                .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(1.0f, 1.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
-        bufferBuilder.addVertex(builder.getPositionMatrix(),
-                        (float) modelVertexes.get(2).x, (float) modelVertexes.get(2).y, (float) modelVertexes.get(2).z)
-                .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(1.0f, 0.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
-        bufferBuilder.addVertex(builder.getPositionMatrix(),
-                        (float) modelVertexes.get(3).x, (float) modelVertexes.get(3).y, (float) modelVertexes.get(3).z)
-                .setColor(this.baseColor.getRed(), this.baseColor.getGreen(), this.baseColor.getBlue(), this.baseColor.getAlpha()).setUv(0.0f, 0.0f).setLight(LightCoordsUtil.FULL_BRIGHT);
+    private float[] textureSize() {
+        if (this.currentTextureId.equals(this.sizedTextureId)) return this.sizedTexture;
 
+        Minecraft client = Minecraft.getInstance();
+        float[] size = {16, 16};
+        AbstractTexture texture = client.getTextureManager().getTexture(this.currentTextureId);
+        if (texture instanceof DynamicTexture dynamicTexture && dynamicTexture.getPixels() != null) {
+            size = new float[]{dynamicTexture.getPixels().getWidth(), dynamicTexture.getPixels().getHeight()};
+        } else {
+            Optional<Resource> resource = client.getResourceManager().getResource(this.currentTextureId);
+            if (resource.isEmpty()) resource = client.getResourceManager().getResource(LOST);
+            if (resource.isPresent()) {
+                try (InputStream inputStream = resource.get().open(); NativeImage image = NativeImage.read(inputStream)) {
+                    size = new float[]{image.getWidth(), image.getHeight()};
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
 
-        RenderType renderType = MEDIA_SHAPE_RENDER_TYPE.apply(currentTextureId);
-        GlStateManager._enableDepthTest();
-        if (this.seeThrough) GlStateManager._disableDepthTest();
-        GlStateManager._disableCull();
-
-        renderType.draw(bufferBuilder.buildOrThrow());
-        GlStateManager._enableCull();
-        if (this.seeThrough) GlStateManager._enableDepthTest();
-        //?}
+        this.sizedTextureId = this.currentTextureId;
+        this.sizedTexture = size;
+        return size;
     }
 
     private void updateAnimationFrame() {
@@ -289,23 +229,6 @@ public class MediaShape extends Shape implements EmptyMesh {
         }
     }
 
-    private void loadFallbackTexture(Minecraft client, java.util.function.Consumer<float[]> callback) {
-        ResourceManager resourceManager = client.getResourceManager();
-        Optional<Resource> resourceOptional = resourceManager.getResource(LOST);
-
-        if (resourceOptional.isPresent()) {
-            try (InputStream inputStream = resourceOptional.get().open()) {
-                NativeImage image = NativeImage.read(inputStream);
-                float width = (float) image.getWidth() / PIXELS_PER_BLOCK.getFloatValue();
-                float height = (float) image.getHeight() / PIXELS_PER_BLOCK.getFloatValue();
-                image.close();
-                callback.accept(new float[]{width, height});
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-        }
-    }
-
     public static void handleMouseGrab(Player player, MediaShape shape, DefaultTransformer transformer) {
         Minecraft mc = Minecraft.getInstance();
 
@@ -315,7 +238,7 @@ public class MediaShape extends Shape implements EmptyMesh {
         boolean isLookingAt = shape.isPlayerLookingAt().hit;
         if (pressed && !wasHolding && isLookingAt) {
             if (axisObject == null) {
-                axisObject = new AxisObject(transformer.getShapeWorldPivot(true),transformer.getShapeWorldRotation(true),transformer.getShapeWorldScale(true) ,shape.mediaData.name.toLowerCase());
+                axisObject = new AxisObject(transformer.getShapeWorldPivot(true),transformer.getShapeWorldRotation(true),transformer.getShapeWorldScale(true), ImageRenderManager.textureKey(shape.mediaData.name));
                 axisObject.submit();
                 shape.putCustomData("ownedAxis", axisObject);
                 shape.putCustomData("color", shape.baseColor);

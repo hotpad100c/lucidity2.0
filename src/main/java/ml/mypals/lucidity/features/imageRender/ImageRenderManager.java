@@ -1,8 +1,10 @@
 package ml.mypals.lucidity.features.imageRender;
 import com.mojang.blaze3d.platform.NativeImage;
 import ml.mypals.lucidity.Lucidity;
+import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.lucidity.utils.LucidityConfigHelper;
 import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -16,6 +18,7 @@ import java.awt.image.BufferedImage;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -23,6 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import static ml.mypals.lucidity.LucidityModInfo.MOD_ID;
 import static ml.mypals.lucidity.config.ImageRendererConfigs.IMAGES;
+import static ml.mypals.lucidity.config.ImageRendererConfigs.IMAGER_RENDERING;
 import static ml.mypals.lucidity.features.imageRender.GIFHandler.createGifTextures;
 
 public class ImageRenderManager {
@@ -39,6 +43,7 @@ public class ImageRenderManager {
 
     public static ArrayList<MediaEntry> readyToMerge = new ArrayList<>();
     public static ConcurrentHashMap<String, MediaEntry> images = new ConcurrentHashMap<>();
+    private static volatile int generation;
 
 
     public static void onClientTick() {
@@ -47,6 +52,7 @@ public class ImageRenderManager {
     }
 
     public static void prepareImages() {
+        generation++;
         Minecraft client = Minecraft.getInstance();
         TextureManager textureManager = client.getTextureManager();
 
@@ -67,6 +73,16 @@ public class ImageRenderManager {
             }catch (Throwable throwable){
                 Lucidity.LOGGER.info("Failed to parse picture : {}",pic);
             }
+        }
+    }
+
+    public static void submit(LevelRenderContext context) {
+        if (!IMAGER_RENDERING.getBooleanValue() || activeShapes.isEmpty()) return;
+        Vec3 camera = Platform.camera(Minecraft.getInstance()).position();
+        List<MediaShape> shapes = new ArrayList<>(activeShapes.values());
+        shapes.sort(Comparator.comparingDouble((MediaShape shape) -> shape.transformer.getShapeWorldPivot(true).distanceToSqr(camera)).reversed());
+        for (int i = 0; i < shapes.size(); i++) {
+            shapes.get(i).submit(context.poseStack(), context.submitNodeCollector().order(i));
         }
     }
 
@@ -94,7 +110,7 @@ public class ImageRenderManager {
                         false
                 );
 
-                Identifier shapeId = Identifier.fromNamespaceAndPath(MOD_ID, "media_" + mediaEntry.getName());
+                Identifier shapeId = Identifier.fromNamespaceAndPath(MOD_ID, "media_" + textureKey(mediaEntry.getName()));
                 ShapeManagers.addShape(shapeId, newShape);
                 activeShapes.put(mediaEntry.getName(), newShape);
             } else {
@@ -114,7 +130,7 @@ public class ImageRenderManager {
     }
 
     public static Map.Entry<Identifier[], List<Integer>> prepareGIFMedia(String path, String name) {
-        GIFHandler.GifFrameData data = createGifTextures(path, name);
+        GIFHandler.GifFrameData data = createGifTextures(path, TEMP_TEXTURE_PATH + textureKey(name));
         return Map.entry(data.identifiers.toArray(Identifier[]::new), data.delays);
     }
 
@@ -138,7 +154,15 @@ public class ImageRenderManager {
         }
     }
 
+    public static String textureKey(String name) {
+        return Identifier.isValidPath(name) ? name : HexFormat.of().formatHex(name.getBytes(StandardCharsets.UTF_8));
+    }
+
     public static Identifier createTexture(String source, String name) {
+        return createTexture(source, Identifier.fromNamespaceAndPath(MOD_ID, TEMP_TEXTURE_PATH + textureKey(name)));
+    }
+
+    public static Identifier createTexture(String source, Identifier target) {
         Minecraft client = Minecraft.getInstance();
         TextureManager textureManager = client.getTextureManager();
         Identifier generatedPath = LOST;
@@ -172,7 +196,7 @@ public class ImageRenderManager {
                 }
             }
 
-            generatedPath = Identifier.fromNamespaceAndPath(MOD_ID, TEMP_TEXTURE_PATH + name);
+            generatedPath = target;
             Identifier finalGeneratedPath = generatedPath;
             NativeImage finalImage = image;
 
@@ -200,20 +224,19 @@ public class ImageRenderManager {
         }
     }
 
-    private static double[] parseArray(String arrayString, int expectCount) {
-        String[] elements = arrayString.replaceAll("[\\[\\]]", "").split(",");
-        return Arrays.copyOf(Arrays.stream(elements).mapToDouble(Double::parseDouble).toArray(), expectCount);
-    }
-
     public static MediaEntry parse(String picture, int index) {
-        String[] parts = picture.split(";");
-        if (parts.length < 5) return null;
+        ImageEntry entry = ImageEntry.parse(picture);
+        if (entry == null) {
+            Lucidity.LOGGER.info("Failed to parse picture : {}", picture);
+            return null;
+        }
 
-        String path = parts[0];
-        String name = parts[1];
-        double[] pos = parseArray(parts[2], 3);
-        double[] rotation = parseArray(parts[3], 4);
-        double[] scale = parseArray(parts[4], 2);
+        String path = entry.path();
+        String name = entry.name();
+        double[] pos = entry.pos();
+        double[] rotation = entry.rotation();
+        double[] scale = entry.scale();
+        int loadGeneration = generation;
 
         MediaEntry initialEntry = createEntry(index, name, path, new Identifier[]{LOADING}, pos, rotation, scale, MediaTypeDetector.MediaType.UNKNOWN, false);
 
@@ -233,7 +256,9 @@ public class ImageRenderManager {
                 MediaEntry finalEntry = createEntry(index, name, path, image, pos, rotation, scale, type, true);
                 if (!delays.isEmpty()) finalEntry.setDelays(delays);
                 Lucidity.LOGGER.info("Finished loading : {}",finalEntry);
-                images.put(finalEntry.getName(), finalEntry);
+                if (loadGeneration == generation) {
+                    images.put(finalEntry.getName(), finalEntry);
+                }
             } catch (Exception e) {
                 e.printStackTrace();
             }

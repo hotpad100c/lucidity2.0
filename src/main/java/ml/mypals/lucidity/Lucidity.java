@@ -12,6 +12,7 @@ import ml.mypals.lucidity.init.LucidityInit;
 import ml.mypals.lucidity.features.netherPosCaculator.NetherPosCaculatorManager;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -59,6 +60,7 @@ public class Lucidity implements ModInitializer {
                 SoundListener.registered = true;
             }
         });
+        LevelRenderEvents.COLLECT_SUBMITS.register(ImageRenderManager::submit);
         UseBlockCallback.EVENT.register((player, world, hand, pos) -> {
             NetherPosCaculatorManager.onPlayerUse(player, world, hand, pos);
             return InteractionResult.PASS;

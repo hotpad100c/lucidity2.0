@@ -26,7 +26,6 @@ import java.util.List;
 
 import static ml.mypals.lucidity.LucidityModInfo.MOD_ID;
 import static ml.mypals.lucidity.features.imageRender.MediaShape.LOST;
-import static ml.mypals.lucidity.features.imageRender.ImageRenderManager.TEMP_TEXTURE_PATH;
 
 public class GIFHandler {
     public static class GifFrameData {
@@ -39,7 +38,7 @@ public class GIFHandler {
         }
     }
 
-    public static GifFrameData createGifTextures(String source, String baseName) {
+    public static GifFrameData createGifTextures(String source, String texturePath) {
         List<Identifier> identifiers = new ArrayList<>();
         List<Integer> delays = new ArrayList<>();
         TextureManager textureManager = Minecraft.getInstance().getTextureManager(); // MinecraftClient -> Minecraft
@@ -143,7 +142,7 @@ public class GIFHandler {
                 gFrame.dispose();
 
                 NativeImage nativeImage = convertBufferedImageToNativeImage(canvas);
-                Identifier frameIdentifier = Identifier.fromNamespaceAndPath(MOD_ID, TEMP_TEXTURE_PATH + baseName + "_frame_" + i);
+                Identifier frameIdentifier = Identifier.fromNamespaceAndPath(MOD_ID, texturePath + "_frame_" + i);
                 identifiers.add(frameIdentifier);
 
                 Minecraft.getInstance().execute(() -> {
