@@ -299,40 +299,94 @@ public class RenderingGameTest implements FabricClientGameTest {
 		TestServerContext server = sp.getServer();
 		int x = 8000;
 		goTo(ctx, sp, x, 0);
-		server.runCommand(fill(x - 6, Y - 1, -2, x + 6, Y - 1, 6, "stone"));
-		server.runCommand(fill(x - 5, Y, 0, x - 1, Y + 3, 0, "barrier"));
-		server.runCommand(fill(x + 1, Y, 0, x + 4, Y + 3, 3, "barrier"));
-		server.runCommand("item replace entity @p weapon.mainhand with air");
-		checkBuilt(sp, ctx, new BlockPos(x - 5, Y, 0));
-		look(ctx, server, x, Y + 5, -9, 0, 25);
+		server.runCommand(fill(x - 10, Y - 1, -2, x + 10, Y - 1, 6, "stone"));
+		server.runCommand(fill(x - 9, Y, 0, x - 6, Y + 3, 3, "barrier"));
+		server.runCommand(fill(x - 2, Y, 0, x + 1, Y + 3, 3, "structure_void"));
+		server.runCommand(fill(x + 5, Y, 0, x + 8, Y + 3, 3, "light"));
+		holdItem(server, "air");
+		look(ctx, server, x, Y + 7, -13, 0, 25);
 		settle(ctx);
 		shot(ctx, "better_barrier_off");
 
-		BlockPos probe = new BlockPos(x - 5, Y, 0);
+		BlockPos probe = new BlockPos(x - 9, Y, 0);
+		BlockPos voidPos = new BlockPos(x - 2, Y, 0);
 		Object meshOff = sectionMesh(ctx, probe);
-		ctx.runOnClient(mc -> setToggle(FeatureToggle.BETTER_BARRIER, true));
+		ctx.runOnClient(mc -> {
+			setToggle(FeatureToggle.BETTER_BARRIER, true);
+			setToggle(FeatureToggle.BETTER_STRUCTURE_VOID, true);
+			setToggle(FeatureToggle.BETTER_LIGHT, true);
+		});
 		settle(ctx);
 		shot(ctx, "better_barrier_on_hidden");
 		Object meshHidden = sectionMesh(ctx, probe);
 		logRebuilt("toggle on", meshOff, meshHidden);
+		logVoidShape(ctx, voidPos, "empty hand");
 
-		server.runCommand("item replace entity @p weapon.mainhand with barrier");
+		for (String item : List.of("barrier", "structure_void", "light")) {
+			holdItem(server, item);
+			ctx.waitTicks(10);
+			shot(ctx, "better_barrier_held_" + item);
+			logRebuilt("hold " + item, meshHidden, sectionMesh(ctx, probe));
+			logVoidShape(ctx, voidPos, "holding " + item);
+		}
+
+		holdItem(server, "barrier");
 		ctx.waitTicks(10);
-		shot(ctx, "better_barrier_held");
-		logRebuilt("hold barrier", meshHidden, sectionMesh(ctx, probe));
+		shot(ctx, "better_barrier_held_barrier_a");
 		ctx.waitTicks(3);
-		shot(ctx, "better_barrier_held_3_ticks_later");
+		shot(ctx, "better_barrier_held_barrier_b");
 
-		server.runCommand("item replace entity @p weapon.mainhand with air");
+		holdItem(server, "air");
 		ctx.waitTicks(10);
 		shot(ctx, "better_barrier_dropped");
-		logRebuilt("drop barrier", meshHidden, sectionMesh(ctx, probe));
+		logRebuilt("drop item", meshHidden, sectionMesh(ctx, probe));
 
+		holdItem(server, "barrier");
+		server.runCommand("gamemode creative @p");
+		ctx.waitTicks(5);
+		logMarkerTarget(ctx, "creative, barrier, feature on");
+		holdItem(server, "light");
+		ctx.waitTicks(5);
+		logMarkerTarget(ctx, "creative, light, feature on");
+		holdItem(server, "air");
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.BETTER_BARRIER, false));
-		ctx.runOnClient(mc -> setToggle(FeatureToggle.FORCE_RENDER_TECHNICAL_BLOCKS, true));
+		holdItem(server, "barrier");
+		ctx.waitTicks(5);
+		logMarkerTarget(ctx, "creative, barrier, feature off");
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.BETTER_BARRIER, true));
+		server.runCommand("gamemode spectator @p");
+
+		ctx.runOnClient(mc -> {
+			setToggle(FeatureToggle.BETTER_BARRIER, false);
+			setToggle(FeatureToggle.BETTER_STRUCTURE_VOID, false);
+			setToggle(FeatureToggle.BETTER_LIGHT, false);
+			setToggle(FeatureToggle.FORCE_RENDER_TECHNICAL_BLOCKS, true);
+		});
 		settle(ctx);
 		shot(ctx, "better_barrier_forced");
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.FORCE_RENDER_TECHNICAL_BLOCKS, false));
+		settle(ctx);
+		shot(ctx, "better_barrier_off_again");
+	}
+
+	private static void holdItem(TestServerContext server, String item) {
+		server.runCommand("item replace entity @p weapon.mainhand with " + item);
+	}
+
+	private static void logVoidShape(ClientGameTestContext ctx, BlockPos pos, String label) {
+		ctx.runOnClient(mc -> LOGGER.info("[void] {} shape={}", label, mc.level.getBlockState(pos).getShape(mc.level, pos).bounds()));
+	}
+
+	private static void logMarkerTarget(ClientGameTestContext ctx, String label) {
+		ctx.runOnClient(mc -> {
+			try {
+				Method target = net.minecraft.client.multiplayer.ClientLevel.class.getDeclaredMethod("getMarkerParticleTarget");
+				target.setAccessible(true);
+				LOGGER.info("[marker] {} target={}", label, target.invoke(mc.level));
+			} catch (ReflectiveOperationException e) {
+				LOGGER.warn("[marker] reflection failed", e);
+			}
+		});
 	}
 
 	private static void logRebuilt(String label, Object before, Object after) {

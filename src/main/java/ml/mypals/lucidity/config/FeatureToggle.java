@@ -38,6 +38,8 @@ public enum FeatureToggle implements IHotkeyTogglable, IConfigNotifiable<IConfig
     EXTENDED_HITBOX("extended_hitbox_visualize",false),
     BLOCK_NO_RANDOM_OFFSET("block_no_random_offset",false,true),
     BETTER_BARRIER("better_barrier",false),
+    BETTER_STRUCTURE_VOID("better_structure_void",false),
+    BETTER_LIGHT("better_light",false),
     FORCE_RENDER_TECHNICAL_BLOCKS("force_render_technical_blocks",false),
     //
     ZALGO_TEXT_DEOBF("zalgo_text_deobfuscate",false),

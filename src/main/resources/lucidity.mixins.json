@@ -24,8 +24,11 @@
   ],
   "client": [
     "features.betterBarrier.BarrierBlockMixin",
+    "features.betterBarrier.ClientLevelMixin",
+    "features.betterBarrier.LightBlockMixin",
     "features.betterBarrier.SpriteAnimationStateMixin",
     "features.betterBarrier.SpriteContentsMixin",
+    "features.betterBarrier.StructureVoidBlockMixin",
     "features.enhancedMalilib.GuiConfigBaseMixin",
     "features.fallingBlockPreview.FallingBlockEntityRendererMixin",
     "features.imageRendeing.TextureManagerMixin",
