@@ -1,5 +1,6 @@
 package ml.mypals.lucidity.selectiverendering.config.entrypoint;
 
+import ml.mypals.lucidity.config.LucidityConfigs;
 import ml.mypals.lucidity.gui.LucidityGuiConfigs;
 import ml.mypals.lucidity.gui.LucidityGuiTab;
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
@@ -20,6 +21,10 @@ public final class ModConfigScreen {
 		LucidityGuiConfigs gui = new LucidityGuiConfigs();
 		gui.setParent(parent);
 		return gui;
+	}
+
+	public static boolean sharesMainHotkey() {
+		return ModConfigs.OPEN_CONFIG_GUI.getKeybind().getKeys().equals(LucidityConfigs.Generic.OPEN_CONFIG_GUI.getKeybind().getKeys());
 	}
 
 	public static String configKeyName() {

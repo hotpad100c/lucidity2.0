@@ -690,6 +690,40 @@ public class RenderingGameTest implements FabricClientGameTest {
 		}
 		shot(ctx, "config_screen_back_from_module");
 
+		String selectiveKeys = ctx.computeOnClient(mc -> ModConfigs.OPEN_CONFIG_GUI.getKeybind().getStringValue());
+		ctx.runOnClient(mc -> {
+			ModConfigs.OPEN_CONFIG_GUI.getKeybind().setValueFromString(LucidityConfigs.Generic.OPEN_CONFIG_GUI.getKeybind().getStringValue());
+			fi.dy.masa.malilib.event.InputEventHandler.getKeybindManager().updateUsedKeys();
+		});
+		clickGui(ctx, screen -> screen.sidebar().centerOf(LucidityGuiTab.EXPLOSION_VISUALIZER));
+		double[] listCenter = ctx.computeOnClient(mc -> {
+			double scale = (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth();
+			return new double[]{(mc.getWindow().getGuiScaledWidth() * 0.6) * scale, (mc.getWindow().getGuiScaledHeight() * 0.5) * scale};
+		});
+		ctx.getInput().setCursorPos(listCenter[0], listCenter[1]);
+		ctx.getInput().scroll(-1);
+		ctx.waitTicks(2);
+		int scrollBefore = ctx.computeOnClient(mc -> configScreenOf(mc).listScroll());
+		ctx.runOnClient(mc -> Platform.setScreen(mc, null));
+		ctx.waitTicks(3);
+		ctx.runOnClient(mc -> {
+			fireHotkey(ModConfigs.OPEN_CONFIG_GUI.getKeybind(), fi.dy.masa.malilib.hotkeys.KeyAction.PRESS);
+			fireHotkey(LucidityConfigs.Generic.OPEN_CONFIG_GUI.getKeybind(), fi.dy.masa.malilib.hotkeys.KeyAction.RELEASE);
+		});
+		ctx.waitTicks(5);
+		LOGGER.info("[config] reopened by hotkey: screen={} tab={} scroll {} -> {}",
+			ctx.computeOnClient(mc -> String.valueOf(Platform.screen(mc) == null ? null : Platform.screen(mc).getClass().getSimpleName())),
+			ctx.computeOnClient(mc -> LucidityGuiConfigs.tab), scrollBefore,
+			ctx.computeOnClient(mc -> Platform.screen(mc) instanceof LucidityGuiConfigs screen ? screen.listScroll() : -1));
+		shot(ctx, "config_screen_reopened");
+		ctx.runOnClient(mc -> {
+			ModConfigs.OPEN_CONFIG_GUI.getKeybind().setValueFromString(selectiveKeys);
+			fi.dy.masa.malilib.event.InputEventHandler.getKeybindManager().updateUsedKeys();
+			LucidityGuiConfigs.tab = LucidityGuiTab.FEATURES;
+			Platform.setScreen(mc, new LucidityGuiConfigs());
+		});
+		ctx.waitTicks(2);
+
 		for (String filter : List.of("trajectory", "zzzz")) {
 			ctx.runOnClient(mc -> {
 				FeatureListState.setFilter(filter);
@@ -784,6 +818,16 @@ public class RenderingGameTest implements FabricClientGameTest {
 			Platform.setScreen(mc, null);
 		});
 		ctx.waitTicks(2);
+	}
+
+	private static void fireHotkey(fi.dy.masa.malilib.hotkeys.IKeybind keybind, fi.dy.masa.malilib.hotkeys.KeyAction action) {
+		try {
+			java.lang.reflect.Field field = fi.dy.masa.malilib.hotkeys.KeybindMulti.class.getDeclaredField("callback");
+			field.setAccessible(true);
+			((fi.dy.masa.malilib.hotkeys.IHotkeyCallback) field.get(keybind)).onKeyAction(action, keybind);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	private static LucidityGuiConfigs configScreenOf(net.minecraft.client.Minecraft mc) {

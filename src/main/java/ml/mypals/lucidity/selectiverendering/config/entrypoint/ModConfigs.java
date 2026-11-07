@@ -127,7 +127,7 @@ public final class ModConfigs {
 		}
 
 		OPEN_CONFIG_GUI.getKeybind().setCallback((action, key) -> {
-			if (action == KeyAction.PRESS) {
+			if (action == KeyAction.PRESS && !ModConfigScreen.sharesMainHotkey()) {
 				ModConfigScreen.open(Minecraft.getInstance());
 			}
 			return true;

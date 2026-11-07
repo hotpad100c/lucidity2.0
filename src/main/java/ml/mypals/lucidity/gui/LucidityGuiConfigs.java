@@ -56,14 +56,16 @@ import org.jetbrains.annotations.Nullable;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHost {
     public static LucidityGuiConfigs CONFIG_INSTANCE = null;
     private static final int LIST_Y = 30;
     private static final int MARGIN = 10;
-    private static int selectiveRenderingScroll = -1;
+    private static final Map<LucidityGuiTab, Integer> MODULE_SCROLL = new EnumMap<>(LucidityGuiTab.class);
     private final ImageRenderingPanel imagePanel = new ImageRenderingPanel(this, () -> this.getListWidget().refreshEntries());
     private final ShaderBypassPanel shaderBypassPanel = new ShaderBypassPanel(this, () -> this.getListWidget().refreshEntries());
     private int imageListWidth;
@@ -71,6 +73,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
     private ConfigSidebar sidebar;
     private TextFieldWrapper<GuiTextFieldGeneric> searchField;
     private boolean settingsChanged;
+    private boolean restoreModuleScroll = true;
 
     public LucidityGuiConfigs()
     {
@@ -162,12 +165,12 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
             return true;
         });
 
-        if (selectiveRenderingScroll >= 0)
+        if (this.restoreModuleScroll && tab != LucidityGuiTab.FEATURES)
         {
-            this.getListWidget().getScrollbar().setValue(selectiveRenderingScroll);
+            this.getListWidget().getScrollbar().setValue(MODULE_SCROLL.getOrDefault(tab, 0));
             this.getListWidget().refreshEntries();
-            selectiveRenderingScroll = -1;
         }
+        this.restoreModuleScroll = false;
 
         if (tab == LucidityGuiTab.IMAGE_RENDERING)
         {
@@ -248,9 +251,10 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
 
     private void switchTab(LucidityGuiTab next)
     {
+        this.rememberModuleScroll();
         tab = next;
+        this.restoreModuleScroll = true;
         this.reCreateListWidget();
-        this.getListWidget().resetScrollbarPosition();
         this.initGui();
     }
 
@@ -355,6 +359,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
     @Override
     public void removed()
     {
+        this.rememberModuleScroll();
         this.imagePanel.commit();
         this.imagePanel.close();
         this.shaderBypassPanel.close();
@@ -378,10 +383,22 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         super.reCreateListWidget();
     }
 
+    public int listScroll()
+    {
+        return this.getListWidget().getScrollbar().getValue();
+    }
+
+    private void rememberModuleScroll()
+    {
+        if (tab != LucidityGuiTab.FEATURES && this.activeList != null)
+        {
+            MODULE_SCROLL.put(tab, this.activeList.getScrollbar().getValue());
+        }
+    }
+
     @Override
     public void openRegion(Region region, int index)
     {
-        selectiveRenderingScroll = this.getListWidget().getScrollbar().getValue();
         GuiBase.openGui(new GuiRegionConfigs(new LucidityGuiConfigs(), region, index));
     }
     @Override
