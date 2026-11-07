@@ -41,7 +41,9 @@ import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 //?}
+import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 //? if >=26.2 {
@@ -220,7 +222,7 @@ public final class RetainedTerrain {
 				.withLocation(Identifier.fromNamespaceAndPath("lucidity", "pipeline/see_through_entity_translucent"))
 				.withShaderDefine("ALPHA_CUTOUT", 0.1F)
 				.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-				.withDepthStencilState(java.util.Optional.empty());
+				.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true));
 			//? if >=26.3 {
 			/*builder.withBindGroupLayout(net.minecraft.client.renderer.BindGroupLayouts.SAMPLER1);
 			*///?} else if >=26.2 {
@@ -666,7 +668,23 @@ public final class RetainedTerrain {
 	}
 
 	public static void drawSeeThrough(RenderPass pass, Object storage) {
-		drawFrame(pass, storage, SEE_THROUGH);
+		Frame frame = current;
+		if (frame == null || !frame.shaders()) {
+			drawFrame(pass, storage, SEE_THROUGH);
+		}
+	}
+
+	public static void drawSeeThroughWithDepth(com.mojang.blaze3d.pipeline.RenderTarget target) {
+		Frame frame = current;
+		if (frame == null || !frame.shaders() || !hasSeeThrough(currentStorage)) {
+			return;
+		}
+
+		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "selective_rendering see-through terrain",
+			target.getColorTextureView(), java.util.Optional.empty(), target.getDepthTextureView(), java.util.OptionalDouble.empty())) {
+			RenderSystem.bindDefaultUniforms(pass);
+			drawFrame(pass, currentStorage, SEE_THROUGH);
+		}
 	}
 	*///?} else {
 	public static void drawSolid(Object storage) {

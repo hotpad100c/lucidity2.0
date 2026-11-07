@@ -41,6 +41,13 @@ public class LevelRendererMixin {
 		}
 	}
 
+	//? if >=26.3 {
+	/*@Inject(method = "executeSeeThrough", at = @At("TAIL"))
+	private void selectiveRendering$drawSeeThroughTerrainWithDepth(CallbackInfo ci) {
+		RetainedTerrain.drawSeeThroughWithDepth(Minecraft.getInstance().gameRenderer.mainRenderTarget());
+	}
+	*///?}
+
 	@Inject(method = "finalizeGizmoCollection", at = @At("TAIL"))
 	private void selectiveRendering$markGizmosDrained(CallbackInfo ci) {
 		InfoRenderer.gizmosDrained = true;
