@@ -72,6 +72,36 @@ public class LucidityConfigs implements IConfigHandler
                 1f
         ).apply(GENERIC_KEY);
 
+        public static final ConfigStringList BLOCK_TOOLTIP_ATTRIBUTES = new ConfigStringList(
+                "block_tooltip_attributes",
+                ImmutableList.of(
+                        "mapColorProvider",
+                        "collidable",
+                        "soundGroup",
+                        "luminance",
+                        "resistance",
+                        "hardness",
+                        "toolRequired",
+                        "randomTicks",
+                        "slipperiness",
+                        "velocityMultiplier",
+                        "jumpVelocityMultiplier",
+                        "lootTableKey",
+                        "opaque",
+                        "isAir",
+                        "burnable",
+                        "forceSolid",
+                        "forceNotSolid",
+                        "pistonBehavior",
+                        "blockBreakParticles",
+                        "instrument",
+                        "replaceable",
+                        "solidBlockPredicate",
+                        "dynamicBounds",
+                        "offsetter"
+                )
+        ).apply(GENERIC_KEY);
+
 
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
                 OPEN_CONFIG_GUI,
@@ -80,7 +110,8 @@ public class LucidityConfigs implements IConfigHandler
                 WORLD_EATER_MINE_HELPER_TARGETS,
                 EXPORT_WORLD_EATER_MINE_HELPER_TARGETS,
                 WORLD_EATER_MINE_HELPER_HEIGHT,
-                INVISIBLE_ENTITY_ALPHA
+                INVISIBLE_ENTITY_ALPHA,
+                BLOCK_TOOLTIP_ATTRIBUTES
         );
         public static final List<IHotkey> HOTKEY_LIST = ImmutableList.of(
                 OPEN_CONFIG_GUI
