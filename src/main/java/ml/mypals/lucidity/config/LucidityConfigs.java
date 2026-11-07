@@ -61,8 +61,7 @@ public class LucidityConfigs implements IConfigHandler
         public static final ConfigFloat WORLD_EATER_MINE_HELPER_HEIGHT = new ConfigFloat(
                 "world_eater_helper_render_height",
                 7f,
-                1f,
-                7.8f
+                0,Float.MAX_VALUE
         ).apply(GENERIC_KEY);
 
         public static final ConfigFloat INVISIBLE_ENTITY_ALPHA = new ConfigFloat(

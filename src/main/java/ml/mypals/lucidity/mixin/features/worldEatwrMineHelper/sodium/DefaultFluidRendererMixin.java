@@ -8,6 +8,7 @@ import net.caffeinemc.mods.sodium.api.util.NormI8;
 import net.caffeinemc.mods.sodium.client.model.color.ColorProvider;
 import net.caffeinemc.mods.sodium.client.model.light.LightPipeline;
 import net.caffeinemc.mods.sodium.client.model.light.data.QuadLightData;
+import net.caffeinemc.mods.sodium.client.model.quad.ModelQuadView;
 import net.caffeinemc.mods.sodium.client.model.quad.ModelQuadViewMutable;
 import net.caffeinemc.mods.sodium.client.model.quad.properties.ModelQuadFacing;
 import net.caffeinemc.mods.sodium.client.render.chunk.compile.pipeline.DefaultFluidRenderer;
@@ -37,6 +38,22 @@ public class DefaultFluidRendererMixin {
     @Shadow @Final private float[] brightness;
     @Shadow @Final private QuadLightData quadLightData;
     @Shadow @Final private ChunkVertexEncoder.Vertex[] vertices;
+
+    //? if >=26.3 {
+    /*@WrapOperation(method = "updateQuad", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/model/light/LightPipeline;calculate(Lnet/caffeinemc/mods/sodium/client/model/quad/ModelQuadView;Lnet/minecraft/core/BlockPos;Lnet/caffeinemc/mods/sodium/client/model/light/data/QuadLightData;Lnet/minecraft/core/Direction;Lnet/minecraft/core/Direction;Lnet/minecraft/core/Direction;Z)V"), remap = false)
+    private void lucidity$skipCopyLighting(LightPipeline lighter, ModelQuadView quad, BlockPos pos, QuadLightData out, Direction cullFace, Direction lightFace, Direction shadeFace, boolean shade, Operation<Void> original) {
+        if (!WorldEaterTransformState.isRenderingTransformed()) {
+            original.call(lighter, quad, pos, out, cullFace, lightFace, shadeFace, shade);
+        }
+    }
+    *///?} else {
+    @WrapOperation(method = "updateQuad", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/model/light/LightPipeline;calculate(Lnet/caffeinemc/mods/sodium/client/model/quad/ModelQuadView;Lnet/minecraft/core/BlockPos;Lnet/caffeinemc/mods/sodium/client/model/light/data/QuadLightData;Lnet/minecraft/core/Direction;Lnet/minecraft/core/Direction;ZZ)V"), remap = false)
+    private void lucidity$skipCopyLighting(LightPipeline lighter, ModelQuadView quad, BlockPos pos, QuadLightData out, Direction cullFace, Direction lightFace, boolean shade, boolean enhanced, Operation<Void> original) {
+        if (!WorldEaterTransformState.isRenderingTransformed()) {
+            original.call(lighter, quad, pos, out, cullFace, lightFace, shade, enhanced);
+        }
+    }
+    //?}
 
     @Inject(method = "updateQuad", at = @At("RETURN"), remap = false)
     private void lucidity$fullBrightCopy(ModelQuadViewMutable quad, LevelSlice level, BlockPos pos, LightPipeline lighter, Direction dir, ModelQuadFacing facing, float brightness, ColorProvider<FluidState> colorProvider, FluidState fluidState, CallbackInfo ci) {

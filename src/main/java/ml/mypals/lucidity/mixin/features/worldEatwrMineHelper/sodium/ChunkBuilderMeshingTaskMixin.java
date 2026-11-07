@@ -37,7 +37,7 @@ public class ChunkBuilderMeshingTaskMixin {
                                           @Local ChunkBuildBuffers buffers, @Local TranslucentGeometryCollector collector) {
         SectionPos section = this.renderContext.getOrigin();
         BlockPos.MutableBlockPos offset = new BlockPos.MutableBlockPos();
-        WorldEaterHelperManager.forEachProjection(section, slice, (pos, state) -> {
+        WorldEaterHelperManager.forEachProjection(section, (pos, state) -> {
             offset.set(pos.getX() & 15, pos.getY() - section.minBlockY(), pos.getZ() & 15);
             try {
                 if (state.getRenderShape() == RenderShape.MODEL) {

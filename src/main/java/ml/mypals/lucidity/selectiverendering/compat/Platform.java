@@ -5,9 +5,7 @@ import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-//? if <26.2 {
 import net.minecraft.client.renderer.LevelRenderer;
-//?}
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 
@@ -61,6 +59,17 @@ public final class Platform {
 			renderer.setSectionDirty(x, y, z);
 		}
 		//?}
+	}
+
+	public static void invalidateSectionGraph() {
+		LevelRenderer renderer = Minecraft.getInstance().levelRenderer;
+		if (renderer != null) {
+			//? if >=26.2 {
+			/*renderer.sectionOcclusionGraph().invalidate();
+			*///?} else {
+			renderer.needsUpdate();
+			//?}
+		}
 	}
 
 	public static void rebuildAll() {

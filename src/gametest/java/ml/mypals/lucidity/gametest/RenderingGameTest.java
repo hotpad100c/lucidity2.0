@@ -49,6 +49,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "light", () -> light(ctx, sp));
 			scene(ctx, "world_eater", () -> worldEater(ctx, sp));
 			scene(ctx, "world_eater_dark", () -> worldEaterDark(ctx, sp));
+			scene(ctx, "world_eater_tall", () -> worldEaterTall(ctx, sp));
 			scene(ctx, "fluid_transparency", () -> fluidTransparency(ctx, sp));
 			scene(ctx, "invisible_entity", () -> invisibleEntity(ctx, sp));
 			scene(ctx, "creaking_heart", () -> creakingHeart(ctx, sp));
@@ -260,6 +261,41 @@ public class RenderingGameTest implements FabricClientGameTest {
 			shot(ctx, "world_eater_" + state + "_wall");
 		}
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.WORLD_EATER_MINE_HELPER, false));
+	}
+
+	private static void worldEaterTall(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 9000;
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 1, Y - 1, -1, x + 7, Y - 1, 1, "stone"));
+		server.runCommand(setblock(x, Y, 0, "diamond_ore"));
+		server.runCommand(fill(x + 5, Y, -1, x + 7, Y, 1, "glass"));
+		server.runCommand(setblock(x + 6, Y, 0, "water"));
+		ctx.runOnClient(mc -> {
+			LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_TARGETS.setStrings(List.of("minecraft:diamond_ore", "minecraft:water"));
+			setFloat(LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_HEIGHT, "40");
+			WorldEaterHelperManager.refresh();
+			setToggle(FeatureToggle.WORLD_EATER_MINE_HELPER, true);
+		});
+		ctx.waitTicks(40);
+
+		double eye = Y + 40 + 0.5 - 1.62;
+		server.runCommand("tp @p " + (x + 3.5) + " " + eye + " -6.5 0 0");
+		settle(ctx);
+		shot(ctx, "world_eater_tall_on");
+
+		server.runCommand(setblock(x, Y, 0, "air"));
+		settle(ctx);
+		shot(ctx, "world_eater_tall_mined");
+
+		server.runCommand(setblock(x, Y, 0, "diamond_ore"));
+		settle(ctx);
+		shot(ctx, "world_eater_tall_replaced");
+
+		ctx.runOnClient(mc -> {
+			setFloat(LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_HEIGHT, "7");
+			setToggle(FeatureToggle.WORLD_EATER_MINE_HELPER, false);
+		});
 	}
 
 	private static void creakingHeart(ClientGameTestContext ctx, TestSingleplayerContext sp) {

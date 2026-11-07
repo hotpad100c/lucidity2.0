@@ -54,6 +54,7 @@
     "features.worldEatwrMineHelper.vanilla.ClientLevelMixin",
     "features.worldEatwrMineHelper.vanilla.FluidRendererMixin",
     "features.worldEatwrMineHelper.vanilla.SectionCompilerMixin",
+    "features.worldEatwrMineHelper.vanilla.SectionOcclusionGraphMixin",
     "features.yaclLikeConfig.GuiBaseAccessor",
     "features.yaclLikeConfig.GuiBaseMixin",
     "features.yaclLikeConfig.GuiConfigBaseMixin",

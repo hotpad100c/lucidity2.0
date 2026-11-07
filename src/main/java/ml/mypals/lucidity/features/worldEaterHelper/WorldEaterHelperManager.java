@@ -8,8 +8,7 @@ import net.minecraft.core.BlockPos;
 import com.mojang.math.Axis;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
-import net.minecraft.util.Mth;
-import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -47,15 +46,14 @@ public class WorldEaterHelperManager {
         return WORLD_EATER_MINE_HELPER.getBooleanValue() && !RULES.isEmpty();
     }
 
-    public static void forEachProjection(SectionPos section, BlockGetter level, BiConsumer<BlockPos, BlockState> consumer) {
-        if (!active()) {
+    public static void forEachProjection(SectionPos section, BiConsumer<BlockPos, BlockState> consumer) {
+        Level level = Minecraft.getInstance().level;
+        if (level == null || !active()) {
             return;
         }
 
-        float height = WORLD_EATER_MINE_HELPER_HEIGHT.getFloatValue();
-        int minY = Math.max(level.getMinY(), Mth.ceil(section.minBlockY() - 0.5f - height));
-        int maxY = section.getY() == level.getMaxSectionY() ? level.getMaxY() : Mth.ceil(section.minBlockY() + 15.5f - height) - 1;
-
+        int minY = sourceMinY(section.getY(), level);
+        int maxY = sourceMaxY(section.getY(), level);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int y = minY; y <= maxY; y++) {
             for (int z = section.minBlockZ(); z <= section.maxBlockZ(); z++) {
@@ -74,22 +72,40 @@ public class WorldEaterHelperManager {
             return false;
         }
 
-        int index = chunk.getSectionIndexFromSectionY(sectionY - 1);
-        return index >= 0 && chunk.getSections()[index].maybeHas(WorldEaterHelperManager::isSelectedBlockType);
+        int minY = sourceMinY(sectionY, chunk);
+        int maxY = sourceMaxY(sectionY, chunk);
+        if (minY > maxY) {
+            return false;
+        }
+
+        for (int y = SectionPos.blockToSectionCoord(minY); y <= SectionPos.blockToSectionCoord(maxY); y++) {
+            if (chunk.getSections()[chunk.getSectionIndexFromSectionY(y)].maybeHas(WorldEaterHelperManager::isSelectedBlockType)) {
+                return true;
+            }
+        }
+        return false;
     }
 
-    public static int sliceReach() {
-        return active() ? Mth.ceil(WORLD_EATER_MINE_HELPER_HEIGHT.getFloatValue()) + 2 : 0;
+    private static int sourceMinY(int sectionY, LevelHeightAccessor level) {
+        double lowest = SectionPos.sectionToBlockCoord(sectionY) - 0.5 - WORLD_EATER_MINE_HELPER_HEIGHT.getFloatValue();
+        return Math.max(level.getMinY(), (int) Math.ceil(lowest));
+    }
+
+    // 最高层 section 之上没有 section，放宽到 Sodium 顶点坐标回环之前。
+    private static int sourceMaxY(int sectionY, LevelHeightAccessor level) {
+        double top = sectionY == level.getMaxSectionY() ? 21.5 : 14.5;
+        return Math.min(level.getMaxY(), (int) Math.ceil(SectionPos.sectionToBlockCoord(sectionY) + top - WORLD_EATER_MINE_HELPER_HEIGHT.getFloatValue()));
     }
 
     public static void markProjectionDirty(BlockPos pos) {
-        if (!active()) {
+        Level level = Minecraft.getInstance().level;
+        if (level == null || !active()) {
             return;
         }
 
-        float height = WORLD_EATER_MINE_HELPER_HEIGHT.getFloatValue();
-        int minY = SectionPos.blockToSectionCoord(Mth.floor(pos.getY() - 0.5f + height));
-        int maxY = SectionPos.blockToSectionCoord(Mth.floor(pos.getY() + 1.5f + height));
+        double height = WORLD_EATER_MINE_HELPER_HEIGHT.getFloatValue();
+        int minY = SectionPos.blockToSectionCoord((int) Math.floor(pos.getY() - 0.5 + height));
+        int maxY = Math.min(level.getMaxSectionY(), SectionPos.blockToSectionCoord((int) Math.floor(pos.getY() + 1.5 + height)));
         for (int y = minY; y <= maxY; y++) {
             for (int z = SectionPos.blockToSectionCoord(pos.getZ() - 1); z <= SectionPos.blockToSectionCoord(pos.getZ() + 1); z++) {
                 for (int x = SectionPos.blockToSectionCoord(pos.getX() - 1); x <= SectionPos.blockToSectionCoord(pos.getX() + 1); x++) {
