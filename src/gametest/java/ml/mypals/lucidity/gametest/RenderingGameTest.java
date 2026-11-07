@@ -4,6 +4,11 @@ import com.mojang.blaze3d.platform.InputConstants;
 import fi.dy.masa.malilib.config.options.ConfigFloat;
 import ml.mypals.lucidity.config.FeatureToggle;
 import ml.mypals.lucidity.config.LucidityConfigs;
+import ml.mypals.lucidity.gui.LucidityGuiConfigs;
+import ml.mypals.lucidity.gui.LucidityGuiTab;
+import ml.mypals.lucidity.gui.v2.ConfigSidebar;
+import ml.mypals.lucidity.gui.v2.FeatureCategory;
+import ml.mypals.lucidity.gui.v2.FeatureListState;
 import ml.mypals.lucidity.features.commandHelper.CommandHelperManager;
 import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceCalculator;
 import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceManager;
@@ -89,6 +94,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "arrow_camera", () -> arrowCamera(ctx, sp));
 			scene(ctx, "trajectory", () -> trajectory(ctx, sp));
 			scene(ctx, "enhanced_world_border", () -> enhancedWorldBorder(ctx, sp));
+			scene(ctx, "config_screen", () -> configScreen(ctx));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
@@ -534,6 +540,83 @@ public class RenderingGameTest implements FabricClientGameTest {
 	private static void logKeyPresses(ClientGameTestContext ctx, String label) {
 		String display = ctx.computeOnClient(mc -> KeyPressesManager.display());
 		LOGGER.info("[key_presses] {}: '{}'", label, display);
+	}
+
+	private static void configScreen(ClientGameTestContext ctx) {
+		ctx.runOnClient(mc -> {
+			FeatureListState.setFilter("");
+			if (FeatureListState.isExpanded(FeatureToggle.SCULK_SENSOR_VISUALIZE)) {
+				FeatureListState.toggleExpanded(FeatureToggle.SCULK_SENSOR_VISUALIZE);
+			}
+			LucidityGuiConfigs.tab = LucidityGuiTab.FEATURES;
+			Platform.setScreen(mc, new LucidityGuiConfigs());
+		});
+		ctx.waitTicks(5);
+		shot(ctx, "config_screen_features");
+
+		clickGui(ctx, screen -> screen.sidebar().centerOf(FeatureCategory.REDSTONE));
+		LOGGER.info("[config] after category click: current={}", (Object) ctx.computeOnClient(mc -> configScreenOf(mc).featureList().currentCategory()));
+		shot(ctx, "config_screen_category");
+
+		clickGui(ctx, screen -> screen.featureList().settingsButtonCenter(FeatureToggle.SCULK_SENSOR_VISUALIZE));
+		LOGGER.info("[config] sculk sensor expanded={}", (Object) ctx.computeOnClient(mc -> FeatureListState.isExpanded(FeatureToggle.SCULK_SENSOR_VISUALIZE)));
+		shot(ctx, "config_screen_expanded");
+
+		clickGui(ctx, screen -> new int[]{screen.sidebar().getX() + screen.sidebar().getWidth() / 2, screen.sidebar().getY() + 4 + ConfigSidebar.SEARCH_HEIGHT / 2});
+		ctx.getInput().typeChars("trajectory");
+		ctx.waitTicks(3);
+		LOGGER.info("[config] search '{}' shows {} features", ctx.computeOnClient(mc -> FeatureListState.filter()),
+			ctx.computeOnClient(mc -> configScreenOf(mc).featureList().visibleFeatureCount()));
+		shot(ctx, "config_screen_search");
+
+		ctx.runOnClient(mc -> {
+			FeatureListState.setFilter("");
+			FeatureListState.toggleExpanded(FeatureToggle.TRAJECTORY);
+			mc.options.guiScale().set(1);
+			mc.resizeGui();
+			Platform.setScreen(mc, new LucidityGuiConfigs());
+		});
+		ctx.waitTicks(5);
+		shot(ctx, "config_screen_wide");
+		ctx.runOnClient(mc -> {
+			FeatureListState.toggleExpanded(FeatureToggle.TRAJECTORY);
+			mc.options.guiScale().set(0);
+			mc.resizeGui();
+			LucidityConfigs.Other.YACL_STYLE.setBooleanValue(true);
+			Platform.setScreen(mc, new LucidityGuiConfigs());
+		});
+		ctx.waitTicks(5);
+		shot(ctx, "config_screen_yacl");
+		clickGui(ctx, screen -> screen.sidebar().centerOf(LucidityGuiTab.SELECTIVE_RENDERING));
+		LOGGER.info("[config] module click: tab={}", (Object) ctx.computeOnClient(mc -> LucidityGuiConfigs.tab));
+		shot(ctx, "config_screen_yacl_module");
+
+		ctx.runOnClient(mc -> {
+			LucidityConfigs.Other.YACL_STYLE.setBooleanValue(false);
+			FeatureListState.toggleExpanded(FeatureToggle.SCULK_SENSOR_VISUALIZE);
+			LucidityGuiConfigs.tab = LucidityGuiTab.FEATURES;
+			Platform.setScreen(mc, null);
+		});
+		ctx.waitTicks(2);
+	}
+
+	private static LucidityGuiConfigs configScreenOf(net.minecraft.client.Minecraft mc) {
+		return (LucidityGuiConfigs) Platform.screen(mc);
+	}
+
+	private static void clickGui(ClientGameTestContext ctx, java.util.function.Function<LucidityGuiConfigs, int[]> target) {
+		double[] pos = ctx.computeOnClient(mc -> {
+			int[] gui = target.apply(configScreenOf(mc));
+			if (gui == null) {
+				throw new IllegalStateException("click target not on screen");
+			}
+			double scaleX = (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth();
+			double scaleY = (double) mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight();
+			return new double[]{(gui[0] + 0.5) * scaleX, (gui[1] + 0.5) * scaleY};
+		});
+		ctx.getInput().setCursorPos(pos[0], pos[1]);
+		ctx.getInput().pressMouse(0);
+		ctx.waitTicks(3);
 	}
 
 	private static void advancedTooltip(ClientGameTestContext ctx) {

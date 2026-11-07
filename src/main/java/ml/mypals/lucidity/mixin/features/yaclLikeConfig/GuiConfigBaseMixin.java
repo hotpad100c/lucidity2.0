@@ -9,6 +9,7 @@ import fi.dy.masa.malilib.gui.button.ButtonBase;
 import fi.dy.masa.malilib.gui.widgets.WidgetConfigOption;
 import fi.dy.masa.malilib.gui.widgets.WidgetListConfigOptions;
 import fi.dy.masa.malilib.render.GuiContext;
+import ml.mypals.lucidity.gui.LucidityGuiConfigs;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -48,9 +49,14 @@ public abstract class GuiConfigBaseMixin extends GuiListBase<GuiConfigsBase.Conf
         super(listX, listY);
     }
 
+    @Unique
+    private boolean lucidity$yaclTabs() {
+        return YACL_STYLE.getBooleanValue() && !((Object) this instanceof LucidityGuiConfigs);
+    }
+
     @Override
     public void extractRenderState(GuiGraphicsExtractor drawContext, int mouseX, int mouseY, float partialTicks) {
-        if(YACL_STYLE.getBooleanValue()){
+        if(lucidity$yaclTabs()){
             GuiContext ctx = GuiContext.fromGuiGraphics(drawContext);
 
             lucidity$offsetAndRun((ignored)->{
@@ -92,7 +98,7 @@ public abstract class GuiConfigBaseMixin extends GuiListBase<GuiConfigsBase.Conf
     }
     @Override
     public void extractBackground(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        if(!YACL_STYLE.getBooleanValue()){
+        if(!lucidity$yaclTabs()){
             super.extractBackground(guiGraphics, mouseX, mouseY, partialTicks);
         }
     }
@@ -107,7 +113,7 @@ public abstract class GuiConfigBaseMixin extends GuiListBase<GuiConfigsBase.Conf
     }
     @Override
     public void drawButtons(GuiContext drawContext, int mouseX, int mouseY, float partialTicks) {
-        if(!YACL_STYLE.getBooleanValue()) {
+        if(!lucidity$yaclTabs()) {
             super.drawButtons(drawContext,mouseX,mouseY,partialTicks);
             return;
         }
@@ -142,7 +148,7 @@ public abstract class GuiConfigBaseMixin extends GuiListBase<GuiConfigsBase.Conf
     }
     @Override
     public boolean onMouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if(!YACL_STYLE.getBooleanValue()) return super.onMouseScrolled(mouseX,mouseY,horizontalAmount,verticalAmount);
+        if(!lucidity$yaclTabs()) return super.onMouseScrolled(mouseX,mouseY,horizontalAmount,verticalAmount);
         if (mouseY <= 50) {
             this.lucidity$setScrollOffset(this.lucidity$scrollOffset - (int)(verticalAmount * 15) - (int)(horizontalAmount * 15));
             return true;
@@ -154,7 +160,7 @@ public abstract class GuiConfigBaseMixin extends GuiListBase<GuiConfigsBase.Conf
 
     @WrapMethod(method = "onMouseClicked")
     private boolean lucidity$onMouseClickedScrollableTabs(MouseButtonEvent click, boolean doubleClick, Operation<Boolean> original) {
-        if (!YACL_STYLE.getBooleanValue()) return original.call(click, doubleClick);
+        if (!lucidity$yaclTabs()) return original.call(click, doubleClick);
         double mouseY = click.y();
         double mouseX = click.x();
 

@@ -8,6 +8,7 @@ import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 import fi.dy.masa.malilib.gui.interfaces.IMessageConsumer;
 import fi.dy.masa.malilib.interfaces.IStringConsumer;
 import ml.mypals.lucidity.features.yaclLikeConfig.YaclLikeConfigTab;
+import ml.mypals.lucidity.gui.LucidityGuiConfigs;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import net.minecraft.network.chat.Component;
@@ -22,7 +23,7 @@ public abstract class GuiBaseMixin extends Screen implements IMessageConsumer, I
 
     @WrapMethod(method = "addButton")
     private ButtonBase addButton(ButtonBase button, IButtonActionListener listener, Operation<ButtonBase> original) {
-        if(YACL_STYLE.getBooleanValue()){
+        if(YACL_STYLE.getBooleanValue() && !((Object) this instanceof LucidityGuiConfigs)){
             YaclLikeConfigTab tab = new YaclLikeConfigTab(button.getX(), button.getY(),
                     button.getWidth(), button.getHeight(), ((ButtonBaseAccessor)button).getDisplayString(), button.getHoverStrings().toArray(new String[0]));
             tab.setEnabled(((ButtonBaseAccessor)button).getEnabled());

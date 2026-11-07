@@ -16,65 +16,70 @@ import ml.mypals.lucidity.selectiverendering.region.Region;
 import fi.dy.masa.malilib.render.GuiContext;
 import com.google.common.collect.ImmutableList;
 import com.google.gson.*;
-import com.mojang.datafixers.types.Func;
 import fi.dy.masa.malilib.config.*;
-import fi.dy.masa.malilib.config.options.BooleanHotkeyGuiWrapper;
 import fi.dy.masa.malilib.config.options.ConfigBase;
 import fi.dy.masa.malilib.config.options.ConfigStringList;
 import fi.dy.masa.malilib.gui.GuiBase;
 import fi.dy.masa.malilib.gui.GuiConfigsBase;
+import fi.dy.masa.malilib.gui.GuiTextFieldGeneric;
 import fi.dy.masa.malilib.gui.Message;
-import fi.dy.masa.malilib.gui.button.ButtonBase;
 import fi.dy.masa.malilib.gui.button.ButtonGeneric;
-import fi.dy.masa.malilib.gui.button.IButtonActionListener;
 import fi.dy.masa.malilib.gui.interfaces.IKeybindConfigGui;
 import fi.dy.masa.malilib.gui.widgets.WidgetConfigOption;
 import fi.dy.masa.malilib.gui.widgets.WidgetListConfigOptions;
 import fi.dy.masa.malilib.gui.widgets.WidgetListConfigOptionsBase;
+import fi.dy.masa.malilib.gui.wrappers.TextFieldWrapper;
 import fi.dy.masa.malilib.util.StringUtils;
 import ml.mypals.lucidity.LucidityModInfo;
 import ml.mypals.lucidity.config.*;
-import ml.mypals.lucidity.features.yaclLikeConfig.YaclLikeConfigTab;
 import ml.mypals.lucidity.gui.imageRendering.ImageRenderingList;
 import ml.mypals.lucidity.gui.imageRendering.ImageRenderingPanel;
+import ml.mypals.lucidity.gui.v2.ConfigSidebar;
+import ml.mypals.lucidity.gui.v2.FeatureConfigList;
+import ml.mypals.lucidity.gui.v2.FeatureListState;
+import ml.mypals.lucidity.gui.v2.FeatureRegistry;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
 
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.rendertype.*;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import com.mojang.blaze3d.platform.InputConstants;
 
-import java.awt.*;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 
 public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHost {
     public static LucidityGuiConfigs CONFIG_INSTANCE = null;
+    private static final int LIST_Y = 30;
+    private static final int MARGIN = 10;
     private static int selectiveRenderingScroll = -1;
     private final ImageRenderingPanel imagePanel = new ImageRenderingPanel(this, () -> this.getListWidget().refreshEntries());
     private int imageListWidth;
-    // If you have an add-on mod, you can append stuff to these GUI lists by re-assigning a new list to it.
-    // I'd recommend using your own config handler for the config serialization to/from config files.
-    // Although the config dirty marking stuff probably is a mess in this old malilib code base for that stuff...
+    private WidgetListConfigOptions activeList;
+    private ConfigSidebar sidebar;
+    private TextFieldWrapper<GuiTextFieldGeneric> searchField;
+    private boolean settingsChanged;
+
     public LucidityGuiConfigs()
     {
         super(
-                10, 50, LucidityModInfo.MOD_ID, null,
+                MARGIN, LIST_Y, LucidityModInfo.MOD_ID, null,
                 LucidityModInfo.MOD_ID+".title.configs",
                 String.format("%s", LucidityModInfo.VERSION)
         );
         CONFIG_INSTANCE = this;
     }
 
-    public static LucidityGuiTab tab = LucidityGuiTab.GENERIC;
+    public static LucidityGuiTab tab = LucidityGuiTab.FEATURES;
 
     public LucidityGuiConfigs(int listX, int listY, String modId, Screen parent, String titleKey, Object... args) {
         super(listX, listY, modId, parent, titleKey, args);
@@ -95,11 +100,24 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
 
         guiGraphics.blit( RenderPipelines.GUI_TEXTURED,Screen.HEADER_SEPARATOR, 0, this.getListY()+this.getBrowserHeight(), 0.0F, 0.0F, this.width, 2, 32, 2);
     }
+
+    private int sidebarWidth()
+    {
+        int preferred = ConfigSidebar.preferredWidth(ConfigSidebar.defaultItems(), this::getStringWidth);
+        return Mth.clamp(preferred, 100, Math.max(120, this.width / 4));
+    }
+
     @Override
     public void initGui()
     {
         this.imagePanel.commit();
-        if (tab == LucidityGuiTab.IMAGE_RENDERING && this.imageListWidth != this.getBrowserWidth())
+
+        int sidebarWidth = this.sidebarWidth();
+        int listX = MARGIN + sidebarWidth + 6;
+        boolean moved = listX != this.getListX() || LIST_Y != this.getListY();
+        this.setListPosition(listX, LIST_Y);
+
+        if (moved || (tab == LucidityGuiTab.IMAGE_RENDERING && this.imageListWidth != this.getBrowserWidth()))
         {
             this.imageListWidth = this.getBrowserWidth();
             this.reCreateListWidget();
@@ -108,32 +126,17 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         super.initGui();
         this.clearOptions();
 
-        int x = 10;
-        int y = 26;
-        int rows = 1;
+        this.sidebar = this.addWidget(new ConfigSidebar(MARGIN, LIST_Y, sidebarWidth, this.getBrowserHeight(),
+                ConfigSidebar.defaultItems(), this::selectedSidebarKey, this::onSidebarClicked));
 
-        for (LucidityGuiTab tab : LucidityGuiTab.values())
-        {
-            int width = this.getStringWidth(tab.getDisplayName()) + 10;
-
-            if (x >= this.getScreenWidth() - width - 10)
-            {
-                x = 10;
-                y += 22;
-                rows++;
-            }
-
-            x += this.createTab(x, y, width, tab);
-        }
-
-        if (rows > 1)
-        {
-            int scrollbarPosition = this.getListWidget().getScrollbar().getValue();
-            this.setListPosition(this.getListX(), 50 + (rows - 1) * 22);
-            this.reCreateListWidget();
-            this.getListWidget().getScrollbar().setValue(scrollbarPosition);
-            this.getListWidget().refreshEntries();
-        }
+        GuiTextFieldGeneric search = new GuiTextFieldGeneric(MARGIN + 4, LIST_Y + 4, sidebarWidth - 10, ConfigSidebar.SEARCH_HEIGHT, this.font);
+        search.setMaxLength(64);
+        search.setValue(FeatureListState.filter());
+        search.setHint(Component.translatable("lucidity.config_gui.search").withStyle(ChatFormatting.DARK_GRAY));
+        this.searchField = this.addTextField(search, field -> {
+            this.onSearchChanged(field.getValue());
+            return true;
+        });
 
         if (selectiveRenderingScroll >= 0)
         {
@@ -145,7 +148,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         if (tab == LucidityGuiTab.IMAGE_RENDERING)
         {
             int panelX = this.getListX() + this.getBrowserWidth() + 4;
-            this.imagePanel.init(panelX, this.getListY() + 4, this.width - panelX - 10, this.getBrowserHeight() - 8);
+            this.imagePanel.init(panelX, this.getListY() + 4, this.width - panelX - MARGIN, this.getBrowserHeight() - 8);
         }
         else
         {
@@ -153,14 +156,96 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         }
     }
 
+    private Object selectedSidebarKey()
+    {
+        if (tab == LucidityGuiTab.FEATURES && this.activeList instanceof FeatureConfigList list)
+        {
+            return list.currentCategory();
+        }
+        return tab;
+    }
+
+    private void onSidebarClicked(ConfigSidebar.Item item)
+    {
+        if (item.module() != null)
+        {
+            this.switchTab(item.module());
+            return;
+        }
+
+        if (tab != LucidityGuiTab.FEATURES)
+        {
+            this.switchTab(LucidityGuiTab.FEATURES);
+        }
+
+        if (this.activeList instanceof FeatureConfigList list)
+        {
+            if (!list.hasCategory(item.category()) && !FeatureListState.filter().isEmpty())
+            {
+                FeatureListState.setFilter("");
+                this.searchField.textField().setValue("");
+                list.refreshEntries();
+            }
+            list.scrollTo(item.category());
+        }
+    }
+
+    private void onSearchChanged(String text)
+    {
+        if (text.equals(FeatureListState.filter()))
+        {
+            return;
+        }
+
+        FeatureListState.setFilter(text);
+
+        if (tab != LucidityGuiTab.FEATURES)
+        {
+            this.switchTab(LucidityGuiTab.FEATURES);
+            this.searchField.setFocused(true);
+        }
+
+        if (this.activeList instanceof FeatureConfigList list)
+        {
+            list.refreshFromTop();
+        }
+    }
+
+    private void switchTab(LucidityGuiTab next)
+    {
+        tab = next;
+        this.reCreateListWidget();
+        this.getListWidget().resetScrollbarPosition();
+        this.initGui();
+    }
+
+    @Nullable
+    public ConfigSidebar sidebar()
+    {
+        return this.sidebar;
+    }
+
+    @Nullable
+    public FeatureConfigList featureList()
+    {
+        return this.activeList instanceof FeatureConfigList list ? list : null;
+    }
+
     @Override
     protected int getBrowserWidth()
     {
+        int available = this.width - this.getListX() - MARGIN;
         if (tab == LucidityGuiTab.IMAGE_RENDERING)
         {
-            return Math.min(Math.max(this.width * 11 / 20, 270), this.width - 180);
+            return Math.min(Math.max(available * 11 / 20, 200), available - 140);
         }
-        return super.getBrowserWidth();
+        return available;
+    }
+
+    @Override
+    protected int getBrowserHeight()
+    {
+        return this.height - LIST_Y - 12;
     }
 
     @Override
@@ -174,7 +259,16 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
             int resetWidth = this.getStringWidth(StringUtils.translate("malilib.gui.button.reset.caps")) + 10;
             return Math.max(96, this.getBrowserWidth() - 14 - labelWidth - 12 - resetWidth);
         }
-        return super.getConfigWidth();
+        int labelWidth = 0;
+        for (ConfigOptionWrapper wrapper : this.getConfigs())
+        {
+            if (wrapper.getConfig() != null)
+            {
+                labelWidth = Math.max(labelWidth, this.getStringWidth(wrapper.getConfig().getConfigGuiDisplayName()));
+            }
+        }
+        int resetWidth = this.getStringWidth(StringUtils.translate("malilib.gui.button.reset.caps")) + 10;
+        return Mth.clamp(this.getBrowserWidth() - 14 - labelWidth - 12 - resetWidth, 60, super.getConfigWidth());
     }
 
     @Override
@@ -198,6 +292,11 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
     @Override
     public boolean onKeyTyped(KeyEvent input)
     {
+        if (this.searchField != null && this.searchField.isFocused() && input.key() != InputConstants.KEY_ESCAPE)
+        {
+            this.searchField.onKeyTyped(input);
+            return true;
+        }
         return this.imagePanel.onKeyTyped(input) || super.onKeyTyped(input);
     }
 
@@ -212,7 +311,24 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
     {
         this.imagePanel.commit();
         this.imagePanel.close();
+        boolean unsaved = this.settingsChanged && (this.activeList == null || !this.activeList.wereConfigsModified());
         super.removed();
+        if (unsaved)
+        {
+            this.onSettingsChanged();
+        }
+        this.settingsChanged = false;
+    }
+
+    @Override
+    protected void reCreateListWidget()
+    {
+        if (this.activeList != null && this.activeList.wereConfigsModified())
+        {
+            this.activeList.applyPendingModifications();
+            this.settingsChanged = true;
+        }
+        super.reCreateListWidget();
     }
 
     @Override
@@ -224,76 +340,26 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
     @Override
     public List<ConfigOptionWrapper> getConfigs()
     {
-        LucidityGuiTab tab = LucidityGuiConfigs.tab;
-        if (tab == LucidityGuiTab.GENERIC)
+        return switch (tab)
         {
-            return ConfigOptionWrapper.createFor(LucidityConfigs.Generic.OPTIONS);
-        }
-        if (tab == LucidityGuiTab.FEATURES)
-        {
-            List<IConfigBase> list = new ArrayList<>(FeatureToggle.VALUES.stream().map(this::wrapConfig).toList());
-            return ConfigOptionWrapper.createFor(list);
-        }
-        if(tab == LucidityGuiTab.EXPLOSION_VISUALIZER){
-            return ConfigOptionWrapper.createFor(ExplosionVisualizerConfigs.VALUES);
-        }
-        if(tab == LucidityGuiTab.SELECTIVE_RENDERING){
-            return ModConfigs.buildFullConfigList();
-        }
-        if(tab == LucidityGuiTab.COLORS){
-            return ConfigOptionWrapper.createFor(VisualizerColors.VALUES);
-        }
-        else if (tab == LucidityGuiTab.IMAGE_RENDERING)
-        {
-            return this.imagePanel.listEntries();
-        }
-        else if (tab == LucidityGuiTab.OTHER)
-        {
-            return ConfigOptionWrapper.createFor(LucidityConfigs.Other.OPTIONS);
-        }
-        return Collections.emptyList();
-    }
-    protected BooleanHotkeyGuiWrapper wrapConfig(FeatureToggle config)
-    {
-        return new BooleanHotkeyGuiWrapper(config.getName(), config, config.getKeybind());
-    }
-    private int createTab(int x, int y, int width, LucidityGuiTab tab)
-    {
-        ButtonGeneric button = new LucidityTab(x, y, width, 20, tab.getDisplayName());
-        button.setEnabled(LucidityGuiConfigs.tab != tab);
-        this.addButton(button, new LucidityConfigTab(tab, this));
-
-        return button.getWidth() + 2;
-    }
-
-    public static class LucidityTab extends YaclLikeConfigTab {
-        public LucidityTab(int x, int y, int width, int height, String string) {
-            super(x, y, width, height,string);
-        }
-    }
-    public static class LucidityConfigTab implements IButtonActionListener
-    {
-        private final LucidityGuiConfigs parent;
-        private final LucidityGuiTab tab;
-
-        public LucidityConfigTab(LucidityGuiTab tab, LucidityGuiConfigs parent)
-        {
-            this.tab = tab;
-            this.parent = parent;
-        }
-
-        @Override
-        public void actionPerformedWithButton(ButtonBase button, int mouseButton)
-        {
-            LucidityGuiConfigs.tab = this.tab;
-            this.parent.reCreateListWidget();
-            this.parent.getListWidget().resetScrollbarPosition();
-            this.parent.initGui();
-        }
+            case FEATURES -> List.of();
+            case EXPLOSION_VISUALIZER -> ConfigOptionWrapper.createFor(FeatureRegistry.EXPLOSION_VISUALIZER);
+            case SELECTIVE_RENDERING -> ModConfigs.buildFullConfigList();
+            case IMAGE_RENDERING -> this.imagePanel.listEntries();
+            case OTHER -> ConfigOptionWrapper.createFor(FeatureRegistry.HOTKEYS_AND_OTHER);
+        };
     }
 
     @Override
     protected WidgetListConfigOptions createListWidget(int listX, int listY) {
+        this.activeList = this.createList(listX, listY);
+        return this.activeList;
+    }
+
+    private WidgetListConfigOptions createList(int listX, int listY) {
+        if (tab == LucidityGuiTab.FEATURES) {
+            return new FeatureConfigList(listX, listY, this.getBrowserWidth(), this.getBrowserHeight(), this);
+        }
         if (tab == LucidityGuiTab.IMAGE_RENDERING) {
             return new ImageRenderingList(listX, listY, this.getBrowserWidth(), this.getBrowserHeight(), this.getConfigWidth(), this);
         }
