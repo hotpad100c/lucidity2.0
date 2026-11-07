@@ -3,6 +3,7 @@ package ml.mypals.lucidity.gametest;
 import fi.dy.masa.malilib.config.options.ConfigFloat;
 import ml.mypals.lucidity.config.FeatureToggle;
 import ml.mypals.lucidity.config.LucidityConfigs;
+import ml.mypals.lucidity.features.commandHelper.CommandHelperManager;
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
 import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
@@ -52,6 +53,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "fluid_transparency", () -> fluidTransparency(ctx, sp));
 			scene(ctx, "invisible_entity", () -> invisibleEntity(ctx, sp));
 			scene(ctx, "creaking_heart", () -> creakingHeart(ctx, sp));
+			scene(ctx, "command_helper", () -> commandHelper(ctx, sp));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
@@ -304,6 +306,79 @@ public class RenderingGameTest implements FabricClientGameTest {
 			}
 		}
 		return count;
+	}
+
+	private static void commandHelper(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 11000;
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 4, Y - 1, -4, x + 12, Y - 1, 8, "stone"));
+		look(ctx, server, x + 4, Y + 6, -8, 0, 30);
+		settle(ctx);
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.COMMAND_HELPER, true));
+
+		chat(ctx, "/fill " + x + " " + Y + " 0 " + (x + 3) + " " + (Y + 2) + " 4 minecraft:stone");
+		logCommandHelper(ctx, "fill_absolute expect 1 area " + x + "," + Y + ",0 -> " + (x + 3) + "," + (Y + 2) + ",4, 4 shapes");
+		shot(ctx, "command_helper_fill");
+
+		chat(ctx, "/fill ~ ~ ~ ~2 ~-1 ~2");
+		BlockPos feet = ctx.computeOnClient(mc -> mc.player.blockPosition());
+		logCommandHelper(ctx, "fill_relative expect " + feet.toShortString() + " -> " + feet.offset(2, -1, 2).toShortString());
+
+		chat(ctx, "/fill ^ ^ ^ ^ ^ ^5");
+		logCommandHelper(ctx, "fill_local expect " + feet.toShortString() + " -> 5 blocks ahead along the look vector (yaw 0, pitch 30: about +4.3z, -2.5y)");
+
+		chat(ctx, "/fill " + x + " " + Y);
+		logCommandHelper(ctx, "fill_partial expect 0 areas, 0 shapes");
+
+		chat(ctx, "/clone " + x + " " + Y + " 0 " + (x + 3) + " " + (Y + 2) + " 4 " + (x + 6) + " " + Y + " 0");
+		logCommandHelper(ctx, "clone expect 2 areas, second " + (x + 6) + "," + Y + ",0 -> " + (x + 9) + "," + (Y + 2) + ",4, 8 shapes");
+		shot(ctx, "command_helper_clone");
+
+		chat(ctx, "/clone from minecraft:the_nether " + x + " " + Y + " 0 " + (x + 3) + " " + (Y + 2) + " 4 to minecraft:overworld " + (x + 6) + " " + Y + " 0");
+		logCommandHelper(ctx, "clone_cross_dimension expect 1 area (destination only), 4 shapes");
+
+		String before = ctx.computeOnClient(mc -> mc.particleEngine.countParticles());
+		chat(ctx, "/particle minecraft:flame " + (x + 4) + " " + (Y + 2) + " 2 0.5 0.5 0.5 0 20");
+		String after = ctx.computeOnClient(mc -> mc.particleEngine.countParticles());
+		logCommandHelper(ctx, "particle expect 0 areas, 0 shapes, particles " + before + " -> " + after + " (should grow by ~60)");
+		shot(ctx, "command_helper_particle");
+
+		chat(ctx, "/fill " + x + " " + Y + " 0 " + (x + 3) + " " + (Y + 2) + " 4 minecraft:stone");
+		ctx.runOnClient(mc -> mc.setScreen(null));
+		ctx.waitTicks(3);
+		logCommandHelper(ctx, "chat_closed expect 0 areas, 0 shapes");
+
+		chat(ctx, "/fill " + x + " " + Y + " 0 " + (x + 3) + " " + (Y + 2) + " 4 minecraft:stone");
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.COMMAND_HELPER, false));
+		ctx.waitTicks(3);
+		logCommandHelper(ctx, "toggle_off expect 0 areas, 0 shapes");
+		ctx.runOnClient(mc -> mc.setScreen(null));
+	}
+
+	private static void chat(ClientGameTestContext ctx, String text) {
+		ctx.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen(text, false)));
+		ctx.waitTicks(3);
+	}
+
+	private static void logCommandHelper(ClientGameTestContext ctx, String label) {
+		ctx.runOnClient(mc -> {
+			int shapes = 0;
+			for (var manager : ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers.managers) {
+				for (var map : List.of(manager.batchShapeGroup.normalShapeMap, manager.batchShapeGroup.seeThroughShapeMap)) {
+					for (var id : map.keySet()) {
+						if (id.getPath().startsWith(CommandHelperManager.SHAPE_PREFIX)) {
+							shapes++;
+						}
+					}
+				}
+			}
+			StringBuilder areas = new StringBuilder();
+			for (CommandHelperManager.Area area : CommandHelperManager.shown()) {
+				areas.append(' ').append(area.first().toShortString()).append(" -> ").append(area.second().toShortString());
+			}
+			LOGGER.info("[command_helper] {}: areas={}{} shapes={}", label, CommandHelperManager.shown().size(), areas, shapes);
+		});
 	}
 
 	private static void addRegion(BlockPos a, BlockPos b) {
