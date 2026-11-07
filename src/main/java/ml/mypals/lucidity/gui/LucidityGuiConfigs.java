@@ -103,8 +103,24 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
 
     private int sidebarWidth()
     {
+        int configured = LucidityConfigs.Other.SIDEBAR_WIDTH.getIntegerValue();
+        if (configured > 0)
+        {
+            return Mth.clamp(configured, 60, Math.max(60, this.width / 2));
+        }
         int preferred = ConfigSidebar.preferredWidth(ConfigSidebar.defaultItems(), this::getStringWidth);
-        return Mth.clamp(preferred, 100, Math.max(120, this.width / 4));
+        int imageRoom = this.width - 2 * MARGIN - 6 - 4 - ImageRenderingList.minimumWidth(this) - 100;
+        return Mth.clamp(preferred, 60, Math.max(60, Math.min(this.width / 5, imageRoom)));
+    }
+
+    @Override
+    public void tick()
+    {
+        super.tick();
+        if (this.sidebar != null && this.sidebar.getWidth() != this.sidebarWidth())
+        {
+            this.initGui();
+        }
     }
 
     @Override
@@ -132,7 +148,8 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         GuiTextFieldGeneric search = new GuiTextFieldGeneric(MARGIN + 4, LIST_Y + 4, sidebarWidth - 10, ConfigSidebar.SEARCH_HEIGHT, this.font);
         search.setMaxLength(64);
         search.setValue(FeatureListState.filter());
-        search.setHint(Component.translatable("lucidity.config_gui.search").withStyle(ChatFormatting.DARK_GRAY));
+        String hint = FeatureConfigList.clip(this.font, StringUtils.translate("lucidity.config_gui.search"), sidebarWidth - 18);
+        search.setHint(Component.literal(hint).withStyle(ChatFormatting.DARK_GRAY));
         this.searchField = this.addTextField(search, field -> {
             this.onSearchChanged(field.getValue());
             return true;
@@ -237,7 +254,8 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         int available = this.width - this.getListX() - MARGIN;
         if (tab == LucidityGuiTab.IMAGE_RENDERING)
         {
-            return Math.min(Math.max(available * 11 / 20, 200), available - 140);
+            int minimum = ImageRenderingList.minimumWidth(this);
+            return Math.max(minimum, Math.min(available * 11 / 20, available - 140));
         }
         return available;
     }
@@ -257,7 +275,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
                     this.getStringWidth(ImageRendererConfigs.IMAGER_RENDERING.getConfigGuiDisplayName()),
                     this.getStringWidth(ImageRendererConfigs.PIXELS_PER_BLOCK.getConfigGuiDisplayName()));
             int resetWidth = this.getStringWidth(StringUtils.translate("malilib.gui.button.reset.caps")) + 10;
-            return Math.max(96, this.getBrowserWidth() - 14 - labelWidth - 12 - resetWidth);
+            return Math.max(ImageRenderingList.MIN_CONFIG_WIDTH, this.getBrowserWidth() - 14 - labelWidth - 12 - resetWidth);
         }
         int labelWidth = 0;
         for (ConfigOptionWrapper wrapper : this.getConfigs())

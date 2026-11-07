@@ -262,7 +262,7 @@ public class FeatureConfigList extends WidgetListConfigOptions {
         return true;
     }
 
-    static String clip(Font font, String text, int width) {
+    public static String clip(Font font, String text, int width) {
         if (font.width(text) <= width) {
             return text;
         }

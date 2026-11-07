@@ -569,6 +569,19 @@ public class RenderingGameTest implements FabricClientGameTest {
 			ctx.computeOnClient(mc -> configScreenOf(mc).featureList().visibleFeatureCount()));
 		shot(ctx, "config_screen_search");
 
+		clickGui(ctx, screen -> screen.sidebar().centerOf(LucidityGuiTab.IMAGE_RENDERING));
+		shot(ctx, "config_screen_image");
+		ctx.getInput().resizeWindow(1920, 924);
+		ctx.runOnClient(mc -> {
+			mc.options.guiScale().set(4);
+			mc.resizeGui();
+			Platform.setScreen(mc, new LucidityGuiConfigs());
+		});
+		ctx.waitTicks(5);
+		shot(ctx, "config_screen_image_480");
+		ctx.getInput().resizeWindow(854, 480);
+		ctx.runOnClient(mc -> LucidityGuiConfigs.tab = LucidityGuiTab.FEATURES);
+
 		ctx.runOnClient(mc -> {
 			FeatureListState.setFilter("");
 			FeatureListState.toggleExpanded(FeatureToggle.TRAJECTORY);

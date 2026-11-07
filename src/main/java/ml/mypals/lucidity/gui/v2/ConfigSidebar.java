@@ -24,11 +24,8 @@ public final class ConfigSidebar extends WidgetBase {
     private static final int PADDING = 4;
     private static final int BACKGROUND = 0x50000000;
     private static final int BORDER = 0xFF262A33;
-    private static final int SELECTED_BACKGROUND = 0xFF2F3542;
-    private static final int ACCENT = 0xFFFFD27A;
     private static final int HOVER_BACKGROUND = 0x30FFFFFF;
     private static final int TEXT = 0xFFECECEC;
-    private static final int SELECTED_TEXT = 0xFFFFFF80;
     private static final int MUTED_TEXT = 0xFF8D939E;
     private static final int COUNT_TEXT = 0xFFA8ADB5;
     private static final WidgetSprites BUTTON_SPRITES = new WidgetSprites(
@@ -105,6 +102,8 @@ public final class ConfigSidebar extends WidgetBase {
     public void render(GuiContext ctx, int mouseX, int mouseY, boolean selected) {
         boolean yacl = LucidityConfigs.Other.YACL_STYLE.getBooleanValue();
         Object current = this.selected.get();
+        int accent = 0xFF000000 | LucidityConfigs.Other.SIDEBAR_SELECTED_COLOR.getIntegerValue();
+        int selectedBackground = 0x40000000 | (accent & 0xFFFFFF);
 
         if (!yacl) {
             RenderUtils.drawRect(ctx, this.x, this.y, this.width, this.height, BACKGROUND);
@@ -128,21 +127,21 @@ public final class ConfigSidebar extends WidgetBase {
             if (yacl) {
                 ctx.blitSprite(RenderPipelines.GUI_TEXTURED, BUTTON_SPRITES.get(true, isSelected || hovered), left, row.y(), width, row.height());
             } else if (isSelected) {
-                RenderUtils.drawRect(ctx, left, row.y(), width, row.height(), SELECTED_BACKGROUND);
-                RenderUtils.drawRect(ctx, left, row.y(), 2, row.height(), ACCENT);
+                RenderUtils.drawRect(ctx, left, row.y(), width, row.height(), selectedBackground);
+                RenderUtils.drawRect(ctx, left, row.y(), 2, row.height(), accent);
             } else if (hovered) {
                 RenderUtils.drawRect(ctx, left, row.y(), width, row.height(), HOVER_BACKGROUND);
             }
 
             int countWidth = 0;
-            if (item.category() != null) {
-                String count = count(item.category());
+            String count = item.category() != null ? count(item.category()) : null;
+            if (count != null && width - 10 - this.getStringWidth(count) - 4 >= 40) {
                 countWidth = this.getStringWidth(count) + 4;
                 this.drawString(ctx, left + width - countWidth, textY, COUNT_TEXT, count);
             }
 
             String label = FeatureConfigList.clip(this.textRenderer, item.label(), width - 10 - countWidth);
-            this.drawStringWithShadow(ctx, left + 6, textY, isSelected ? SELECTED_TEXT : TEXT, label);
+            this.drawStringWithShadow(ctx, left + 6, textY, isSelected ? accent : TEXT, label);
         }
     }
 

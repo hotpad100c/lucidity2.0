@@ -180,10 +180,22 @@ public class LucidityConfigs implements IConfigHandler
         public static final ConfigStringList IST = new ConfigStringList(
                 "exportable_list_111",ImmutableList.of("1","2","333")
         ).apply(OTHER);
+        public static final ConfigInteger SIDEBAR_WIDTH = new ConfigInteger(
+                "config_sidebar_width",
+                0,
+                0,
+                400
+        ).apply(OTHER);
+        public static final ConfigColor SIDEBAR_SELECTED_COLOR = new ConfigColor(
+                "config_sidebar_selected_color",
+                "#FF8CE68C"
+        ).apply(OTHER);
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
                 YACL_STYLE,
                 EXPORTABLE_LIST,
-                IST
+                IST,
+                SIDEBAR_WIDTH,
+                SIDEBAR_SELECTED_COLOR
         );
     }
     @Override
@@ -207,7 +219,7 @@ public class LucidityConfigs implements IConfigHandler
                 ConfigUtils.readConfigBase(root, "Colors", VisualizerColors.VALUES);
                 ConfigUtils.readHotkeyToggleOptions(root, "FeatureHotKeys","FeatureToggles", FeatureToggle.VALUES);
                 ConfigUtils.readConfigBase(root,"ImageRendering",ImageRendererConfigs.VALUES);
-                ConfigUtils.readConfigBase(root, "Other", LucidityConfigs.Generic.OPTIONS);
+                ConfigUtils.readConfigBase(root, "Other", LucidityConfigs.Other.OPTIONS);
                 Lucidity.onConfigLoaded();
             }
         }
@@ -231,7 +243,7 @@ public class LucidityConfigs implements IConfigHandler
             ConfigUtils.writeConfigBase(root, "Colors", VisualizerColors.VALUES);
             ConfigUtils.writeHotkeyToggleOptions(root, "FeatureHotKeys","FeatureToggles", FeatureToggle.VALUES);
             ConfigUtils.writeConfigBase(root,"ImageRendering",ImageRendererConfigs.VALUES);
-            ConfigUtils.writeConfigBase(root, "Other", LucidityConfigs.Generic.OPTIONS);
+            ConfigUtils.writeConfigBase(root, "Other", LucidityConfigs.Other.OPTIONS);
             JsonUtils.writeJsonToFileAsPath(root, dir.resolve(CONFIG_FILE_NAME));
         }
     }
