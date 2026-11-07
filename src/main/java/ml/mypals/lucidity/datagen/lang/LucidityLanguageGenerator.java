@@ -886,6 +886,37 @@ public class LucidityLanguageGenerator {
                 "渲染隐形实体时使用的透明度（0.0 为完全不可见，1.0 为完全可见）"
         );
 
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.mob_chase_range",
+                "Mob Chase Range",
+                "生物追踪范围"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.mob_chase_range",
+                "Draws the follow range of hostile mobs and iron golems, the distance within which they can pick a target. In singleplayer the exact value is read from the integrated server; on a server only the entity type's default is known",
+                "画出敌对生物和铁傀儡的追踪范围，即能锁定目标的距离。单人游戏从内置服务端读取准确数值，在服务器上只能得到该实体类型的默认值"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.mob_eye_line",
+                "Mob Eye-Line Connection",
+                "生物视线连线"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.mob_eye_line",
+                "Connects hostile mobs and iron golems to potential targets inside their follow range: green when the line of sight is clear, red up to the block that blocks it",
+                "把敌对生物和铁傀儡与追踪范围内的潜在目标连线：视线畅通为绿色，被遮挡时红线画到挡住视线的方块处"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.warden_sonic_boom_range",
+                "Warden Sonic Boom Range",
+                "监守者音爆范围"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.warden_sonic_boom_range",
+                "While a warden charges a sonic boom, shows the cylinder its target has to be in to get hit (15 blocks horizontally, 20 blocks up or down)",
+                "监守者蓄力音爆时，显示目标必须处于其中才会被击中的圆柱范围（水平 15 格，上下各 20 格）"
+        );
+
         //======SUBMIT========
         languageProviderManager.submit(pack);
     }

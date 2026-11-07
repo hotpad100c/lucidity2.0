@@ -211,5 +211,11 @@
   "lucidity.flashback.target": "Target",
   "lucidity.flashback.target.global": "Global",
   "lucidity.flashback.target.area": "Area %s",
-  "lucidity.flashback.target.area_missing": "Area %s (gone)"
+  "lucidity.flashback.target.area_missing": "Area %s (gone)",
+  "lucidity.config.features.name.mob_chase_range": "Mob Chase Range",
+  "lucidity.config.features.comment.mob_chase_range": "Draws the follow range of hostile mobs and iron golems, the distance within which they can pick a target. In singleplayer the exact value is read from the integrated server; on a server only the entity type's default is known",
+  "lucidity.config.features.name.mob_eye_line": "Mob Eye-Line Connection",
+  "lucidity.config.features.comment.mob_eye_line": "Connects hostile mobs and iron golems to potential targets inside their follow range: green when the line of sight is clear, red up to the block that blocks it",
+  "lucidity.config.features.name.warden_sonic_boom_range": "Warden Sonic Boom Range",
+  "lucidity.config.features.comment.warden_sonic_boom_range": "While a warden charges a sonic boom, shows the cylinder its target has to be in to get hit (15 blocks horizontally, 20 blocks up or down)"
 }

@@ -45,7 +45,10 @@ public enum FeatureToggle implements IHotkeyTogglable, IConfigNotifiable<IConfig
     MOB_SPAWN_VISUALIZE("mob_spawn_visualize",false,true),
     INVISIBLE_ENTITY_OVERRIDE("invisible_entity_transparency_override",false),
     MICROTIMING_MARKER_VISUALIZER("carpet_tis_microtiming_visual_enhance",false),
-    COMMAND_HELPER("command_helper",false);
+    COMMAND_HELPER("command_helper",false),
+    MOB_CHASE_RANGE("mob_chase_range",false),
+    MOB_EYE_LINE("mob_eye_line",false),
+    WARDEN_SONIC_BOOM_RANGE("warden_sonic_boom_range",false);
 
 
     public static final ImmutableList<@NotNull FeatureToggle> VALUES = ImmutableList.copyOf(values());
