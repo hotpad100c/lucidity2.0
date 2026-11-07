@@ -58,7 +58,13 @@
     "features.yaclLikeConfig.GuiBaseMixin",
     "features.yaclLikeConfig.GuiConfigBaseMixin",
     "features.zalgoDeobf.TextRendererMixin",
-    "features.visualizers.fluidSource.SodiumFluidRendererMixin"
+    "features.visualizers.fluidSource.SodiumFluidRendererMixin",
+    "features.specialStructureDisplays.MangroveRootPlacerAccessor",
+    "features.specialStructureDisplays.RootPlacerAccessor",
+    "features.specialStructureDisplays.SaplingBlockAccessor",
+    "features.specialStructureDisplays.TreeGrowerAccessor",
+    "features.specialStructureDisplays.TrunkPlacerAccessor",
+    "features.specialStructureDisplays.UpwardsBranchingTrunkPlacerAccessor"
   ],
   "injectors": {
     "defaultRequire": 0

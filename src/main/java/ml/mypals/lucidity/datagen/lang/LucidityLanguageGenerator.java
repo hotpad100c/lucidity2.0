@@ -853,6 +853,47 @@ public class LucidityLanguageGenerator {
                 "渲染隐形实体时使用的透明度（0.0 为完全不可见，1.0 为完全可见）"
         );
 
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.tree_growth_space_visualize",
+                "Tree Growth Space Display",
+                "树木生长空间显示"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.tree_growth_space_visualize",
+                "Show the space each nearby sapling, mangrove propagule or azalea needs to grow into a tree, mark the blocks in the way, and label the chance that the next growth attempt succeeds",
+                "显示附近树苗、红树胎生苗和杜鹃丛长成树所需的空间，标出挡路的方块，并标注下一次生长尝试成功的概率"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.tree_growth_space_range",
+                "Tree Growth Space Range",
+                "树木生长空间显示范围"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.tree_growth_space_range",
+                "Radius in blocks around the player to search for saplings",
+                "在玩家周围多少格内搜索树苗"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.tree_growth_space_color",
+                "Tree Growth Space Color",
+                "树木生长空间颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.tree_growth_space_color",
+                "Color of the space a tree needs to grow",
+                "树木生长所需空间的颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.tree_growth_blocker_color",
+                "Tree Growth Blocker Color",
+                "树木生长阻挡方块颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.tree_growth_blocker_color",
+                "Color of blocks that stop a tree from growing",
+                "阻止树木生长的方块的颜色"
+        );
+
         //======SUBMIT========
         languageProviderManager.submit(pack);
     }
