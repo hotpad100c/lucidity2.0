@@ -57,6 +57,19 @@ public class VisualizerColors{
     public static final ConfigColor SOUND_COLOR =
             register("sound_color",new Color(151, 73, 228, 255));
 
+    public static final ConfigColor MOB_TRAJECTORY_COLOR =
+            register("mob_trajectory_color",Color.ORANGE);
+    public static final ConfigColor SELF_TRAJECTORY_COLOR =
+            register("self_trajectory_color",Color.GREEN);
+    public static final ConfigColor PLAYER_TRAJECTORY_COLOR =
+            register("player_trajectory_color",Color.MAGENTA);
+    public static final ConfigColor LINER_TRAJECTORY_COLOR =
+            register("liner_trajectory_color",Color.RED);
+    public static final ConfigColor FAR_TRAJECTORY_COLOR =
+            register("far_trajectory_color",Color.YELLOW);
+    public static final ConfigColor NEAR_TRAJECTORY_COLOR =
+            register("near_trajectory_color",Color.CYAN);
+
     public static ConfigColor register(String name, Color defaultValue) {
         return register(new ConfigColor(name, toHexRGBA(defaultValue)).apply(COLORS_KEY));
     }

@@ -41,6 +41,7 @@ public enum FeatureToggle implements IHotkeyTogglable, IConfigNotifiable<IConfig
     ZALGO_TEXT_DEOBF("zalgo_text_deobfuscate",false),
     FALLING_BLOCK_PREVIEW("falling_block_preview",false),
     SOUND_VISUALIZE("sound_visualize",false),
+    TRAJECTORY("trajectory",false),
     BLOCK_EVENT_VISUALIZE("block_event_visualize",false),
     MOB_SPAWN_VISUALIZE("mob_spawn_visualize",false,true),
     INVISIBLE_ENTITY_OVERRIDE("invisible_entity_transparency_override",false),
