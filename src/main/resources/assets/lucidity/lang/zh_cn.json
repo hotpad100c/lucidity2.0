@@ -188,5 +188,11 @@
   "lucidity.flashback.target": "目标",
   "lucidity.flashback.target.global": "全局",
   "lucidity.flashback.target.area": "选区 %s",
-  "lucidity.flashback.target.area_missing": "选区 %s（已不存在）"
+  "lucidity.flashback.target.area_missing": "选区 %s（已不存在）",
+  "lucidity.config.features.name.mob_chase_range": "生物追踪范围",
+  "lucidity.config.features.comment.mob_chase_range": "画出敌对生物和铁傀儡的追踪范围，即能锁定目标的距离。单人游戏从内置服务端读取准确数值，在服务器上只能得到该实体类型的默认值",
+  "lucidity.config.features.name.mob_eye_line": "生物视线连线",
+  "lucidity.config.features.comment.mob_eye_line": "把敌对生物和铁傀儡与追踪范围内的潜在目标连线：视线畅通为绿色，被遮挡时红线画到挡住视线的方块处",
+  "lucidity.config.features.name.warden_sonic_boom_range": "监守者音爆范围",
+  "lucidity.config.features.comment.warden_sonic_boom_range": "监守者蓄力音爆时，显示目标必须处于其中才会被击中的圆柱范围（水平 15 格，上下各 20 格）"
 }

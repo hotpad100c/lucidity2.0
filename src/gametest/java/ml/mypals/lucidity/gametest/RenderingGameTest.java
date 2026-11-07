@@ -52,6 +52,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "fluid_transparency", () -> fluidTransparency(ctx, sp));
 			scene(ctx, "invisible_entity", () -> invisibleEntity(ctx, sp));
 			scene(ctx, "creaking_heart", () -> creakingHeart(ctx, sp));
+			scene(ctx, "mob_follow_range", () -> mobFollowRange(ctx, sp));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
@@ -455,5 +456,104 @@ public class RenderingGameTest implements FabricClientGameTest {
 
 	private static String setblock(int x, int y, int z, String block) {
 		return "setblock " + x + " " + y + " " + z + " minecraft:" + block;
+	}
+
+	private static void mobFollowRange(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 13000;
+		goTo(ctx, sp, x + 12, 0);
+		server.runCommand("difficulty normal");
+		server.runCommand(fill(x, Y, -34, x + 30, Y, 6, "stone"));
+		server.runCommand(fill(x + 8, Y + 1, -1, x + 8, Y + 4, 1, "stone"));
+		String noAi = " {NoAI:1b,PersistenceRequired:1b}";
+		server.runCommand("summon minecraft:zombie " + (x + 10.5) + " " + (Y + 1) + " 0.5" + noAi);
+		server.runCommand("summon minecraft:villager " + (x + 14.5) + " " + (Y + 1) + " 0.5" + noAi);
+		server.runCommand("summon minecraft:villager " + (x + 5.5) + " " + (Y + 1) + " 0.5" + noAi);
+		server.runCommand("summon minecraft:villager " + (x + 10.5) + " " + (Y + 1) + " 45.5" + noAi);
+		server.runCommand("summon minecraft:warden " + (x + 20.5) + " " + (Y + 1) + " -29.5" + noAi);
+		server.runOnServer(s -> {
+			for (net.minecraft.world.entity.Entity entity : s.overworld().getAllEntities()) {
+				if (entity instanceof net.minecraft.world.entity.monster.Monster monster && entity.getX() >= x && entity.getX() <= x + 30) {
+					var followRange = monster.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE);
+					followRange.removeModifiers();
+					followRange.setBaseValue(monster instanceof net.minecraft.world.entity.monster.warden.Warden ? 12 : 20);
+				}
+			}
+		});
+		look(ctx, server, x + 12, Y + 40, -14, 0, 70);
+		ctx.runOnClient(mc -> {
+			setToggle(FeatureToggle.MOB_CHASE_RANGE, true);
+			setToggle(FeatureToggle.MOB_EYE_LINE, true);
+			setToggle(FeatureToggle.WARDEN_SONIC_BOOM_RANGE, true);
+		});
+		settle(ctx);
+		logMobFollowRange(ctx, "on");
+		shot(ctx, "mob_follow_range_on");
+
+		ctx.runOnClient(mc -> {
+			for (var warden : mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.warden.Warden.class, mc.player.getBoundingBox().inflate(64))) {
+				warden.handleEntityEvent((byte) 62);
+			}
+		});
+		ctx.waitTicks(5);
+		logMobFollowRange(ctx, "sonic_boom_charging");
+		shot(ctx, "mob_follow_range_sonic_boom");
+		ctx.waitTicks(60);
+		logMobFollowRange(ctx, "sonic_boom_finished");
+
+		server.runCommand("kill @e[type=minecraft:villager,x=" + (x + 14.5) + ",y=" + (Y + 1) + ",z=0.5,distance=..1]");
+		ctx.waitTicks(30);
+		logMobFollowRange(ctx, "visible_villager_killed");
+
+		server.runCommand("kill @e[type=minecraft:zombie,x=" + (x + 10.5) + ",y=" + (Y + 1) + ",z=0.5,distance=..1]");
+		ctx.waitTicks(30);
+		logMobFollowRange(ctx, "zombie_killed");
+
+		server.runCommand("tp @p " + (x + 12.5) + " " + (Y + 10) + " 200.5");
+		ctx.waitTicks(10);
+		logMobFollowRange(ctx, "player_far_away");
+
+		server.runCommand("tp @p " + (x + 12.5) + " " + (Y + 40) + " -13.5");
+		ctx.waitTicks(10);
+		ctx.runOnClient(mc -> {
+			setToggle(FeatureToggle.MOB_CHASE_RANGE, false);
+			setToggle(FeatureToggle.MOB_EYE_LINE, false);
+			setToggle(FeatureToggle.WARDEN_SONIC_BOOM_RANGE, false);
+		});
+		ctx.waitTicks(2);
+		logMobFollowRange(ctx, "off");
+	}
+
+	private static void logMobFollowRange(ClientGameTestContext ctx, String label) {
+		ctx.runOnClient(mc -> {
+			for (var mob : mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, mc.player.getBoundingBox().inflate(64))) {
+				LOGGER.info("[mob_follow_range] {} mob {} alive={} pos={} clientAttribute={} usedRange={}", label, mob.getClass().getSimpleName(), mob.isAlive(),
+					mob.position(), mob.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE),
+					ml.mypals.lucidity.features.visualizers.mobFollowRange.MobFollowRangeManager.getFollowRange(mob));
+			}
+			int chase = 0;
+			int eyeLine = 0;
+			int sonicBoom = 0;
+			for (var manager : ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers.managers) {
+				for (var map : List.of(manager.batchShapeGroup.normalShapeMap, manager.batchShapeGroup.seeThroughShapeMap)) {
+					for (var entry : map.entrySet()) {
+						String path = entry.getKey().getPath();
+						if (path.startsWith("mob_chase_range_") && entry.getValue() instanceof ml.mypals.ryansrenderingkit.shape.round.LineCircleShape circle) {
+							chase++;
+							LOGGER.info("[mob_follow_range] {} circle radius={}", label, circle.getRadius(false));
+						} else if (path.startsWith("mob_eye_line_") && entry.getValue() instanceof ml.mypals.ryansrenderingkit.shape.line.LineShape line) {
+							eyeLine++;
+							LOGGER.info("[mob_follow_range] {} line color={} start={} end={}", label,
+								line.getBaseColor().equals(java.awt.Color.GREEN) ? "green" : line.getBaseColor().equals(java.awt.Color.RED) ? "red" : line.getBaseColor(),
+								line.getStart(false), line.getEnd(false));
+						} else if (path.startsWith("warden_sonic_boom_range_") && entry.getValue() instanceof ml.mypals.ryansrenderingkit.shape.cylinder.CylinderWireframeShape cylinder) {
+							sonicBoom++;
+							LOGGER.info("[mob_follow_range] {} sonic boom radius={} height={}", label, cylinder.getRadius(false), cylinder.getHeight(false));
+						}
+					}
+				}
+			}
+			LOGGER.info("[mob_follow_range] {} shapes chase={} eyeLine={} sonicBoom={}", label, chase, eyeLine, sonicBoom);
+		});
 	}
 }
