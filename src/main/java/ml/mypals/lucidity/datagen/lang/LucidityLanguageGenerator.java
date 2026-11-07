@@ -731,6 +731,17 @@ public class LucidityLanguageGenerator {
                 "允许流体源使用自定义材质"
         );
 
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.command_helper",
+                "Command Helper",
+                "命令助手"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.command_helper",
+                "While typing /fill, /clone or /particle in chat, previews the target area or particles in the world.",
+                "在聊天栏输入 /fill、/clone 或 /particle 时，在世界中预览目标区域或粒子"
+        );
+
 // Explosion Visualizer - 爆炸可视化
         languageProviderManager.addTranslation(
                 "lucidity.config.explosion_visualizer.name.explode_timer",
