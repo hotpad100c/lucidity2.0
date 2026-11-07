@@ -68,6 +68,7 @@ loom {
         ideConfigGenerated(true)
         vmArgs("-Dmixin.debug.export=true") // Exports transformed classes for debugging
         if (project.hasProperty("mixinAudit")) vmArgs("-Dlucidity.mixinAudit=true")
+        if (project.hasProperty("gametestScenes")) vmArgs("-Dlucidity.gametest.scenes=${project.property("gametestScenes")}")
         runDir = if (name == "clientGameTest") "../../run/gametest/${stonecutter.current.version}" else "../../run/${stonecutter.current.version}"
     }
 }
