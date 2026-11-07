@@ -1,11 +1,14 @@
 package ml.mypals.lucidity.features.imageRender;
 import com.mojang.blaze3d.platform.NativeImage;
 import ml.mypals.lucidity.Lucidity;
+import ml.mypals.lucidity.features.shaderBypass.BypassTarget;
+import ml.mypals.lucidity.features.shaderBypass.ShaderBypass;
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.lucidity.utils.LucidityConfigHelper;
 import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
@@ -81,8 +84,9 @@ public class ImageRenderManager {
         Vec3 camera = Platform.camera(Minecraft.getInstance()).position();
         List<MediaShape> shapes = new ArrayList<>(activeShapes.values());
         shapes.sort(Comparator.comparingDouble((MediaShape shape) -> shape.transformer.getShapeWorldPivot(true).distanceToSqr(camera)).reversed());
+        SubmitNodeCollector collector = ShaderBypass.collector(BypassTarget.LUCIDITY, context.submitNodeCollector());
         for (int i = 0; i < shapes.size(); i++) {
-            shapes.get(i).submit(context.poseStack(), context.submitNodeCollector().order(i));
+            shapes.get(i).submit(context.poseStack(), collector.order(i));
         }
     }
 

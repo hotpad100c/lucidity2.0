@@ -222,6 +222,8 @@
   "lucidity.config.shader_bypass.gui.not_installed": "未安装",
   "lucidity.config.shader_bypass.gui.toggle_hint": "开启后，这些世界覆盖层不受光影包效果影响；关闭后恢复模组原本的渲染",
   "lucidity.config.shader_bypass.gui.saved_hint": "修改后立即生效，自动保存。",
+  "lucidity.config.shader_bypass.name.lucidity": "Lucidity",
+  "lucidity.config.shader_bypass.comment.lucidity": "Lucidity 不经过 Ryan's Rendering Kit 的渲染，目前是图片渲染。RRK 画的可视化由 Ryan's Rendering Kit 一项控制。",
   "lucidity.config.shader_bypass.name.ryansrenderingkit": "Ryan's Rendering Kit",
   "lucidity.config.shader_bypass.comment.ryansrenderingkit": "Ryan's Rendering Kit 绘制的所有形状，包括 Lucidity 自己的可视化（立即、批量和缓冲三种渲染方式）。",
   "lucidity.config.shader_bypass.name.minihud": "MiniHUD",

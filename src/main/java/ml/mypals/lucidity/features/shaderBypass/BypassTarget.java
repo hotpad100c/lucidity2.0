@@ -7,6 +7,7 @@ import java.util.Arrays;
 import java.util.List;
 
 public enum BypassTarget {
+    LUCIDITY("lucidity", "Lucidity", "LU", 0xFF8CE68C, "ml.mypals.lucidity."),
     RYANS_RENDERING_KIT("ryansrenderingkit", "Ryan's Rendering Kit", "RK", 0xFFE0A15B, "ml.mypals.ryansrenderingkit."),
     MINIHUD("minihud", "MiniHUD", "MH", 0xFF68C6A3, "fi.dy.masa.minihud."),
     TWEAKEROO("tweakeroo", "Tweakeroo", "TW", 0xFFE4AD61, "fi.dy.masa.tweakeroo."),

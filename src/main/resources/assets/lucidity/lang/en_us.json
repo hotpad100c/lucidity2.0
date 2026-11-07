@@ -222,6 +222,8 @@
   "lucidity.config.shader_bypass.gui.not_installed": "Not installed",
   "lucidity.config.shader_bypass.gui.toggle_hint": "When on, these world overlays are not affected by the shader pack; when off, the mod renders as it originally did",
   "lucidity.config.shader_bypass.gui.saved_hint": "Changes apply immediately and are saved automatically.",
+  "lucidity.config.shader_bypass.name.lucidity": "Lucidity",
+  "lucidity.config.shader_bypass.comment.lucidity": "Lucidity's rendering that does not go through Ryan's Rendering Kit, currently image rendering. Visualizers drawn with RRK follow the Ryan's Rendering Kit switch.",
   "lucidity.config.shader_bypass.name.ryansrenderingkit": "Ryan's Rendering Kit",
   "lucidity.config.shader_bypass.comment.ryansrenderingkit": "Every shape drawn by Ryan's Rendering Kit, including Lucidity's own visualizers (immediate, batched and buffered).",
   "lucidity.config.shader_bypass.name.minihud": "MiniHUD",
