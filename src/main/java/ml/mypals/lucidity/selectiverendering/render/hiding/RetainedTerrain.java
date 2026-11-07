@@ -197,6 +197,62 @@ public final class RetainedTerrain {
 
 	public static void putExternal(java.util.UUID id, List<External> sources, java.util.function.IntSupplier alpha, boolean seeThrough) {
 		EXTERNAL.put(id, new ExternalGroup(List.copyOf(sources), alpha, seeThrough));
+		if (seeThrough && !shadowCallbackRegistered) {
+			shadowCallbackRegistered = true;
+			ShaderPackState.registerShadowCallback(RetainedTerrain::drawShadow);
+		}
+	}
+
+	private static boolean shadowCallbackRegistered;
+
+	private static RenderPipeline shadowPipeline;
+
+	private static RenderPipeline shadowPipeline() {
+		if (shadowPipeline == null) {
+			shadowPipeline = RenderPipeline.builder(RenderPipelines.BLOCK_SNIPPET)
+				.withLocation(Identifier.fromNamespaceAndPath("lucidity", "pipeline/see_through_translucent_block_shadow"))
+				.withShaderDefine("ALPHA_CUTOUT", 0.01F)
+				.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+				.withDepthStencilState(DepthStencilState.DEFAULT)
+				.build();
+			ShaderPackState.assignShadowTranslucent(shadowPipeline);
+		}
+
+		return shadowPipeline;
+	}
+
+	private static int bakedAlpha(int alpha) {
+		return Math.clamp((alpha + 8) / 16 * 16, 0, 255);
+	}
+
+	private static void drawShadow(Matrix4f modelView, double cameraX, double cameraY, double cameraZ) {
+		if (EXTERNAL.isEmpty() || !ShaderPackState.active()) {
+			return;
+		}
+
+		List<Placed> placed = new ArrayList<>();
+		for (ExternalGroup group : EXTERNAL.values()) {
+			if (!group.seeThrough()) {
+				continue;
+			}
+
+			for (External external : group.sources()) {
+				Section section = SECTIONS.get(external.key());
+				if (section == null) {
+					continue;
+				}
+
+				for (BufferPice piece : section.pieces()) {
+					if (piece.indexCount > 0 && piece.translucent && alphaOf(piece) > 0) {
+						placed.add(new Placed(piece, (float) (external.minX() - cameraX), (float) (external.minY() - cameraY), (float) (external.minZ() - cameraZ), true));
+					}
+				}
+			}
+		}
+
+		if (!placed.isEmpty()) {
+			drawShadowPieces(placed, modelView);
+		}
 	}
 
 	private static RenderPipeline seeThroughPipeline;
@@ -251,6 +307,7 @@ public final class RetainedTerrain {
 		final List<BufferPice> pieces;
 		// 新建的区段里半透明的块还没排好序之前，继续画上一份，免得顺序不对的半透明把后面的遮住（露出天空）。
 		Section prior;
+		int bakedAlpha = -1;
 
 		Section(List<TerrainTranslucency.Quad> source, List<BufferPice> pieces) {
 			this.source = source;
@@ -298,7 +355,7 @@ public final class RetainedTerrain {
 	}
 
 	private record Source(Object key, List<TerrainTranslucency.Quad> quads, Set<TextureAtlasSprite> sprites,
-		double minX, double minY, double minZ, double sizeX, double sizeY, double sizeZ, boolean seeThrough) {
+		double minX, double minY, double minZ, double sizeX, double sizeY, double sizeZ, boolean seeThrough, int bakedAlpha) {
 	}
 
 	private record Placed(BufferPice bufferPice, float x, float y, float z, boolean seeThrough) {
@@ -429,13 +486,14 @@ public final class RetainedTerrain {
 			}
 
 			sources.add(new Source(entry.getKey(), entry.getValue(), TerrainTranslucency.sprites(entry.getKey()),
-				section.minBlockX(), section.minBlockY(), section.minBlockZ(), 16, 16, 16, false));
+				section.minBlockX(), section.minBlockY(), section.minBlockZ(), 16, 16, 16, false, -1));
 		}
 
 		for (ExternalGroup group : EXTERNAL.values()) {
 			for (External external : group.sources()) {
 				sources.add(new Source(external.key(), external.quads(), external.sprites(),
-					external.minX(), external.minY(), external.minZ(), external.size(), external.size(), external.size(), group.seeThrough()));
+					external.minX(), external.minY(), external.minZ(), external.size(), external.size(), external.size(), group.seeThrough(),
+					shaders && group.seeThrough() ? bakedAlpha(group.alpha().getAsInt()) : -1));
 			}
 		}
 
@@ -493,7 +551,7 @@ public final class RetainedTerrain {
 			}
 
 			sources.add(new Source(entry.getKey(), lit.quads, TerrainTranslucency.projectedSprites(entry.getKey()),
-				section.minBlockX() + area.offsetX(), section.minBlockY() + area.offsetY(), section.minBlockZ() + area.offsetZ(), 16, 16, 16, false));
+				section.minBlockX() + area.offsetX(), section.minBlockY() + area.offsetY(), section.minBlockZ() + area.offsetZ(), 16, 16, 16, false, -1));
 		}
 
 		LIT.keySet().retainAll(projected.keySet());
@@ -532,12 +590,12 @@ public final class RetainedTerrain {
 			List<TerrainTranslucency.Quad> quads = source.quads();
 			Section built = SECTIONS.get(source.key());
 
-			if (built == null || built.source() != quads) {
+			if (built == null || built.source() != quads || built.bakedAlpha != source.bakedAlpha()) {
 				if (shaders || (quads.size() <= FAST_QUADS && budget > 0)) {
 					// 开着光影时 Iris 的扩展顶点格式只有此时在渲染线程才能写，同步构建；
 					// 不开光影时，小的变化也同步构建。
 					if (budget > 0) {
-						Section rebuilt = build(quads, source.seeThrough() ? renderType(false) : type);
+						Section rebuilt = build(quads, source.seeThrough() ? renderType(false) : type, source.bakedAlpha());
 						replace(source.key(), built, rebuilt);
 						built = rebuilt;
 						budget -= quads.size();
@@ -746,7 +804,7 @@ public final class RetainedTerrain {
 
 		for (Placed placed : subset) {
 			BufferPice piece = placed.bufferPice();
-			float alpha = alphaOf(piece) / 255.0F;
+			float alpha = baked(placed, frame.shaders()) ? 1.0F : alphaOf(piece) / 255.0F;
 
 			Matrix4f modelView = new Matrix4f(frame.view()).scale(DEPTH_PUSH).translate(placed.x(), placed.y(), placed.z());
 			GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(1.0F, 1.0F, 1.0F, alpha), new Vector3f(), texture);
@@ -756,12 +814,37 @@ public final class RetainedTerrain {
 			drawPiece(withTransform(base, pipeline, transform), pass, piece);
 		}
 		*///?} else {
-		drawImmediate(frame, subset);
+		drawImmediate(subset, new Matrix4f(RenderSystem.getModelViewMatrix()), frame.shaders(), null);
 		//?}
 	}
 
 	//? if >=26.2 {
-	/*private static PreparedRenderType withTransform(PreparedRenderType base, RenderPipeline pipeline, GpuBufferSlice transform) {
+	/*private static void drawShadowPieces(List<Placed> placed, Matrix4f view) {
+		PreparedRenderType base = renderType(false).prepare();
+		Matrix4f texture = new Matrix4f();
+		List<GpuBufferSlice> transforms = new ArrayList<>();
+		for (Placed piece : placed) {
+			Matrix4f modelView = new Matrix4f(view).translate(piece.x(), piece.y(), piece.z());
+			transforms.add(RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), new Vector3f(), texture));
+		}
+
+		//? if >=26.3 {
+		/^com.mojang.blaze3d.pipeline.RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "selective_rendering see-through terrain shadow",
+			target.getColorTextureView(), java.util.Optional.empty(), target.getDepthTextureView(), java.util.OptionalDouble.empty())) {
+			RenderSystem.bindDefaultUniforms(pass);
+			for (int index = 0; index < placed.size(); index++) {
+				drawPiece(withTransform(base, shadowPipeline(), transforms.get(index)), pass, placed.get(index).bufferPice());
+			}
+		}
+		^///?} else {
+		for (int index = 0; index < placed.size(); index++) {
+			drawPiece(withTransform(base, shadowPipeline(), transforms.get(index)), null, placed.get(index).bufferPice());
+		}
+		//?}
+	}
+
+	private static PreparedRenderType withTransform(PreparedRenderType base, RenderPipeline pipeline, GpuBufferSlice transform) {
 		//? if >=26.3 {
 		/^return new PreparedRenderType(base.name(), pipeline, base.oitPipelineSet(), transform, base.scissorState(), base.textures());
 		^///?} else {
@@ -792,7 +875,12 @@ public final class RetainedTerrain {
 	}
 	*///?} else {
 	// 26.1.2 没有 PreparedRenderType：按 RenderType.draw 的做法自己开一个渲染通道，一次画完所有区段。
-	private static void drawImmediate(Frame frame, List<Placed> subset) {
+	private static void drawShadowPieces(List<Placed> placed, Matrix4f view) {
+		drawImmediate(placed, view, true, shadowPipeline());
+	}
+
+	private static void drawImmediate(List<Placed> subset, Matrix4f view, boolean shaders, RenderPipeline forced) {
+		Frame frame = new Frame(subset, view, shaders, new boolean[3]);
 		RenderType translucentType = renderType(frame.shaders());
 		RenderType solidType = solidType(frame.shaders());
 		RenderType seeThroughType = renderType(false);
@@ -805,7 +893,6 @@ public final class RetainedTerrain {
 			depth = RenderSystem.outputDepthTextureOverride != null ? RenderSystem.outputDepthTextureOverride : target.getDepthTextureView();
 		}
 
-		Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix());
 		Matrix4f texture = new Matrix4f();
 		int globalAlpha = SelectiveRenderingManager.config().alpha();
 
@@ -813,7 +900,7 @@ public final class RetainedTerrain {
 		List<GpuBufferSlice> transforms = new ArrayList<>();
 		for (Placed placed : subset) {
 			BufferPice piece = placed.bufferPice();
-			float alpha = alphaOf(piece) / 255.0F;
+			float alpha = baked(placed, frame.shaders()) ? 1.0F : alphaOf(piece) / 255.0F;
 
 			Matrix4f modelView = new Matrix4f(view).scale(DEPTH_PUSH).translate(placed.x(), placed.y(), placed.z());
 			transforms.add(RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(1.0F, 1.0F, 1.0F, alpha), new Vector3f(), texture));
@@ -837,7 +924,7 @@ public final class RetainedTerrain {
 				RenderType pieceType = !piece.translucent ? solidType : placed.seeThrough() ? seeThroughType : translucentType;
 				RenderSetup state = ((RenderTypeAccessor) (Object) pieceType).selectiveRendering$state();
 
-				renderPass.setPipeline(placed.seeThrough() && piece.translucent ? (frame.shaders() ? seeThroughShaderPipeline() : seeThroughPipeline()) : pieceType.pipeline());
+				renderPass.setPipeline(forced != null ? forced : placed.seeThrough() && piece.translucent ? (frame.shaders() ? seeThroughShaderPipeline() : seeThroughPipeline()) : pieceType.pipeline());
 				renderPass.setUniform("DynamicTransforms", transforms.get(index));
 				renderPass.setVertexBuffer(0, piece.buffer);
 
@@ -858,6 +945,10 @@ public final class RetainedTerrain {
 		}
 	}
 	//?}
+
+	private static boolean baked(Placed placed, boolean shaders) {
+		return shaders && placed.seeThrough() && placed.bufferPice().translucent;
+	}
 
 	private static float distanceSquared(Placed placed) {
 		float x = placed.x() + 8.0F;
@@ -971,7 +1062,7 @@ public final class RetainedTerrain {
 	}
 
 	// 区段里的四边形按透明度分组，每组一块缓冲。
-	private static Section build(List<TerrainTranslucency.Quad> quads, RenderType type) {
+	private static Section build(List<TerrainTranslucency.Quad> quads, RenderType type, int bakedAlpha) {
 		Map<GroupKey, List<TerrainTranslucency.Quad>> groups = new LinkedHashMap<>();
 
 		for (TerrainTranslucency.Quad quad : quads) {
@@ -981,10 +1072,12 @@ public final class RetainedTerrain {
 
 		List<BufferPice> pieces = new ArrayList<>();
 		for (List<TerrainTranslucency.Quad> group : groups.values()) {
-			pieces.add(buildPiece(group, type));
+			pieces.add(buildPiece(group, type, bakedAlpha));
 		}
 
-		return new Section(quads, pieces);
+		Section section = new Section(quads, pieces);
+		section.bakedAlpha = bakedAlpha;
+		return section;
 	}
 
 	// 后台线程：把四边形按透明度分组并写成顶点字节，不碰任何渲染线程状态。
@@ -1002,7 +1095,7 @@ public final class RetainedTerrain {
 				BufferBuilder builder = newBuilder(bytes, format);
 				float[] bounds = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
 				float[] centroids = new float[group.size() * 3];
-				fill(builder, group, bounds, centroids);
+				fill(builder, group, bounds, centroids, -1);
 
 				try (MeshData mesh = builder.buildOrThrow()) {
 					ByteBuffer copy = ByteBuffer.allocateDirect(mesh.vertexBuffer().remaining()).order(ByteOrder.nativeOrder());
@@ -1030,7 +1123,7 @@ public final class RetainedTerrain {
 		return new Section(quads, pieces);
 	}
 
-	private static void fill(BufferBuilder builder, List<TerrainTranslucency.Quad> quads, float[] bounds, float[] centroids) {
+	private static void fill(BufferBuilder builder, List<TerrainTranslucency.Quad> quads, float[] bounds, float[] centroids, int bakedAlpha) {
 		int quadIndex = 0;
 
 		for (TerrainTranslucency.Quad quad : quads) {
@@ -1044,7 +1137,7 @@ public final class RetainedTerrain {
 
 			for (int i = 0; i < 4; i++) {
 				builder.addVertex(quad.positions()[i * 3], quad.positions()[i * 3 + 1], quad.positions()[i * 3 + 2])
-					.setColor(quad.colors()[i])
+					.setColor(bakedAlpha < 0 ? quad.colors()[i] : (quad.colors()[i] & 0xFFFFFF) | bakedAlpha << 24)
 					.setUv(quad.uvs()[i * 2], quad.uvs()[i * 2 + 1])
 					.setOverlay(OverlayTexture.NO_OVERLAY)
 					.setLight(quad.lights()[i])
@@ -1053,12 +1146,12 @@ public final class RetainedTerrain {
 		}
 	}
 
-	private static BufferPice buildPiece(List<TerrainTranslucency.Quad> quads, RenderType type) {
+	private static BufferPice buildPiece(List<TerrainTranslucency.Quad> quads, RenderType type, int bakedAlpha) {
 		try (ByteBufferBuilder bytes = new ByteBufferBuilder(Math.max(1, quads.size()) * 4 * VERTEX_STRIDE)) {
 			BufferBuilder builder = newBuilder(bytes, type.format());
 			float[] bounds = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
 			float[] centroids = new float[quads.size() * 3];
-			fill(builder, quads, bounds, centroids);
+			fill(builder, quads, bounds, centroids, bakedAlpha);
 
 			try (MeshData mesh = builder.buildOrThrow()) {
 				GpuBuffer buffer = RenderSystem.getDevice().createBuffer(() -> "selective_rendering translucent terrain", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_COPY_DST, mesh.vertexBuffer());
