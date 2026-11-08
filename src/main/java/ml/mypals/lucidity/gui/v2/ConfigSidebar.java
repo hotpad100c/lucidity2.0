@@ -1,5 +1,7 @@
 package ml.mypals.lucidity.gui.v2;
 
+import fi.dy.masa.malilib.config.IConfigBase;
+import fi.dy.masa.malilib.config.IConfigBoolean;
 import fi.dy.masa.malilib.gui.widgets.WidgetBase;
 import fi.dy.masa.malilib.render.GuiContext;
 import fi.dy.masa.malilib.render.RenderUtils;
@@ -107,15 +109,36 @@ public final class ConfigSidebar extends WidgetBase {
     public static int preferredWidth(List<Item> items, ToIntFunction<String> measure) {
         int width = 0;
         for (Item item : items) {
-            width = Math.max(width, measure.applyAsInt(item.label()) + (item.key() instanceof FeatureCategory ? measure.applyAsInt(" 00 / 00") : 0));
+            String count = item.header() ? null : count(item.key());
+            String total = count == null ? null : count.substring(count.indexOf(" / ") + 3);
+            width = Math.max(width, measure.applyAsInt(item.label()) + (total == null ? 0 : measure.applyAsInt(" " + total + " / " + total)));
         }
         return width + 20;
     }
 
-    private static String count(FeatureCategory category) {
-        List<FeatureEntry> entries = FeatureRegistry.in(category);
-        long enabled = entries.stream().filter(entry -> entry.toggle().getBooleanValue()).count();
-        return enabled + " / " + entries.size();
+    private static String count(Object key) {
+        if (key instanceof FeatureCategory category) {
+            List<FeatureEntry> entries = FeatureRegistry.in(category);
+            long enabled = entries.stream().filter(entry -> entry.toggle().getBooleanValue()).count();
+            return enabled + " / " + entries.size();
+        }
+        List<IConfigBase> configs = switch (key) {
+            case MalilibMods.Category category -> category.configs();
+            case LucidityGuiTab.EXPLOSION_VISUALIZER -> FeatureRegistry.EXPLOSION_VISUALIZER;
+            case LucidityGuiTab.OTHER -> FeatureRegistry.HOTKEYS_AND_OTHER;
+            case null, default -> List.of();
+        };
+        int toggles = 0;
+        int enabled = 0;
+        for (IConfigBase config : configs) {
+            if (config instanceof IConfigBoolean toggle) {
+                toggles++;
+                if (toggle.getBooleanValue()) {
+                    enabled++;
+                }
+            }
+        }
+        return toggles == 0 ? null : enabled + " / " + toggles;
     }
 
     @Override
@@ -163,7 +186,7 @@ public final class ConfigSidebar extends WidgetBase {
             }
 
             int countWidth = 0;
-            String count = item.key() instanceof FeatureCategory category ? count(category) : null;
+            String count = count(item.key());
             if (count != null && width - 10 - this.getStringWidth(count) - 4 >= 40) {
                 countWidth = this.getStringWidth(count) + 4;
                 this.drawString(ctx, left + width - countWidth, textY, COUNT_TEXT, count);
