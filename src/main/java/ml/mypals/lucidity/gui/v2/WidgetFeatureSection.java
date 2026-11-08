@@ -17,7 +17,7 @@ final class WidgetFeatureSection extends WidgetConfigOption {
     @Override
     public void render(GuiContext ctx, int mouseX, int mouseY, boolean selected) {
         FeatureListEntry entry = (FeatureListEntry) this.wrapper;
-        this.drawStringWithShadow(ctx, this.x + 2, this.y + this.height - 12, TITLE_COLOR, entry.category().getDisplayName());
+        this.drawStringWithShadow(ctx, this.x + 2, this.y + this.height - 12, TITLE_COLOR, entry.label());
         RenderUtils.drawRect(ctx, this.x, this.y + this.height - 2, this.width, 1, LINE_COLOR);
     }
 }

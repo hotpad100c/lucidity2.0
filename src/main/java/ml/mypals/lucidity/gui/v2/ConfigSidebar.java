@@ -33,13 +33,13 @@ public final class ConfigSidebar extends WidgetBase {
             Identifier.withDefaultNamespace("widget/button_disabled"),
             Identifier.withDefaultNamespace("widget/button_highlighted"));
 
-    public record Item(String label, FeatureCategory category, LucidityGuiTab module) {
-        boolean header() {
-            return this.category == null && this.module == null;
+    public record Item(String label, Object key) {
+        public static Item header(String label) {
+            return new Item(label, null);
         }
 
-        Object key() {
-            return this.category != null ? this.category : this.module;
+        boolean header() {
+            return this.key == null;
         }
     }
 
@@ -49,6 +49,10 @@ public final class ConfigSidebar extends WidgetBase {
     private final List<Row> rows = new ArrayList<>();
     private final Supplier<Object> selected;
     private final Consumer<Item> onClick;
+    private final int top;
+    private final int maxScroll;
+    private int scroll;
+    private Object lastSelected;
 
     public ConfigSidebar(int x, int y, int width, int height, List<Item> items, Supplier<Object> selected, Consumer<Item> onClick) {
         super(x, y, width, height);
@@ -57,28 +61,44 @@ public final class ConfigSidebar extends WidgetBase {
 
         int headers = (int) items.stream().filter(Item::header).count();
         int itemCount = items.size() - headers;
-        int top = y + PADDING + SEARCH_HEIGHT + PADDING;
-        int rowHeight = Mth.clamp((y + height - PADDING - top - headers * HEADER_HEIGHT) / Math.max(1, itemCount), 12, 18);
+        this.top = y + PADDING + SEARCH_HEIGHT + PADDING;
+        int rowHeight = Mth.clamp((y + height - PADDING - this.top - headers * HEADER_HEIGHT) / Math.max(1, itemCount), 12, 18);
 
+        int rowY = this.top;
         for (Item item : items) {
             int h = item.header() ? HEADER_HEIGHT : rowHeight;
-            this.rows.add(new Row(item, top, h));
-            top += h;
+            this.rows.add(new Row(item, rowY, h));
+            rowY += h;
         }
+        this.maxScroll = Math.max(0, rowY - (y + height - PADDING));
     }
 
     public static List<Item> defaultItems() {
         List<Item> items = new ArrayList<>();
-        items.add(new Item(LucidityGuiTab.FEATURES.getDisplayName(), null, null));
+        items.add(Item.header(LucidityGuiTab.FEATURES.getDisplayName()));
         for (FeatureCategory category : FeatureCategory.values()) {
             if (!FeatureRegistry.in(category).isEmpty()) {
-                items.add(new Item(category.getDisplayName(), category, null));
+                items.add(new Item(category.getDisplayName(), category));
             }
         }
-        items.add(new Item(StringUtils.translate("lucidity.config_gui.modules"), null, null));
+        items.add(Item.header(StringUtils.translate("lucidity.config_gui.modules")));
         for (LucidityGuiTab tab : LucidityGuiTab.values()) {
             if (tab != LucidityGuiTab.FEATURES) {
-                items.add(new Item(tab.getDisplayName(), null, tab));
+                items.add(new Item(tab.getDisplayName(), tab));
+            }
+        }
+        return items;
+    }
+
+    public static List<Item> allModsItems(MalilibMods mods) {
+        List<Item> items = new ArrayList<>();
+        for (MalilibMods.Mod mod : mods.mods()) {
+            items.add(Item.header(mod.name()));
+            for (FeatureCategory category : mod.features()) {
+                items.add(new Item(category.getDisplayName(), category));
+            }
+            for (MalilibMods.Category category : mod.categories()) {
+                items.add(new Item(category.label(), category));
             }
         }
         return items;
@@ -87,7 +107,7 @@ public final class ConfigSidebar extends WidgetBase {
     public static int preferredWidth(List<Item> items, ToIntFunction<String> measure) {
         int width = 0;
         for (Item item : items) {
-            width = Math.max(width, measure.applyAsInt(item.label()) + (item.category() != null ? measure.applyAsInt(" 00 / 00") : 0));
+            width = Math.max(width, measure.applyAsInt(item.label()) + (item.key() instanceof FeatureCategory ? measure.applyAsInt(" 00 / 00") : 0));
         }
         return width + 20;
     }
@@ -110,12 +130,21 @@ public final class ConfigSidebar extends WidgetBase {
             RenderUtils.drawRect(ctx, this.x + this.width - 1, this.y, 1, this.height, BORDER);
         }
 
-        for (Row row : this.rows) {
+        if (current != this.lastSelected) {
+            this.lastSelected = current;
+            this.scrollIntoView(current);
+        }
+
+        for (Row stored : this.rows) {
+            Row row = this.shifted(stored);
+            if (row.y() < this.top || row.y() + row.height() > this.y + this.height) {
+                continue;
+            }
             Item item = row.item();
             int textY = row.y() + (row.height() - 8) / 2;
 
             if (item.header()) {
-                this.drawString(ctx, this.x + 6, textY + 1, MUTED_TEXT, item.label());
+                this.drawString(ctx, this.x + 6, textY + 1, MUTED_TEXT, FeatureConfigList.clip(this.textRenderer, item.label(), this.width - 10));
                 continue;
             }
 
@@ -134,7 +163,7 @@ public final class ConfigSidebar extends WidgetBase {
             }
 
             int countWidth = 0;
-            String count = item.category() != null ? count(item.category()) : null;
+            String count = item.key() instanceof FeatureCategory category ? count(category) : null;
             if (count != null && width - 10 - this.getStringWidth(count) - 4 >= 40) {
                 countWidth = this.getStringWidth(count) + 4;
                 this.drawString(ctx, left + width - countWidth, textY, COUNT_TEXT, count);
@@ -143,16 +172,47 @@ public final class ConfigSidebar extends WidgetBase {
             String label = FeatureConfigList.clip(this.textRenderer, item.label(), width - 10 - countWidth);
             this.drawStringWithShadow(ctx, left + 6, textY, isSelected ? accent : TEXT, label);
         }
+
+        if (this.maxScroll > 0) {
+            int track = this.y + this.height - PADDING - this.top;
+            int thumb = Math.max(10, track * track / (track + this.maxScroll));
+            int thumbY = this.top + (track - thumb) * this.scroll / this.maxScroll;
+            RenderUtils.drawRect(ctx, this.x + this.width - 3, thumbY, 2, thumb, HOVER_BACKGROUND);
+        }
+    }
+
+    private Row shifted(Row row) {
+        return this.scroll == 0 ? row : new Row(row.item(), row.y() - this.scroll, row.height());
+    }
+
+    private void scrollIntoView(Object key) {
+        for (Row row : this.rows) {
+            if (!row.item().header() && row.item().key() == key) {
+                int bottom = this.y + this.height - PADDING;
+                if (row.y() - this.scroll < this.top) {
+                    this.setScroll(row.y() - this.top - HEADER_HEIGHT);
+                } else if (row.y() + row.height() - this.scroll > bottom) {
+                    this.setScroll(row.y() + row.height() - bottom);
+                }
+                return;
+            }
+        }
+    }
+
+    private void setScroll(int value) {
+        this.scroll = Mth.clamp(value, 0, this.maxScroll);
     }
 
     private boolean isOver(Row row, int mouseX, int mouseY) {
-        return mouseX >= this.x && mouseX < this.x + this.width && mouseY >= row.y() && mouseY < row.y() + row.height();
+        return mouseX >= this.x && mouseX < this.x + this.width && mouseY >= row.y() && mouseY < row.y() + row.height()
+                && row.y() >= this.top && mouseY >= this.top && mouseY < this.y + this.height;
     }
 
     @Override
     protected boolean onMouseClickedImpl(MouseButtonEvent click, boolean doubleClick) {
         for (Row row : this.rows) {
-            if (!row.item().header() && this.isOver(row, (int) click.x(), (int) click.y())) {
+            Row shown = this.shifted(row);
+            if (!row.item().header() && this.isOver(shown, (int) click.x(), (int) click.y())) {
                 this.onClick.accept(row.item());
                 return true;
             }
@@ -160,9 +220,20 @@ public final class ConfigSidebar extends WidgetBase {
         return false;
     }
 
+    @Override
+    public boolean onMouseScrolledImpl(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (this.maxScroll == 0 || verticalAmount == 0) {
+            return false;
+        }
+        this.setScroll(this.scroll - (int) Math.signum(verticalAmount) * 3 * HEADER_HEIGHT);
+        return true;
+    }
+
     public int[] centerOf(Object key) {
-        for (Row row : this.rows) {
-            if (row.item().key() == key && !row.item().header()) {
+        for (Row stored : this.rows) {
+            if (stored.item().key() == key && !stored.item().header()) {
+                this.scrollIntoView(key);
+                Row row = this.shifted(stored);
                 return new int[]{this.x + this.width / 2, row.y() + row.height() / 2};
             }
         }

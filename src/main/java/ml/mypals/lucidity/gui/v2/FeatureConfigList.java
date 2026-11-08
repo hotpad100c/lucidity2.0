@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Locale;
 
 public class FeatureConfigList extends WidgetListConfigOptions {
+    static final int MOD_HEIGHT = 24;
     static final int SECTION_HEIGHT = 18;
     static final int FEATURE_HEIGHT = 26;
     static final int SETTING_HEIGHT = 22;
@@ -35,7 +36,7 @@ public class FeatureConfigList extends WidgetListConfigOptions {
     private static final int HOVER_COLOR = 0x20FFFFFF;
     private static final String ELLIPSIS = "…";
 
-    private FeatureCategory clickedCategory;
+    private Object clickedCategory;
     private int clickedScroll = -1;
 
     public FeatureConfigList(int x, int y, int width, int height, GuiConfigsBase parent) {
@@ -46,46 +47,72 @@ public class FeatureConfigList extends WidgetListConfigOptions {
 
     @Override
     public void initGui() {
-        int saved = FeatureListState.scroll;
+        int saved = this.savedScroll();
         super.initGui();
         this.scrollBar.setValue(saved);
         this.reCreateListEntryWidgets();
     }
 
+    protected int savedScroll() {
+        return FeatureListState.scroll;
+    }
+
+    protected void saveScroll(int scroll) {
+        FeatureListState.scroll = scroll;
+    }
+
+    protected static String filter() {
+        return FeatureListState.filter.trim().toLowerCase(Locale.ROOT);
+    }
+
     @Override
     protected Collection<ConfigOptionWrapper> getAllEntries() {
-        String filter = FeatureListState.filter.trim().toLowerCase(Locale.ROOT);
-        int columns = this.columns();
         List<ConfigOptionWrapper> entries = new ArrayList<>();
-
         for (FeatureCategory category : FeatureCategory.values()) {
-            List<ConfigOptionWrapper> rows = new ArrayList<>();
+            this.addFeatures(entries, category, filter());
+        }
+        return entries;
+    }
 
-            for (FeatureEntry feature : FeatureRegistry.in(category)) {
-                List<IConfigBase> shown;
+    protected void addFeatures(List<ConfigOptionWrapper> entries, FeatureCategory category, String filter) {
+        int columns = this.columns();
+        List<ConfigOptionWrapper> rows = new ArrayList<>();
+        for (FeatureEntry feature : FeatureRegistry.in(category)) {
+            List<IConfigBase> shown;
 
-                if (filter.isEmpty() || matches(filter, featureStrings(feature))) {
-                    shown = FeatureListState.isExpanded(feature.toggle()) ? withListButtons(feature.settings()) : List.of();
-                } else {
-                    shown = withListButtons(feature.settings().stream().filter(setting -> matches(filter, settingStrings(setting))).toList());
-                    if (shown.isEmpty()) {
-                        continue;
-                    }
-                }
-
-                rows.add(FeatureListEntry.feature(feature, !shown.isEmpty()));
-                for (int i = 0; i < shown.size(); i++) {
-                    rows.add(FeatureListEntry.setting(feature, shown.get(i), i % columns));
+            if (filter.isEmpty() || matches(filter, featureStrings(feature))) {
+                shown = FeatureListState.isExpanded(feature.toggle()) ? withListButtons(feature.settings()) : List.of();
+            } else {
+                shown = withListButtons(feature.settings().stream().filter(setting -> matches(filter, settingStrings(setting))).toList());
+                if (shown.isEmpty()) {
+                    continue;
                 }
             }
 
-            if (!rows.isEmpty()) {
-                entries.add(FeatureListEntry.section(category));
-                entries.addAll(rows);
+            rows.add(FeatureListEntry.feature(feature, !shown.isEmpty()));
+            for (int i = 0; i < shown.size(); i++) {
+                rows.add(FeatureListEntry.setting(feature, shown.get(i), i % columns));
             }
         }
 
-        return entries;
+        if (!rows.isEmpty()) {
+            entries.add(FeatureListEntry.section(category, category.getDisplayName()));
+            entries.addAll(rows);
+        }
+    }
+
+    protected void addConfigs(List<ConfigOptionWrapper> entries, Object section, String label, List<IConfigBase> configs,
+                              String filter, boolean matchesAll) {
+        List<IConfigBase> shown = withListButtons(filter.isEmpty() || matchesAll ? configs
+                : configs.stream().filter(config -> matches(filter, settingStrings(config))).toList());
+        if (shown.isEmpty()) {
+            return;
+        }
+        int columns = this.columns();
+        entries.add(FeatureListEntry.section(section, label));
+        for (int i = 0; i < shown.size(); i++) {
+            entries.add(FeatureListEntry.config(section, shown.get(i), i % columns));
+        }
     }
 
     private static List<IConfigBase> withListButtons(List<IConfigBase> settings) {
@@ -111,7 +138,7 @@ public class FeatureConfigList extends WidgetListConfigOptions {
         return List.of(setting.getName(), setting.getConfigGuiDisplayName(), setting.getComment() == null ? "" : setting.getComment());
     }
 
-    private static boolean matches(String filter, List<String> strings) {
+    protected static boolean matches(String filter, List<String> strings) {
         for (String string : strings) {
             String plain = ChatFormatting.stripFormatting(string);
             if (plain != null && plain.toLowerCase(Locale.ROOT).contains(filter)) {
@@ -125,6 +152,7 @@ public class FeatureConfigList extends WidgetListConfigOptions {
     protected int getBrowserEntryHeightFor(ConfigOptionWrapper entry) {
         if (entry instanceof FeatureListEntry row) {
             return switch (row.kind()) {
+                case MOD -> MOD_HEIGHT;
                 case SECTION -> SECTION_HEIGHT;
                 case FEATURE -> FEATURE_HEIGHT;
                 case SETTING -> SETTING_HEIGHT;
@@ -175,7 +203,7 @@ public class FeatureConfigList extends WidgetListConfigOptions {
         }
 
         this.scrollBar.setMaxValue(this.listContents.size() - this.maxVisibleBrowserEntries);
-        FeatureListState.scroll = this.scrollBar.getValue();
+        this.saveScroll(this.scrollBar.getValue());
     }
 
     private FeatureListEntry entry(int index) {
@@ -188,6 +216,7 @@ public class FeatureConfigList extends WidgetListConfigOptions {
             return super.createListEntryWidget(x, y, listIndex, isOdd, wrapper);
         }
         return switch (entry.kind()) {
+            case MOD -> new WidgetModHeader(x, y, this.browserEntryWidth, MOD_HEIGHT, entry, listIndex, this.parent, this);
             case SECTION -> new WidgetFeatureSection(x, y, this.browserEntryWidth, SECTION_HEIGHT, entry, listIndex, this.parent, this);
             case FEATURE -> new WidgetFeatureRow(x, y, this.browserEntryWidth, FEATURE_HEIGHT, entry, listIndex, this.parent, this);
             case SETTING -> this.createSettingWidget(y, listIndex, entry);
@@ -269,28 +298,30 @@ public class FeatureConfigList extends WidgetListConfigOptions {
         return font.plainSubstrByWidth(text, Math.max(0, width - font.width(ELLIPSIS))) + ELLIPSIS;
     }
 
-    public FeatureCategory currentCategory() {
+    public Object currentCategory() {
         int value = this.scrollBar.getValue();
         if (this.clickedCategory != null && value == this.clickedScroll) {
             return this.clickedCategory;
         }
         this.clickedCategory = null;
 
-        FeatureCategory current = null;
+        Object current = null;
         for (int i = 0; i < this.listContents.size() && (i <= value || current == null); i++) {
             FeatureListEntry entry = this.entry(i);
             if (entry.kind() == FeatureListEntry.Kind.SECTION) {
-                current = entry.category();
+                current = entry.section();
+            } else if (entry.kind() == FeatureListEntry.Kind.MOD) {
+                current = null;
             }
         }
         return current;
     }
 
-    public void scrollTo(FeatureCategory category) {
+    public void scrollTo(Object category) {
         for (int i = 0; i < this.listContents.size(); i++) {
             FeatureListEntry entry = this.entry(i);
-            if (entry.kind() == FeatureListEntry.Kind.SECTION && entry.category() == category) {
-                this.scrollBar.setValue(i);
+            if (entry.kind() == FeatureListEntry.Kind.SECTION && entry.section() == category) {
+                this.scrollBar.setValue(i > 0 && this.entry(i - 1).kind() == FeatureListEntry.Kind.MOD ? i - 1 : i);
                 this.reCreateListEntryWidgets();
                 this.clickedCategory = category;
                 this.clickedScroll = this.scrollBar.getValue();
@@ -299,9 +330,9 @@ public class FeatureConfigList extends WidgetListConfigOptions {
         }
     }
 
-    public boolean hasCategory(FeatureCategory category) {
+    public boolean hasCategory(Object category) {
         return this.listContents.stream().anyMatch(entry -> entry instanceof FeatureListEntry row
-                && row.kind() == FeatureListEntry.Kind.SECTION && row.category() == category);
+                && row.kind() == FeatureListEntry.Kind.SECTION && row.section() == category);
     }
 
     public int[] settingsButtonCenter(FeatureToggle toggle) {
@@ -313,9 +344,31 @@ public class FeatureConfigList extends WidgetListConfigOptions {
         return null;
     }
 
+    public int[] configButtonCenter(IConfigBase config) {
+        for (WidgetConfigOption widget : this.listWidgets) {
+            if (widget instanceof WidgetFeatureSetting setting && setting.config() == config) {
+                return setting.buttonCenter();
+            }
+        }
+        return null;
+    }
+
+    public int[] openScreenButtonCenter(MalilibMods.Mod mod) {
+        for (WidgetConfigOption widget : this.listWidgets) {
+            if (widget instanceof WidgetModHeader header && header.mod() == mod) {
+                return header.buttonCenter();
+            }
+        }
+        return null;
+    }
+
     public int visibleFeatureCount() {
+        return this.visibleRows(FeatureListEntry.Kind.FEATURE);
+    }
+
+    public int visibleRows(FeatureListEntry.Kind kind) {
         return (int) this.listContents.stream().filter(entry -> entry instanceof FeatureListEntry row
-                && row.kind() == FeatureListEntry.Kind.FEATURE).count();
+                && row.kind() == kind && !(row.getConfig() instanceof ConfigImportExportButtons)).count();
     }
 
     public void refreshFromTop() {

@@ -4,11 +4,14 @@ import com.mojang.blaze3d.platform.InputConstants;
 import fi.dy.masa.malilib.config.options.ConfigFloat;
 import ml.mypals.lucidity.config.FeatureToggle;
 import ml.mypals.lucidity.config.LucidityConfigs;
+import ml.mypals.lucidity.gui.AllModsGuiConfigs;
 import ml.mypals.lucidity.gui.LucidityGuiConfigs;
 import ml.mypals.lucidity.gui.LucidityGuiTab;
 import ml.mypals.lucidity.gui.v2.ConfigSidebar;
 import ml.mypals.lucidity.gui.v2.FeatureCategory;
+import ml.mypals.lucidity.gui.v2.FeatureListEntry;
 import ml.mypals.lucidity.gui.v2.FeatureListState;
+import ml.mypals.lucidity.gui.v2.MalilibMods;
 import ml.mypals.lucidity.features.commandHelper.CommandHelperManager;
 import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceCalculator;
 import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceManager;
@@ -111,6 +114,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "placement_preview", () -> placementPreview(ctx, sp));
 			scene(ctx, "fluid_flow_preview", () -> fluidFlowPreview(ctx, sp));
 			scene(ctx, "config_screen", () -> configScreen(ctx));
+			scene(ctx, "config_all", () -> configAll(ctx));
 			scene(ctx, "undo_redo", () -> undoRedo(ctx, sp));
 		}
 
@@ -1143,6 +1147,232 @@ public class RenderingGameTest implements FabricClientGameTest {
 			Platform.setScreen(mc, null);
 		});
 		ctx.waitTicks(2);
+	}
+
+	private static void configAll(ClientGameTestContext ctx) {
+		ctx.runOnClient(mc -> {
+			TestModConfigs.register();
+			TestModConfigs.TOGGLE.setBooleanValue(false);
+			TestModConfigs.saves = 0;
+			FeatureListState.setFilter("");
+			LucidityGuiConfigs.tab = LucidityGuiTab.FEATURES;
+			Platform.setScreen(mc, new LucidityGuiConfigs());
+		});
+		ctx.waitTicks(5);
+		shot(ctx, "config_all_lucidity");
+
+		clickGui(ctx, screen -> dropDownCenter(screen, -1));
+		shot(ctx, "config_all_dropdown");
+		clickGui(ctx, screen -> dropDownCenter(screen, dropDownIndex(screen, MalilibMods.ALL_ID)));
+		ctx.waitTicks(3);
+		LOGGER.info("[config_all] after dropdown: screen={}", (Object) ctx.computeOnClient(mc -> Platform.screen(mc).getClass().getSimpleName()));
+		ctx.runOnClient(mc -> {
+			for (MalilibMods.Mod mod : allScreenOf(mc).mods().mods()) {
+				LOGGER.info("[config_all] mod {} ({}): features={} categories={}", mod.name(), mod.id(), mod.features().size(),
+					mod.categories().stream().map(category -> category.label() + "=" + category.configs().size()).toList());
+			}
+		});
+		shot(ctx, "config_all");
+
+		clickGui(ctx, screen -> screen.sidebar().centerOf(testCategory(screen, "Visuals")));
+		LOGGER.info("[config_all] after category click: current={}", (Object) ctx.computeOnClient(mc ->
+			configScreenOf(mc).featureList().currentCategory() instanceof MalilibMods.Category category ? category.mod().id() + "/" + category.label() : null));
+		shot(ctx, "config_all_category");
+
+		clickGui(ctx, screen -> screen.featureList().configButtonCenter(TestModConfigs.TOGGLE));
+		LOGGER.info("[config_all] clicked toggle: value={} saves={}", ctx.computeOnClient(mc -> TestModConfigs.TOGGLE.getBooleanValue()),
+			ctx.computeOnClient(mc -> TestModConfigs.saves));
+		shot(ctx, "config_all_modified");
+
+		ctx.runOnClient(mc -> Platform.setScreen(mc, null));
+		ctx.waitTicks(2);
+		LOGGER.info("[config_all] closed: value={} saves={} savedValue={}", ctx.computeOnClient(mc -> TestModConfigs.TOGGLE.getBooleanValue()),
+			ctx.computeOnClient(mc -> TestModConfigs.saves), ctx.computeOnClient(mc -> TestModConfigs.savedToggle));
+
+		realModSave(ctx, "tweakeroo");
+
+		ctx.runOnClient(mc -> Platform.setScreen(mc, new AllModsGuiConfigs()));
+		ctx.waitTicks(3);
+		clickGui(ctx, screen -> new int[]{screen.sidebar().getX() + screen.sidebar().getWidth() / 2, screen.sidebar().getY() + 4 + ConfigSidebar.SEARCH_HEIGHT / 2});
+		ctx.getInput().typeChars("color");
+		ctx.waitTicks(3);
+		LOGGER.info("[config_all] search '{}': mods={} sections={} features={} settings={}", ctx.computeOnClient(mc -> FeatureListState.filter()),
+			ctx.computeOnClient(mc -> configScreenOf(mc).featureList().visibleRows(FeatureListEntry.Kind.MOD)),
+			ctx.computeOnClient(mc -> configScreenOf(mc).featureList().visibleRows(FeatureListEntry.Kind.SECTION)),
+			ctx.computeOnClient(mc -> configScreenOf(mc).featureList().visibleRows(FeatureListEntry.Kind.FEATURE)),
+			ctx.computeOnClient(mc -> configScreenOf(mc).featureList().visibleRows(FeatureListEntry.Kind.SETTING)));
+		shot(ctx, "config_all_search");
+
+		ctx.runOnClient(mc -> {
+			FeatureListState.setFilter("");
+			Platform.setScreen(mc, new AllModsGuiConfigs());
+		});
+		ctx.waitTicks(3);
+		ctx.getInput().resizeWindow(1920, 1080);
+		ctx.runOnClient(mc -> {
+			mc.options.guiScale().set(2);
+			mc.resizeGui();
+			Platform.setScreen(mc, new AllModsGuiConfigs());
+		});
+		ctx.waitTicks(5);
+		shot(ctx, "config_all_wide");
+		ctx.getInput().resizeWindow(854, 480);
+		ctx.runOnClient(mc -> {
+			mc.options.guiScale().set(0);
+			mc.resizeGui();
+			Platform.setScreen(mc, new AllModsGuiConfigs());
+		});
+		ctx.waitTicks(3);
+
+		clickGui(ctx, screen -> screen.sidebar().centerOf(testCategory(screen, "General")));
+		clickGui(ctx, screen -> screen.featureList().openScreenButtonCenter(testCategory(screen, "General").mod()));
+		LOGGER.info("[config_all] open screen: screen={}", (Object) ctx.computeOnClient(mc -> Platform.screen(mc).getClass().getSimpleName()));
+		ctx.runOnClient(mc -> {
+			TestModConfigs.TOGGLE.setBooleanValue(false);
+			Platform.setScreen(mc, null);
+		});
+		ctx.waitTicks(2);
+	}
+
+	private static void realModSave(ClientGameTestContext ctx, String modId) {
+		ctx.runOnClient(mc -> Platform.setScreen(mc, new AllModsGuiConfigs()));
+		ctx.waitTicks(3);
+		MalilibMods.Category[] target = new MalilibMods.Category[1];
+		fi.dy.masa.malilib.config.IConfigBoolean config = ctx.computeOnClient(mc -> {
+			for (MalilibMods.Mod mod : allScreenOf(mc).mods().mods()) {
+				if (!mod.id().equals(modId)) {
+					continue;
+				}
+				for (MalilibMods.Category category : mod.categories()) {
+					for (fi.dy.masa.malilib.config.IConfigBase candidate : category.configs()) {
+						if (candidate instanceof fi.dy.masa.malilib.config.IConfigBoolean bool && !(candidate instanceof fi.dy.masa.malilib.hotkeys.IHotkey)) {
+							target[0] = category;
+							return bool;
+						}
+					}
+				}
+			}
+			return null;
+		});
+		if (config == null) {
+			LOGGER.info("[config_all] {} not loaded, skipping the real mod save", modId);
+			ctx.runOnClient(mc -> Platform.setScreen(mc, null));
+			return;
+		}
+		java.nio.file.Path file = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve(modId + ".json");
+		boolean before = ctx.computeOnClient(mc -> config.getBooleanValue());
+		clickGui(ctx, screen -> screen.sidebar().centerOf(target[0]));
+		clickGui(ctx, screen -> screen.featureList().configButtonCenter((fi.dy.masa.malilib.config.IConfigBase) config));
+		ctx.runOnClient(mc -> Platform.setScreen(mc, null));
+		ctx.waitTicks(2);
+		String name = ((fi.dy.masa.malilib.config.IConfigBase) config).getName();
+		LOGGER.info("[config_all] {} {}/{}: {} -> {}, file says {}", modId, target[0].label(), name, before,
+			ctx.computeOnClient(mc -> config.getBooleanValue()), fileValue(file, name));
+		ctx.runOnClient(mc -> {
+			config.setBooleanValue(before);
+			fi.dy.masa.malilib.config.ConfigManager.getInstance().onConfigsChanged(modId);
+		});
+		LOGGER.info("[config_all] {} restored, file says {}", modId, fileValue(file, name));
+	}
+
+	private static String fileValue(java.nio.file.Path file, String name) {
+		try {
+			java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("\"" + java.util.regex.Pattern.quote(name) + "\"\\s*:\\s*([^,}\\s]+)")
+				.matcher(java.nio.file.Files.readString(file));
+			return matcher.find() ? matcher.group(1) : "missing";
+		} catch (java.io.IOException e) {
+			return e.toString();
+		}
+	}
+
+	private static AllModsGuiConfigs allScreenOf(net.minecraft.client.Minecraft mc) {
+		return (AllModsGuiConfigs) Platform.screen(mc);
+	}
+
+	private static MalilibMods.Category testCategory(LucidityGuiConfigs screen, String label) {
+		return ((AllModsGuiConfigs) screen).mods().mods().stream().filter(mod -> mod.id().equals(TestModConfigs.MOD_ID))
+			.flatMap(mod -> mod.categories().stream()).filter(category -> category.label().equals(label)).findFirst().orElseThrow();
+	}
+
+	private static fi.dy.masa.malilib.gui.widgets.WidgetDropDownList<?> dropDown(LucidityGuiConfigs screen) {
+		try {
+			java.lang.reflect.Field field = fi.dy.masa.malilib.gui.GuiConfigsBase.class.getDeclaredField("modSwitchWidget");
+			field.setAccessible(true);
+			return (fi.dy.masa.malilib.gui.widgets.WidgetDropDownList<?>) field.get(screen);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	private static int dropDownIndex(LucidityGuiConfigs screen, String modId) {
+		List<fi.dy.masa.malilib.util.data.ModInfo> mods = fi.dy.masa.malilib.registry.Registry.CONFIG_SCREEN.getAllModsWithConfigScreens();
+		LOGGER.info("[config_all] dropdown entries: {}", (Object) mods.stream().map(fi.dy.masa.malilib.util.data.ModInfo::modName).toList());
+		for (int i = 0; i < mods.size(); i++) {
+			if (mods.get(i).modId().equals(modId)) {
+				return i;
+			}
+		}
+		throw new IllegalStateException(modId + " is not in the dropdown");
+	}
+
+	private static int[] dropDownCenter(LucidityGuiConfigs screen, int index) {
+		fi.dy.masa.malilib.gui.widgets.WidgetDropDownList<?> widget = dropDown(screen);
+		int row = widget.getHeight();
+		return new int[]{widget.getX() + (widget.getWidth() - 10) / 2, widget.getY() + row / 2 + (index + 1) * row};
+	}
+
+	private static final class TestModConfigs implements fi.dy.masa.malilib.config.IConfigHandler {
+		static final String MOD_ID = "lucidity_test_mod";
+		static final fi.dy.masa.malilib.config.options.ConfigBoolean TOGGLE = new fi.dy.masa.malilib.config.options.ConfigBoolean("testModToggle", false, "Test toggle");
+		static final fi.dy.masa.malilib.config.options.ConfigInteger NUMBER = new fi.dy.masa.malilib.config.options.ConfigInteger("testModNumber", 5, 0, 10, "Test number");
+		static final fi.dy.masa.malilib.config.options.ConfigColor COLOR = new fi.dy.masa.malilib.config.options.ConfigColor("testModColor", "#FF00FF00", "Test color");
+		static final fi.dy.masa.malilib.config.options.ConfigHotkey HOTKEY = new fi.dy.masa.malilib.config.options.ConfigHotkey("testModHotkey", "", "Test hotkey");
+		static final fi.dy.masa.malilib.config.options.ConfigStringList LIST = new fi.dy.masa.malilib.config.options.ConfigStringList("testModList",
+			com.google.common.collect.ImmutableList.of("a", "b"), "Test list");
+		static int saves;
+		static boolean savedToggle;
+		private static boolean registered;
+
+		static void register() {
+			if (!registered) {
+				registered = true;
+				fi.dy.masa.malilib.config.ConfigManager.getInstance().registerConfigHandler(MOD_ID, new TestModConfigs());
+				fi.dy.masa.malilib.registry.Registry.CONFIG_SCREEN.registerConfigScreenFactory(
+					new fi.dy.masa.malilib.util.data.ModInfo(MOD_ID, "Test Mod", TestModGui::new));
+			}
+		}
+
+		@Override
+		public void load() {
+		}
+
+		@Override
+		public void save() {
+			saves++;
+			savedToggle = TOGGLE.getBooleanValue();
+			LOGGER.info("[config_all] test mod saved: toggle={} number={}", TOGGLE.getBooleanValue(), NUMBER.getIntegerValue());
+		}
+	}
+
+	public static final class TestModGui extends fi.dy.masa.malilib.gui.GuiConfigsBase {
+		enum Tab { ALL, GENERAL, VISUALS }
+
+		static Tab tab = Tab.GENERAL;
+
+		public TestModGui() {
+			super(10, 50, TestModConfigs.MOD_ID, null, "Test Mod");
+		}
+
+		@Override
+		public List<ConfigOptionWrapper> getConfigs() {
+			List<fi.dy.masa.malilib.config.IConfigBase> general = List.of(TestModConfigs.NUMBER, TestModConfigs.HOTKEY, TestModConfigs.LIST);
+			List<fi.dy.masa.malilib.config.IConfigBase> visuals = List.of(TestModConfigs.TOGGLE, TestModConfigs.COLOR);
+			return switch (tab) {
+				case ALL -> ConfigOptionWrapper.createFor(java.util.stream.Stream.concat(general.stream(), visuals.stream()).toList());
+				case GENERAL -> ConfigOptionWrapper.createFor(general);
+				case VISUALS -> ConfigOptionWrapper.createFor(visuals);
+			};
+		}
 	}
 
 	private static void fireHotkey(fi.dy.masa.malilib.hotkeys.IKeybind keybind, fi.dy.masa.malilib.hotkeys.KeyAction action) {

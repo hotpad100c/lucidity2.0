@@ -98,6 +98,10 @@ fabricApi {
 
 dependencies {
     if (project.hasProperty("gametestSodium")) "gametestRuntimeOnly"("maven.modrinth:sodium:${property("deps.sodium_version")}")
+    if (project.hasProperty("gametestMasaMods")) {
+        "gametestRuntimeOnly"("maven.modrinth:tweakeroo:${property("deps.tweakeroo_version")}")
+        "gametestRuntimeOnly"("maven.modrinth:minihud:${property("deps.minihud_version")}")
+    }
 }
 java {
     withSourcesJar()

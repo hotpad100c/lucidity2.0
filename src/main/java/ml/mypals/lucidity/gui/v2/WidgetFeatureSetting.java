@@ -1,6 +1,9 @@
 package ml.mypals.lucidity.gui.v2;
 
+import fi.dy.masa.malilib.config.IConfigBase;
+import fi.dy.masa.malilib.gui.button.ButtonBase;
 import fi.dy.masa.malilib.gui.interfaces.IKeybindConfigGui;
+import fi.dy.masa.malilib.gui.widgets.WidgetBase;
 import fi.dy.masa.malilib.gui.widgets.WidgetConfigOption;
 import fi.dy.masa.malilib.render.GuiContext;
 
@@ -29,6 +32,19 @@ final class WidgetFeatureSetting extends WidgetConfigOption {
     @Override
     protected void addConfigComment(int x, int y, int width, int height, String comment) {
         super.addConfigComment(x, y, width, height, this.clippedName == null ? comment : this.clippedName + "\n" + comment);
+    }
+
+    IConfigBase config() {
+        return this.wrapper.getConfig();
+    }
+
+    int[] buttonCenter() {
+        for (WidgetBase widget : this.subWidgets) {
+            if (widget instanceof ButtonBase button) {
+                return new int[]{button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2};
+            }
+        }
+        return null;
     }
 
     @Override
