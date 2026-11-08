@@ -75,6 +75,11 @@ public class VisualizerColors{
     public static final ConfigColor NEAR_TRAJECTORY_COLOR =
             register("near_trajectory_color",Color.CYAN);
 
+    public static final ConfigColor PLACEMENT_PREVIEW_COLOR =
+            register("placement_preview_color",new Color(255, 255, 255, 150));
+    public static final ConfigColor FLUID_FLOW_PREVIEW_COLOR =
+            register("fluid_flow_preview_color",new Color(255, 255, 255, 150));
+
     public static ConfigColor register(String name, Color defaultValue) {
         return register(new ConfigColor(name, toHexRGBA(defaultValue)).apply(COLORS_KEY));
     }

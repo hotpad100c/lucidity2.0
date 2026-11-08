@@ -145,6 +145,30 @@ public class LucidityConfigs implements IConfigHandler
                 0f,
                 1f
         ).apply(GENERIC_KEY);
+        public static final ConfigBoolean PLACEMENT_PREVIEW_NEIGHBORS = new ConfigBoolean(
+                "placement_preview_neighbors",
+                true
+        ).apply(GENERIC_KEY);
+        public static final ConfigBoolean PLACEMENT_PREVIEW_SEE_THROUGH = new ConfigBoolean(
+                "placement_preview_see_through",
+                false
+        ).apply(GENERIC_KEY);
+        public static final ConfigBoolean FLUID_FLOW_PREVIEW_SEE_THROUGH = new ConfigBoolean(
+                "fluid_flow_preview_see_through",
+                true
+        ).apply(GENERIC_KEY);
+        public static final ConfigInteger FLUID_FLOW_PREVIEW_MAX_BLOCKS = new ConfigInteger(
+                "fluid_flow_preview_max_blocks",
+                2048,
+                16,
+                32768
+        ).apply(GENERIC_KEY);
+        public static final ConfigInteger FLUID_FLOW_PREVIEW_RADIUS = new ConfigInteger(
+                "fluid_flow_preview_radius",
+                32,
+                1,
+                128
+        ).apply(GENERIC_KEY);
 
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
                 OPEN_CONFIG_GUI,
@@ -161,7 +185,12 @@ public class LucidityConfigs implements IConfigHandler
                 TREE_GROWTH_SPACE_RANGE,
                 BLOCK_TOOLTIP_ATTRIBUTES,
                 ENHANCED_WORLD_BORDER_DISTANCE,
-                ENHANCED_WORLD_BORDER_ALPHA
+                ENHANCED_WORLD_BORDER_ALPHA,
+                PLACEMENT_PREVIEW_NEIGHBORS,
+                PLACEMENT_PREVIEW_SEE_THROUGH,
+                FLUID_FLOW_PREVIEW_SEE_THROUGH,
+                FLUID_FLOW_PREVIEW_MAX_BLOCKS,
+                FLUID_FLOW_PREVIEW_RADIUS
         );
         public static final List<IHotkey> HOTKEY_LIST = ImmutableList.of(
                 OPEN_CONFIG_GUI

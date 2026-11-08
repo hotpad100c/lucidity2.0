@@ -13,6 +13,7 @@ import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
 import ml.mypals.lucidity.init.LucidityInit;
 import ml.mypals.lucidity.features.netherPosCaculator.NetherPosCaculatorManager;
 import ml.mypals.lucidity.features.portalPreview.PortalPreviewManager;
+import ml.mypals.lucidity.features.blockPreview.BlockPreviewManager;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -73,6 +74,7 @@ public class Lucidity implements ModInitializer {
 
         FluidSourceResourceLoader.init();
         PortalPreviewManager.init();
+        BlockPreviewManager.init();
         AdvancedAdvancedTooltip.register();
         ArrowCameraManager.init();
 

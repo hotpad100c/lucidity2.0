@@ -31,6 +31,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.mixin.client.gametest.ClientLevelAccessor;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -46,6 +47,11 @@ import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownExper
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.EmptyLevelChunk;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FlowingFluid;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -101,6 +107,8 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "arrow_camera", () -> arrowCamera(ctx, sp));
 			scene(ctx, "trajectory", () -> trajectory(ctx, sp));
 			scene(ctx, "enhanced_world_border", () -> enhancedWorldBorder(ctx, sp));
+			scene(ctx, "placement_preview", () -> placementPreview(ctx, sp));
+			scene(ctx, "fluid_flow_preview", () -> fluidFlowPreview(ctx, sp));
 			scene(ctx, "config_screen", () -> configScreen(ctx));
 		}
 
@@ -630,6 +638,216 @@ public class RenderingGameTest implements FabricClientGameTest {
 		logKeyPresses(ctx, "released all");
 		shot(ctx, "key_presses_released");
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.RENDER_KEY_PRESSES, false));
+	}
+
+	private static void placementPreview(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 50000;
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 8, Y - 1, -8, x + 8, Y, 8, "stone"));
+		server.runCommand(fill(x - 8, Y + 1, -8, x + 8, Y + 6, 8, "air"));
+		server.runCommand(setblock(x + 2, Y + 1, 0, "stone"));
+		server.runCommand(setblock(x, Y + 1, -2, "oak_stairs[facing=east]"));
+		server.runCommand(setblock(x + 4, Y + 1, 3, "oak_fence"));
+		server.runCommand("gamemode creative @p");
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.PLACEMENT_PREVIEW, true));
+		try {
+			settle(ctx);
+			Direction up = Direction.UP;
+			placementCase(ctx, server, "slab_bottom", "oak_slab", new BlockPos(x - 2, Y, 0), up, new Vec3(x - 1.5, Y + 1.0, 0.5),
+				Map.of(new BlockPos(x - 2, Y + 1, 0), "type=bottom"));
+			placementCase(ctx, server, "slab_top", "oak_slab", new BlockPos(x + 2, Y + 1, 0), Direction.WEST, new Vec3(x + 2.0, Y + 1.75, 0.5),
+				Map.of(new BlockPos(x + 1, Y + 1, 0), "type=top"));
+			placementCase(ctx, server, "stairs_straight", "oak_stairs", new BlockPos(x - 2, Y, -3), up, new Vec3(x - 1.5, Y + 1.0, -2.5),
+				Map.of(new BlockPos(x - 2, Y + 1, -3), "facing=north,half=bottom,shape=straight"));
+			placementCase(ctx, server, "stairs_corner", "oak_stairs", new BlockPos(x, Y, -1), up, new Vec3(x + 0.5, Y + 1.0, -0.5),
+				Map.of(new BlockPos(x, Y + 1, -1), "facing=north,half=bottom,shape=outer_right"));
+			placementCase(ctx, server, "fence", "oak_fence", new BlockPos(x + 3, Y, 3), up, new Vec3(x + 3.5, Y + 1.0, 3.5),
+				Map.of(new BlockPos(x + 3, Y + 1, 3), "east=true", new BlockPos(x + 4, Y + 1, 3), "west=true"));
+			placementCase(ctx, server, "door", "oak_door", new BlockPos(x - 4, Y, 3), up, new Vec3(x - 3.5, Y + 1.0, 3.5),
+				Map.of(new BlockPos(x - 4, Y + 1, 3), "facing=north,half=lower", new BlockPos(x - 4, Y + 2, 3), "facing=north,half=upper"));
+		} finally {
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.PLACEMENT_PREVIEW, false));
+			holdItem(server, "air");
+			server.runCommand("gamemode spectator @p");
+		}
+	}
+
+	private static void placementCase(ClientGameTestContext ctx, TestServerContext server, String label, String item, BlockPos clicked, Direction face, Vec3 location,
+		Map<BlockPos, String> expected) {
+		holdItem(server, item);
+		Vec3 away = face == Direction.UP ? new Vec3(0, 2.6, 2.6) : new Vec3(face.getStepX() * 3.0, 0.4, face.getStepZ() * 3.0);
+		aim(ctx, server, location.add(away), location);
+		BlockHitResult hit = new BlockHitResult(location, face, clicked, false);
+		Map<BlockPos, BlockState> predicted = ctx.computeOnClient(mc ->
+			ml.mypals.lucidity.features.blockPreview.PlacementPredictor.predict(mc.level, mc.player, InteractionHand.MAIN_HAND, hit, true));
+		String aimed = ctx.computeOnClient(mc -> mc.hitResult instanceof BlockHitResult block ? block.getBlockPos().toShortString() + " " + block.getDirection() : String.valueOf(mc.hitResult));
+		Map<BlockPos, BlockState> shown = ctx.computeOnClient(mc -> Map.copyOf(ml.mypals.lucidity.features.blockPreview.BlockPreviewManager.shownPlacement()));
+		LOGGER.info("[placement] {}: crosshair {} predicted {}", label, aimed, describe(predicted));
+		for (Map.Entry<BlockPos, String> entry : expected.entrySet()) {
+			BlockState state = predicted.get(entry.getKey());
+			boolean matches = state != null;
+			for (String property : entry.getValue().split(",")) {
+				matches &= state != null && state.toString().contains(property);
+			}
+			check(matches, label + " predicts " + entry.getValue() + " at " + entry.getKey().toShortString());
+		}
+		check(shown.equals(predicted), label + " shows the predicted blocks for the crosshair");
+		java.nio.file.Path on = shot(ctx, "placement_preview_" + label);
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.PLACEMENT_PREVIEW, false));
+		ctx.waitTicks(3);
+		java.nio.file.Path off = shot(ctx, "placement_preview_" + label + "_off");
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.PLACEMENT_PREVIEW, true));
+		check(changedPixels(off, on) > 0, label + " preview is drawn");
+
+		ctx.runOnClient(mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit));
+		ctx.waitTicks(5);
+		Map<BlockPos, String> actual = server.computeOnServer(s -> {
+			Map<BlockPos, String> states = new java.util.LinkedHashMap<>();
+			predicted.keySet().forEach(pos -> states.put(pos, s.overworld().getBlockState(pos).toString()));
+			return states;
+		});
+		int mismatches = 0;
+		for (Map.Entry<BlockPos, BlockState> entry : predicted.entrySet()) {
+			if (!entry.getValue().toString().equals(actual.get(entry.getKey()))) {
+				mismatches++;
+				LOGGER.info("[placement] {}: {} predicted {} but vanilla placed {}", label, entry.getKey().toShortString(), entry.getValue(), actual.get(entry.getKey()));
+			}
+		}
+		check(mismatches == 0, label + " prediction matches what vanilla places");
+	}
+
+	private static void fluidFlowPreview(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 51000;
+		goTo(ctx, sp, x + 24, 0);
+		server.runCommand(fill(x - 12, Y - 5, -12, x + 60, Y, 12, "stone"));
+		server.runCommand(fill(x - 12, Y + 1, -12, x + 60, Y + 6, 12, "air"));
+		int pit = x + 20;
+		server.runCommand(fill(pit + 2, Y - 3, 0, pit + 2, Y, 0, "air"));
+		int lanes = x + 32;
+		server.runCommand(fill(lanes - 1, Y + 1, -1, lanes + 6, Y + 1, 1, "stone"));
+		server.runCommand(fill(lanes, Y + 1, 0, lanes + 2, Y + 1, 0, "air"));
+		server.runCommand(fill(lanes - 1, Y + 1, 4, lanes + 6, Y + 1, 6, "stone"));
+		server.runCommand(fill(lanes, Y + 1, 5, lanes + 6, Y + 1, 5, "air"));
+		server.runCommand(setblock(lanes + 2, Y + 1, 5, "smooth_stone_slab"));
+		int lava = x + 48;
+		server.runCommand("gamemode creative @p");
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.FLUID_FLOW_PREVIEW, true));
+		try {
+			settle(ctx);
+			FlowingFluid water = (FlowingFluid) Fluids.WATER;
+
+			Map<BlockPos, BlockState> flat = fluidCase(ctx, server, "flat", "water_bucket", water, new BlockPos(x, Y + 1, 0), 80);
+			check(flat.size() == 113, "flat water fills a diamond of 113 blocks");
+			check(amount(flat, x + 3, Y + 1, 0) == 5 && amount(flat, x + 7, Y + 1, 0) == 1 && amount(flat, x + 8, Y + 1, 0) == 0, "flat water loses one level per block");
+
+			Map<BlockPos, BlockState> hole = fluidCase(ctx, server, "pit", "water_bucket", water, new BlockPos(pit, Y + 1, 0), 80);
+			check(amount(hole, pit - 1, Y + 1, 0) == 0 && amount(hole, pit, Y + 1, -1) == 0, "water only flows towards the pit");
+			BlockState bottom = hole.get(new BlockPos(pit + 2, Y - 3, 0));
+			check(bottom != null && bottom.getFluidState().getValue(FlowingFluid.FALLING), "water falls to the bottom of the pit");
+
+			check(fluidCase(ctx, server, "blocked_wall", "water_bucket", water, new BlockPos(lanes, Y + 1, 0), 80).size() == 3,
+				"a stone wall stops the water after three blocks");
+			check(fluidCase(ctx, server, "blocked_slab", "water_bucket", water, new BlockPos(lanes, Y + 1, 5), 80).size() == 2,
+				"flowing water does not enter a slab");
+
+			Map<BlockPos, BlockState> lavaCells = fluidCase(ctx, server, "lava", "lava_bucket", (FlowingFluid) Fluids.LAVA, new BlockPos(lava, Y + 1, 0), 260);
+			check(lavaCells.size() == 25 && amount(lavaCells, lava + 3, Y + 1, 0) == 2 && amount(lavaCells, lava + 4, Y + 1, 0) == 0,
+				"overworld lava reaches three blocks, losing two levels per block");
+		} finally {
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.FLUID_FLOW_PREVIEW, false));
+			holdItem(server, "air");
+			server.runCommand("gamemode spectator @p");
+		}
+	}
+
+	private static Map<BlockPos, BlockState> fluidCase(ClientGameTestContext ctx, TestServerContext server, String label, String bucket,
+		FlowingFluid fluid, BlockPos source, int ticks) {
+		holdItem(server, bucket);
+		Vec3 target = new Vec3(source.getX() + 0.5, source.getY(), source.getZ() + 0.5);
+		aim(ctx, server, target.add(0, 3.6, 1.0), target);
+		var result = ctx.computeOnClient(mc -> {
+			long start = System.nanoTime();
+			var simulated = ml.mypals.lucidity.features.blockPreview.FluidFlowSimulator.simulate(mc.level, fluid, source, fluid.defaultFluidState().createLegacyBlock(), 2048, 32);
+			LOGGER.info("[fluid] {}: simulated in {} us", label, (System.nanoTime() - start) / 1000);
+			return simulated;
+		});
+		Map<BlockPos, BlockState> cells = result.changed();
+		LOGGER.info("[fluid] {}: {} cells, {} steps, truncated={}, furthest hop {}: {}", label, cells.size(), result.steps(), result.truncated(),
+			result.hops().values().stream().mapToInt(Integer::intValue).max().orElse(0), describeRelative(source, cells));
+
+		BlockPos aimed = ctx.computeOnClient(mc -> {
+			var resolved = mc.hitResult instanceof BlockHitResult block ? ml.mypals.lucidity.features.blockPreview.BlockPreviewManager.fluidSource(mc.level, mc.player, block) : null;
+			return resolved == null ? null : resolved.pos();
+		});
+		check(source.equals(aimed), label + " bucket would pour at " + source.toShortString());
+		Map<BlockPos, BlockState> shown = ctx.computeOnClient(mc -> Map.copyOf(ml.mypals.lucidity.features.blockPreview.BlockPreviewManager.shownFluid()));
+		check(shown.equals(cells), label + " shows the simulated fluid");
+		java.nio.file.Path on = shot(ctx, "fluid_flow_preview_" + label);
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.FLUID_FLOW_PREVIEW, false));
+		ctx.waitTicks(3);
+		java.nio.file.Path off = shot(ctx, "fluid_flow_preview_" + label + "_off");
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.FLUID_FLOW_PREVIEW, true));
+		check(changedPixels(off, on) > 0, label + " preview is drawn");
+
+		holdItem(server, "air");
+		String block = bucket.replace("_bucket", "");
+		server.runCommand(setblock(source.getX(), source.getY(), source.getZ(), block));
+		ctx.waitTicks(ticks);
+		List<String> mismatches = server.computeOnServer(s -> {
+			List<String> found = new java.util.ArrayList<>();
+			for (BlockPos pos : BlockPos.betweenClosed(source.offset(-9, -6, -9), source.offset(9, 1, 9))) {
+				FluidState actual = s.overworld().getFluidState(pos);
+				FluidState predicted = cells.containsKey(pos) ? cells.get(pos).getFluidState() : Fluids.EMPTY.defaultFluidState();
+				if (!actual.equals(predicted)) {
+					found.add(pos.subtract(source).toShortString() + " predicted " + fluidText(predicted) + " vanilla " + fluidText(actual));
+				}
+			}
+			return found;
+		});
+		LOGGER.info("[fluid] {}: {} differences from vanilla after {} ticks {}", label, mismatches.size(), ticks, mismatches);
+		server.runCommand(fill(source.getX() - 9, source.getY() - 6, source.getZ() - 9, source.getX() + 9, source.getY() + 1, source.getZ() + 9, "air replace " + block));
+		ctx.waitTicks(5);
+		check(mismatches.isEmpty(), label + " prediction matches vanilla flow");
+		return cells;
+	}
+
+	private static int amount(Map<BlockPos, BlockState> cells, int x, int y, int z) {
+		BlockState state = cells.get(new BlockPos(x, y, z));
+		return state == null ? 0 : state.getFluidState().getAmount();
+	}
+
+	private static String fluidText(FluidState fluid) {
+		if (fluid.isEmpty()) {
+			return "-";
+		}
+		return (fluid.isSource() ? "S" : String.valueOf(fluid.getAmount())) + (fluid.getValue(FlowingFluid.FALLING) ? "f" : "");
+	}
+
+	private static String describeRelative(BlockPos source, Map<BlockPos, BlockState> cells) {
+		StringBuilder text = new StringBuilder();
+		cells.entrySet().stream()
+			.sorted(java.util.Comparator.<Map.Entry<BlockPos, BlockState>>comparingInt(entry -> -entry.getKey().getY())
+				.thenComparingInt(entry -> entry.getKey().getX()).thenComparingInt(entry -> entry.getKey().getZ()))
+			.forEach(entry -> text.append(entry.getKey().subtract(source).toShortString().replace(" ", "")).append('=')
+				.append(fluidText(entry.getValue().getFluidState())).append(' '));
+		return text.toString().trim();
+	}
+
+	private static String describe(Map<BlockPos, BlockState> states) {
+		StringBuilder text = new StringBuilder();
+		states.forEach((pos, state) -> text.append(pos.toShortString()).append(" -> ").append(state).append("; "));
+		return text.toString();
+	}
+
+	private static void aim(ClientGameTestContext ctx, TestServerContext server, Vec3 eye, Vec3 target) {
+		Vec3 delta = target.subtract(eye);
+		float yaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
+		float pitch = (float) -Math.toDegrees(Math.atan2(delta.y, Math.sqrt(delta.x * delta.x + delta.z * delta.z)));
+		server.runCommand("time set 6000");
+		server.runCommand("tp @p " + eye.x + " " + (eye.y - 1.62) + " " + eye.z + " " + yaw + " " + pitch);
+		ctx.waitTicks(6);
 	}
 
 	private static void enhancedWorldBorder(ClientGameTestContext ctx, TestSingleplayerContext sp) {
