@@ -649,6 +649,8 @@ public class RenderingGameTest implements FabricClientGameTest {
 		server.runCommand(setblock(x + 2, Y + 1, 0, "stone"));
 		server.runCommand(setblock(x, Y + 1, -2, "oak_stairs[facing=east]"));
 		server.runCommand(setblock(x + 4, Y + 1, 3, "oak_fence"));
+		server.runCommand(setblock(x + 6, Y + 1, -3, "stone"));
+		server.runCommand(setblock(x + 6, Y + 2, -3, "rail"));
 		server.runCommand("gamemode creative @p");
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.PLACEMENT_PREVIEW, true));
 		try {
@@ -666,6 +668,8 @@ public class RenderingGameTest implements FabricClientGameTest {
 				Map.of(new BlockPos(x + 3, Y + 1, 3), "east=true", new BlockPos(x + 4, Y + 1, 3), "west=true"));
 			placementCase(ctx, server, "door", "oak_door", new BlockPos(x - 4, Y, 3), up, new Vec3(x - 3.5, Y + 1.0, 3.5),
 				Map.of(new BlockPos(x - 4, Y + 1, 3), "facing=north,half=lower", new BlockPos(x - 4, Y + 2, 3), "facing=north,half=upper"));
+			placementCase(ctx, server, "rail_slope", "rail", new BlockPos(x + 5, Y, -3), up, new Vec3(x + 5.5, Y + 1.0, -2.5),
+				Map.of(new BlockPos(x + 5, Y + 1, -3), "shape=ascending_east", new BlockPos(x + 6, Y + 2, -3), "shape=east_west"));
 		} finally {
 			ctx.runOnClient(mc -> setToggle(FeatureToggle.PLACEMENT_PREVIEW, false));
 			holdItem(server, "air");

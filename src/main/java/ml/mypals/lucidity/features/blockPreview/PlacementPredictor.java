@@ -15,6 +15,7 @@ import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -60,16 +61,23 @@ public final class PlacementPredictor {
 		Map<BlockPos, BlockState> result = new LinkedHashMap<>();
 		result.put(pos, placed);
 		addOtherParts(level, pos, placed, result);
-		if (!neighbors) {
-			return result;
-		}
 
 		Long2ObjectMap<BlockState> overlay = new Long2ObjectOpenHashMap<>();
 		result.forEach((part, state) -> overlay.put(part.asLong(), state));
 		LevelReader view = PreviewLevel.of(level, overlay);
+		Map<BlockPos, BlockState> changed = new LinkedHashMap<>();
+		if (placed.getBlock() instanceof BaseRailBlock) {
+			Map<BlockPos, BlockState> written = new LinkedHashMap<>();
+			RailPlacement.place(view, overlay, written, pos, level.hasNeighborSignal(pos));
+			written.forEach((at, state) -> (result.containsKey(at) ? result : changed).put(at, state));
+		}
+
+		if (!neighbors) {
+			return result;
+		}
+
 		RandomSource random = RandomSource.create(0);
 		List<BlockPos> parts = List.copyOf(result.keySet());
-		Map<BlockPos, BlockState> changed = new LinkedHashMap<>();
 
 		for (BlockPos part : parts) {
 			for (Direction direction : Direction.values()) {
