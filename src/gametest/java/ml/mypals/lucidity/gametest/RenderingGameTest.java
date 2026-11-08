@@ -407,12 +407,21 @@ public class RenderingGameTest implements FabricClientGameTest {
 		server.runCommand(fill(x - 6, Y, -6, x + 6, Y, 6, "grass_block"));
 		server.runCommand(setblock(x + 2, Y + 1, 2, "chest"));
 		server.runCommand("summon minecraft:husk " + (x - 1.5) + " " + (Y + 1) + " 2.5 {NoAI:1b,PersistenceRequired:1b}");
+		server.runCommand(setblock(x + 4, Y + 1, 0, "oak_sapling"));
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.TREE_GROWTH_SPACE_VISUALIZE, true));
 		look(ctx, server, x, Y + 2, -5, 0, 15);
 		ctx.runOnClient(mc -> setIrisShaders(java.nio.file.Path.of(pack), true));
 		ctx.waitTicks(40);
 		settle(ctx);
 		shot(ctx, "iris_shaders_on");
-		ctx.runOnClient(mc -> setIrisShaders(null, false));
+		ctx.runOnClient(mc -> ml.mypals.lucidity.features.shaderBypass.BypassTarget.RYANS_RENDERING_KIT.config().setBooleanValue(false));
+		ctx.waitTicks(5);
+		shot(ctx, "iris_shaders_on_rrk_not_bypassed");
+		ctx.runOnClient(mc -> ml.mypals.lucidity.features.shaderBypass.BypassTarget.RYANS_RENDERING_KIT.config().setBooleanValue(true));
+		ctx.runOnClient(mc -> {
+			setIrisShaders(null, false);
+			setToggle(FeatureToggle.TREE_GROWTH_SPACE_VISUALIZE, false);
+		});
 		ctx.waitTicks(20);
 	}
 
