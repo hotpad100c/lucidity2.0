@@ -1,7 +1,6 @@
 package ml.mypals.lucidity.features.blockPreview;
 
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
-import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import ml.mypals.lucidity.Lucidity;
 import ml.mypals.lucidity.mixin.features.blockPreview.BlockItemInvoker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -14,8 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -24,32 +21,37 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.LinkedHashMap;
-import java.util.List;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 
 public final class PlacementPredictor {
 	private PlacementPredictor() {
 	}
 
-	public static Map<BlockPos, BlockState> predict(Level level, Player player, InteractionHand hand, BlockHitResult hit, boolean neighbors) {
+	public record Prediction(Map<BlockPos, BlockState> placed, Map<BlockPos, BlockState> removed) {
+		public static final Prediction EMPTY = new Prediction(Map.of(), Map.of());
+	}
+
+	public static Prediction predict(Level level, Player player, InteractionHand hand, BlockHitResult hit, boolean others) {
 		ItemStack stack = player.getItemInHand(hand);
 		if (!(stack.getItem() instanceof BlockItem item) || !item.getBlock().isEnabled(level.enabledFeatures())) {
-			return Map.of();
+			return Prediction.EMPTY;
 		}
 
 		BlockPlaceContext context = new BlockPlaceContext(player, hand, stack, hit);
 		if (!context.canPlace()) {
-			return Map.of();
+			return Prediction.EMPTY;
 		}
 
 		context = item.updatePlacementContext(context);
 		if (context == null) {
-			return Map.of();
+			return Prediction.EMPTY;
 		}
 
 		BlockState placed = ((BlockItemInvoker) item).lucidity$getPlacementState(context);
 		if (placed == null) {
-			return Map.of();
+			return Prediction.EMPTY;
 		}
 
 		BlockPos pos = context.getClickedPos();
@@ -58,62 +60,63 @@ public final class PlacementPredictor {
 			placed = properties.apply(placed);
 		}
 
-		Map<BlockPos, BlockState> result = new LinkedHashMap<>();
-		result.put(pos, placed);
-		addOtherParts(level, pos, placed, result);
+		Map<BlockPos, BlockState> parts = new LinkedHashMap<>();
+		parts.put(pos, placed);
+		addOtherParts(level, pos, placed, parts);
 
-		Long2ObjectMap<BlockState> overlay = new Long2ObjectOpenHashMap<>();
-		result.forEach((part, state) -> overlay.put(part.asLong(), state));
-		LevelReader view = PreviewLevel.of(level, overlay);
-		Map<BlockPos, BlockState> changed = new LinkedHashMap<>();
-		if (placed.getBlock() instanceof BaseRailBlock) {
-			Map<BlockPos, BlockState> written = new LinkedHashMap<>();
-			RailPlacement.place(view, overlay, written, pos, level.hasNeighborSignal(pos));
-			written.forEach((at, state) -> (result.containsKey(at) ? result : changed).put(at, state));
+		PreviewSandbox sandbox = new PreviewSandbox(level);
+		parts.forEach(sandbox::set);
+		try {
+			PlacementEffects.onPlace(sandbox, pos);
+			updateShapes(sandbox, Set.copyOf(sandbox.changed().keySet()));
+			PlacementEffects.afterPlace(sandbox, pos);
+			RedstonePreview.settle(sandbox);
+		}
+		catch (RuntimeException exception) {
+			if (!warned) {
+				warned = true;
+				Lucidity.LOGGER.warn("Placement preview could not follow every update of {}", placed, exception);
+			}
 		}
 
-		if (!neighbors) {
-			return result;
-		}
+		return sandbox.prediction(at -> others || parts.containsKey(at));
+	}
 
+	private static boolean warned;
+
+	private static void updateShapes(PreviewSandbox sandbox, Set<BlockPos> sources) {
 		RandomSource random = RandomSource.create(0);
-		List<BlockPos> parts = List.copyOf(result.keySet());
-
-		for (BlockPos part : parts) {
+		Set<BlockPos> neighbors = new LinkedHashSet<>();
+		for (BlockPos source : sources) {
 			for (Direction direction : Direction.values()) {
-				BlockPos neighbor = part.relative(direction);
-				if (result.containsKey(neighbor)) {
+				BlockPos neighbor = source.relative(direction);
+				if (sources.contains(neighbor)) {
 					continue;
 				}
 
-				BlockState before = view.getBlockState(neighbor);
-				BlockState after = before.updateShape(view, PreviewLevel.NO_TICKS, neighbor, direction.getOpposite(), part, result.get(part), random);
+				BlockState before = sandbox.get(neighbor);
+				BlockState after = before.updateShape(sandbox.view, PreviewLevel.NO_TICKS, neighbor, direction.getOpposite(), source, sandbox.get(source), random);
 				if (after != before) {
-					changed.put(neighbor, after);
-					overlay.put(neighbor.asLong(), after);
+					sandbox.set(neighbor, after);
+					neighbors.add(neighbor);
 				}
 			}
 		}
 
-		for (Map.Entry<BlockPos, BlockState> entry : changed.entrySet()) {
-			for (BlockPos part : parts) {
-				for (Direction direction : Direction.values()) {
-					if (!part.relative(direction).equals(entry.getKey())) {
-						continue;
-					}
+		for (BlockPos neighbor : neighbors) {
+			for (Direction direction : Direction.values()) {
+				BlockPos source = neighbor.relative(direction);
+				if (!sources.contains(source)) {
+					continue;
+				}
 
-					BlockState before = result.get(part);
-					BlockState after = before.updateShape(view, PreviewLevel.NO_TICKS, part, direction, entry.getKey(), entry.getValue(), random);
-					if (after != before) {
-						result.put(part, after);
-						overlay.put(part.asLong(), after);
-					}
+				BlockState before = sandbox.get(source);
+				BlockState after = before.updateShape(sandbox.view, PreviewLevel.NO_TICKS, source, direction.getOpposite(), neighbor, sandbox.get(neighbor), random);
+				if (after != before) {
+					sandbox.set(source, after);
 				}
 			}
 		}
-
-		result.putAll(changed);
-		return result;
 	}
 
 	private static void addOtherParts(Level level, BlockPos pos, BlockState placed, Map<BlockPos, BlockState> result) {

@@ -47,6 +47,7 @@ import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownExper
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownSplashPotion;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.chunk.EmptyLevelChunk;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.FluidState;
@@ -644,13 +645,27 @@ public class RenderingGameTest implements FabricClientGameTest {
 		TestServerContext server = sp.getServer();
 		int x = 50000;
 		goTo(ctx, sp, x, 0);
-		server.runCommand(fill(x - 8, Y - 1, -8, x + 8, Y, 8, "stone"));
-		server.runCommand(fill(x - 8, Y + 1, -8, x + 8, Y + 6, 8, "air"));
+		server.runCommand(fill(x - 16, Y - 1, -12, x + 16, Y, 12, "stone"));
+		server.runCommand(fill(x - 16, Y + 1, -12, x + 16, Y + 6, 12, "air"));
 		server.runCommand(setblock(x + 2, Y + 1, 0, "stone"));
 		server.runCommand(setblock(x, Y + 1, -2, "oak_stairs[facing=east]"));
 		server.runCommand(setblock(x + 4, Y + 1, 3, "oak_fence"));
 		server.runCommand(setblock(x + 6, Y + 1, -3, "stone"));
 		server.runCommand(setblock(x + 6, Y + 2, -3, "rail"));
+		server.runCommand(setblock(x - 6, Y + 1, -7, "stone"));
+		server.runCommand(setblock(x - 6, Y + 1, -3, "stone"));
+		server.runCommand(setblock(x - 6, Y + 1, -6, "tripwire_hook[facing=south]"));
+		server.runCommand(setblock(x - 6, Y + 1, -5, "tripwire"));
+		server.runCommand(setblock(x - 1, Y + 1, 6, "redstone_lamp"));
+		server.runCommand(setblock(x + 1, Y + 1, 6, "copper_bulb"));
+		server.runCommand(fill(x, Y + 1, 7, x, Y + 1, 8, "powered_rail[shape=north_south]"));
+		server.runCommand(setblock(x, Y + 2, 6, "oak_trapdoor"));
+		server.runCommand(fill(x, Y + 1, 4, x, Y + 1, 5, "redstone_wire"));
+		server.runCommand(fill(x - 14, Y + 1, -2, x - 10, Y + 1, 2, "stone"));
+		server.runCommand(fill(x - 13, Y + 1, -1, x - 11, Y + 1, 1, "water"));
+		server.runCommand(fill(x + 12, Y + 1, 0, x + 12, Y + 2, 0, "iron_block"));
+		server.runCommand(fill(x + 11, Y + 2, 0, x + 13, Y + 2, 0, "iron_block"));
+		server.runCommand(setblock(x + 12, Y + 1, -6, "redstone_block"));
 		server.runCommand("gamemode creative @p");
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.PLACEMENT_PREVIEW, true));
 		try {
@@ -670,6 +685,21 @@ public class RenderingGameTest implements FabricClientGameTest {
 				Map.of(new BlockPos(x - 4, Y + 1, 3), "facing=north,half=lower", new BlockPos(x - 4, Y + 2, 3), "facing=north,half=upper"));
 			placementCase(ctx, server, "rail_slope", "rail", new BlockPos(x + 5, Y, -3), up, new Vec3(x + 5.5, Y + 1.0, -2.5),
 				Map.of(new BlockPos(x + 5, Y + 1, -3), "shape=ascending_east", new BlockPos(x + 6, Y + 2, -3), "shape=east_west"));
+			placementCase(ctx, server, "tripwire_hook", "tripwire_hook", new BlockPos(x - 6, Y + 1, -3), Direction.NORTH, new Vec3(x - 5.5, Y + 1.5, -3.0),
+				new Vec3(2.5, 0.8, -2.5), Map.of(new BlockPos(x - 6, Y + 1, -4), "facing=north,powered=false,attached=true",
+					new BlockPos(x - 6, Y + 1, -6), "attached=true", new BlockPos(x - 6, Y + 1, -5), "attached=true"));
+			placementCase(ctx, server, "redstone", "redstone_block", new BlockPos(x, Y, 6), up, new Vec3(x + 0.5, Y + 1.0, 6.5), Map.of(
+				new BlockPos(x - 1, Y + 1, 6), "lit=true", new BlockPos(x + 1, Y + 1, 6), "lit=true,powered=true",
+				new BlockPos(x, Y + 1, 7), "powered=true", new BlockPos(x, Y + 1, 8), "powered=true", new BlockPos(x, Y + 2, 6), "open=true",
+				new BlockPos(x, Y + 1, 5), "power=15", new BlockPos(x, Y + 1, 4), "power=14"));
+			placementCase(ctx, server, "sponge", "sponge", new BlockPos(x - 12, Y, 0), up, new Vec3(x - 11.5, Y + 1.0, 0.5),
+				Map.of(new BlockPos(x - 12, Y + 1, 0), "wet_sponge", new BlockPos(x - 13, Y + 1, -1), REMOVED, new BlockPos(x - 11, Y + 1, 1), REMOVED));
+			placementCase(ctx, server, "iron_golem", "carved_pumpkin", new BlockPos(x + 12, Y + 2, 0), up, new Vec3(x + 12.5, Y + 3.0, 0.5),
+				Map.of(new BlockPos(x + 12, Y + 3, 0), REMOVED, new BlockPos(x + 12, Y + 1, 0), REMOVED, new BlockPos(x + 11, Y + 2, 0), REMOVED));
+			server.runCommand("kill @e[type=iron_golem]");
+			placementCase(ctx, server, "tnt", "tnt", new BlockPos(x + 11, Y, -6), up, new Vec3(x + 11.5, Y + 1.0, -5.5),
+				Map.of(new BlockPos(x + 11, Y + 1, -6), REMOVED));
+			server.runCommand("kill @e[type=tnt]");
 		} finally {
 			ctx.runOnClient(mc -> setToggle(FeatureToggle.PLACEMENT_PREVIEW, false));
 			holdItem(server, "air");
@@ -677,18 +707,33 @@ public class RenderingGameTest implements FabricClientGameTest {
 		}
 	}
 
+	private static final String REMOVED = "removed";
+
 	private static void placementCase(ClientGameTestContext ctx, TestServerContext server, String label, String item, BlockPos clicked, Direction face, Vec3 location,
 		Map<BlockPos, String> expected) {
+		placementCase(ctx, server, label, item, clicked, face, location,
+			face == Direction.UP ? new Vec3(0, 2.6, 2.6) : new Vec3(face.getStepX() * 3.0, 0.4, face.getStepZ() * 3.0), expected);
+	}
+
+	private static void placementCase(ClientGameTestContext ctx, TestServerContext server, String label, String item, BlockPos clicked, Direction face, Vec3 location,
+		Vec3 away, Map<BlockPos, String> expected) {
 		holdItem(server, item);
-		Vec3 away = face == Direction.UP ? new Vec3(0, 2.6, 2.6) : new Vec3(face.getStepX() * 3.0, 0.4, face.getStepZ() * 3.0);
 		aim(ctx, server, location.add(away), location);
 		BlockHitResult hit = new BlockHitResult(location, face, clicked, false);
-		Map<BlockPos, BlockState> predicted = ctx.computeOnClient(mc ->
+		var prediction = ctx.computeOnClient(mc ->
 			ml.mypals.lucidity.features.blockPreview.PlacementPredictor.predict(mc.level, mc.player, InteractionHand.MAIN_HAND, hit, true));
+		Map<BlockPos, BlockState> predicted = prediction.placed();
+		Map<BlockPos, BlockState> removed = prediction.removed();
 		String aimed = ctx.computeOnClient(mc -> mc.hitResult instanceof BlockHitResult block ? block.getBlockPos().toShortString() + " " + block.getDirection() : String.valueOf(mc.hitResult));
 		Map<BlockPos, BlockState> shown = ctx.computeOnClient(mc -> Map.copyOf(ml.mypals.lucidity.features.blockPreview.BlockPreviewManager.shownPlacement()));
-		LOGGER.info("[placement] {}: crosshair {} predicted {}", label, aimed, describe(predicted));
+		Map<BlockPos, BlockState> shownRemovals = ctx.computeOnClient(mc -> Map.copyOf(ml.mypals.lucidity.features.blockPreview.BlockPreviewManager.shownRemovals()));
+		LOGGER.info("[placement] {}: crosshair {} predicted {} removed {}", label, aimed, describe(predicted), describe(removed));
 		for (Map.Entry<BlockPos, String> entry : expected.entrySet()) {
+			if (entry.getValue().equals(REMOVED)) {
+				check(removed.containsKey(entry.getKey()), label + " predicts " + entry.getKey().toShortString() + " disappears");
+				continue;
+			}
+
 			BlockState state = predicted.get(entry.getKey());
 			boolean matches = state != null;
 			for (String property : entry.getValue().split(",")) {
@@ -696,7 +741,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			}
 			check(matches, label + " predicts " + entry.getValue() + " at " + entry.getKey().toShortString());
 		}
-		check(shown.equals(predicted), label + " shows the predicted blocks for the crosshair");
+		check(shown.equals(predicted) && shownRemovals.equals(removed), label + " shows the predicted blocks for the crosshair");
 		java.nio.file.Path on = shot(ctx, "placement_preview_" + label);
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.PLACEMENT_PREVIEW, false));
 		ctx.waitTicks(3);
@@ -709,6 +754,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 		Map<BlockPos, String> actual = server.computeOnServer(s -> {
 			Map<BlockPos, String> states = new java.util.LinkedHashMap<>();
 			predicted.keySet().forEach(pos -> states.put(pos, s.overworld().getBlockState(pos).toString()));
+			removed.keySet().forEach(pos -> states.put(pos, s.overworld().getBlockState(pos).toString()));
 			return states;
 		});
 		int mismatches = 0;
@@ -716,6 +762,12 @@ public class RenderingGameTest implements FabricClientGameTest {
 			if (!entry.getValue().toString().equals(actual.get(entry.getKey()))) {
 				mismatches++;
 				LOGGER.info("[placement] {}: {} predicted {} but vanilla placed {}", label, entry.getKey().toShortString(), entry.getValue(), actual.get(entry.getKey()));
+			}
+		}
+		for (BlockPos pos : removed.keySet()) {
+			if (!actual.get(pos).equals(Blocks.AIR.defaultBlockState().toString())) {
+				mismatches++;
+				LOGGER.info("[placement] {}: {} predicted to disappear but vanilla left {}", label, pos.toShortString(), actual.get(pos));
 			}
 		}
 		check(mismatches == 0, label + " prediction matches what vanilla places");

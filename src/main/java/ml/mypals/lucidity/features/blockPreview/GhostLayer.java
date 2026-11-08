@@ -1,6 +1,5 @@
 package ml.mypals.lucidity.features.blockPreview;
 
-import fi.dy.masa.malilib.config.options.ConfigBoolean;
 import fi.dy.masa.malilib.config.options.ConfigColor;
 import ml.mypals.lucidity.selectiverendering.render.hiding.RetainedTerrain;
 import net.minecraft.core.BlockPos;
@@ -10,11 +9,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 final class GhostLayer {
 	private final UUID id = UUID.randomUUID();
 	private final ConfigColor color;
-	private final ConfigBoolean seeThrough;
+	private final BooleanSupplier seeThrough;
 	private final boolean fluidsOnly;
 	private Map<BlockPos, BlockState> shown = Map.of();
 	private Level shownLevel;
@@ -22,7 +22,7 @@ final class GhostLayer {
 	private boolean shownSeeThrough;
 	private boolean visible;
 
-	GhostLayer(ConfigColor color, ConfigBoolean seeThrough, boolean fluidsOnly) {
+	GhostLayer(ConfigColor color, BooleanSupplier seeThrough, boolean fluidsOnly) {
 		this.color = color;
 		this.seeThrough = seeThrough;
 		this.fluidsOnly = fluidsOnly;
@@ -35,7 +35,7 @@ final class GhostLayer {
 		}
 
 		int tint = color.getIntegerValue() & 0xFFFFFF;
-		boolean through = seeThrough.getBooleanValue();
+		boolean through = seeThrough.getAsBoolean();
 		if (visible && level == shownLevel && tint == shownTint && through == shownSeeThrough && states.equals(shown)) {
 			return;
 		}

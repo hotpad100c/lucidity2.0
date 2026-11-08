@@ -23,12 +23,15 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class BlockPreviewManager {
 	private static final int INVALIDATION_MARGIN = 6;
-	private static final GhostLayer PLACEMENT = new GhostLayer(VisualizerColors.PLACEMENT_PREVIEW_COLOR, Generic.PLACEMENT_PREVIEW_SEE_THROUGH, false);
-	private static final GhostLayer FLUID = new GhostLayer(VisualizerColors.FLUID_FLOW_PREVIEW_COLOR, Generic.FLUID_FLOW_PREVIEW_SEE_THROUGH, true);
+	private static final GhostLayer PLACEMENT = new GhostLayer(VisualizerColors.PLACEMENT_PREVIEW_COLOR, Generic.PLACEMENT_PREVIEW_SEE_THROUGH::getBooleanValue, false);
+	private static final GhostLayer PLACEMENT_CHANGES = new GhostLayer(VisualizerColors.PLACEMENT_PREVIEW_COLOR, () -> true, false);
+	private static final GhostLayer PLACEMENT_REMOVALS = new GhostLayer(VisualizerColors.PLACEMENT_PREVIEW_REMOVAL_COLOR, () -> true, false);
+	private static final GhostLayer FLUID = new GhostLayer(VisualizerColors.FLUID_FLOW_PREVIEW_COLOR, Generic.FLUID_FLOW_PREVIEW_SEE_THROUGH::getBooleanValue, true);
 
 	public record FluidSource(BlockPos pos, BlockState state, FlowingFluid fluid) {
 	}
@@ -57,7 +60,13 @@ public final class BlockPreviewManager {
 	}
 
 	public static Map<BlockPos, BlockState> shownPlacement() {
-		return PLACEMENT.shown();
+		Map<BlockPos, BlockState> shown = new LinkedHashMap<>(PLACEMENT.shown());
+		shown.putAll(PLACEMENT_CHANGES.shown());
+		return shown;
+	}
+
+	public static Map<BlockPos, BlockState> shownRemovals() {
+		return PLACEMENT_REMOVALS.shown();
 	}
 
 	public static Map<BlockPos, BlockState> shownFluid() {
@@ -73,7 +82,7 @@ public final class BlockPreviewManager {
 		Level level = minecraft.level;
 		BlockHitResult hit = minecraft.hitResult instanceof BlockHitResult block && block.getType() == HitResult.Type.BLOCK ? block : null;
 		if (level == null || player == null || player.isSpectator() || hit == null) {
-			PLACEMENT.hide();
+			hidePlacement();
 			hideFluid();
 			return;
 		}
@@ -85,11 +94,23 @@ public final class BlockPreviewManager {
 	private static void updatePlacement(Level level, Player player, BlockHitResult hit) {
 		InteractionHand hand = placementHand(player);
 		if (!FeatureToggle.PLACEMENT_PREVIEW.getBooleanValue() || hand == null || !mayUse(level, player, hit, player.getItemInHand(hand))) {
-			PLACEMENT.hide();
+			hidePlacement();
 			return;
 		}
 
-		PLACEMENT.show(level, PlacementPredictor.predict(level, player, hand, hit, Generic.PLACEMENT_PREVIEW_NEIGHBORS.getBooleanValue()));
+		PlacementPredictor.Prediction prediction = PlacementPredictor.predict(level, player, hand, hit, Generic.PLACEMENT_PREVIEW_NEIGHBORS.getBooleanValue());
+		Map<BlockPos, BlockState> fresh = new LinkedHashMap<>();
+		Map<BlockPos, BlockState> changes = new LinkedHashMap<>();
+		prediction.placed().forEach((pos, state) -> (level.getBlockState(pos).canBeReplaced() ? fresh : changes).put(pos, state));
+		PLACEMENT.show(level, fresh);
+		PLACEMENT_CHANGES.show(level, changes);
+		PLACEMENT_REMOVALS.show(level, prediction.removed());
+	}
+
+	private static void hidePlacement() {
+		PLACEMENT.hide();
+		PLACEMENT_CHANGES.hide();
+		PLACEMENT_REMOVALS.hide();
 	}
 
 	@Nullable

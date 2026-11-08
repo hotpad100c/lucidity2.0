@@ -1,45 +1,32 @@
 package ml.mypals.lucidity.features.blockPreview;
 
-import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseRailBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.RailShape;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 final class RailPlacement {
-	private final LevelReader view;
-	private final Long2ObjectMap<BlockState> overlay;
-	private final Map<BlockPos, BlockState> written;
+	private final PreviewSandbox sandbox;
 
-	private RailPlacement(LevelReader view, Long2ObjectMap<BlockState> overlay, Map<BlockPos, BlockState> written) {
-		this.view = view;
-		this.overlay = overlay;
-		this.written = written;
+	private RailPlacement(PreviewSandbox sandbox) {
+		this.sandbox = sandbox;
 	}
 
-	static void place(LevelReader view, Long2ObjectMap<BlockState> overlay, Map<BlockPos, BlockState> written, BlockPos pos, boolean hasSignal) {
-		BlockState state = view.getBlockState(pos);
+	static void place(PreviewSandbox sandbox, BlockPos pos, boolean hasSignal) {
+		BlockState state = sandbox.get(pos);
 		if (!BaseRailBlock.isRail(state)) {
 			return;
 		}
 
-		RailPlacement placement = new RailPlacement(view, overlay, written);
-		Rail rail = placement.new Rail(pos, state);
+		Rail rail = new RailPlacement(sandbox).new Rail(pos, state);
 		rail.place(hasSignal, state.getValue(rail.block.getShapeProperty()));
 	}
 
-	private void set(BlockPos pos, BlockState state) {
-		overlay.put(pos.asLong(), state);
-		written.put(pos.immutable(), state);
-	}
-
 	private boolean isRail(BlockPos pos) {
-		return BaseRailBlock.isRail(view.getBlockState(pos));
+		return BaseRailBlock.isRail(sandbox.get(pos));
 	}
 
 	private final class Rail {
@@ -117,7 +104,7 @@ final class RailPlacement {
 
 		private Rail getRail(BlockPos at) {
 			for (BlockPos test : new BlockPos[]{at, at.above(), at.below()}) {
-				BlockState testState = view.getBlockState(test);
+				BlockState testState = sandbox.get(test);
 				if (BaseRailBlock.isRail(testState)) {
 					return new Rail(test, testState);
 				}
@@ -207,7 +194,7 @@ final class RailPlacement {
 			}
 
 			state = state.setValue(block.getShapeProperty(), shape);
-			set(pos, state);
+			sandbox.set(pos, state);
 		}
 
 		private boolean hasNeighborRail(BlockPos railPos) {
@@ -314,7 +301,7 @@ final class RailPlacement {
 
 			updateConnections(shape);
 			state = state.setValue(block.getShapeProperty(), shape);
-			set(pos, state);
+			sandbox.set(pos, state);
 
 			for (BlockPos connection : List.copyOf(connections)) {
 				Rail neighbor = getRail(connection);

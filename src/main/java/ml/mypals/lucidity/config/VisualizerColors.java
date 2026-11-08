@@ -77,6 +77,8 @@ public class VisualizerColors{
 
     public static final ConfigColor PLACEMENT_PREVIEW_COLOR =
             register("placement_preview_color",new Color(255, 255, 255, 150));
+    public static final ConfigColor PLACEMENT_PREVIEW_REMOVAL_COLOR =
+            register("placement_preview_removal_color",new Color(255, 60, 60, 130));
     public static final ConfigColor FLUID_FLOW_PREVIEW_COLOR =
             register("fluid_flow_preview_color",new Color(255, 255, 255, 150));
 
