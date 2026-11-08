@@ -5,6 +5,7 @@ import ml.mypals.lucidity.features.advancedAdvancedTooltip.AdvancedAdvancedToolt
 import ml.mypals.lucidity.features.arrowCamera.ArrowCameraManager;
 import ml.mypals.lucidity.features.imageRender.ImageRenderManager;
 import ml.mypals.lucidity.features.tisMicroTiminghighlight.MicrotimingKeyWorldTracker;
+import ml.mypals.lucidity.features.undoRedo.UndoRedoManager;
 import ml.mypals.lucidity.features.visualizers.VisualizerManager;
 import ml.mypals.lucidity.features.visualizers.explosion.ExplosionSimulatorManager;
 import ml.mypals.lucidity.features.visualizers.fluidSource.FluidSourceResourceLoader;
@@ -60,6 +61,7 @@ public class Lucidity implements ModInitializer {
                 onLeaveLevel(client);
                 hasWorldLoaded = false;
             }
+            UndoRedoManager.tick(client);
             if(!SoundListener.registered){
                 Minecraft.getInstance().getSoundManager().addListener(SoundListener.INSTANCE);
                 SoundListener.registered = true;
@@ -95,8 +97,10 @@ public class Lucidity implements ModInitializer {
     public static void onEnterLevel(Minecraft minecraft){
         ImageRenderManager.prepareImages();
         MicrotimingKeyWorldTracker.start();
+        UndoRedoManager.onEnterWorld(minecraft);
     }
     public static void onLeaveLevel(Minecraft minecraft){
         MicrotimingKeyWorldTracker.stop();
+        UndoRedoManager.onLeaveWorld();
     }
 }

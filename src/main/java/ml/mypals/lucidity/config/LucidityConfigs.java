@@ -170,6 +170,27 @@ public class LucidityConfigs implements IConfigHandler
                 128
         ).apply(GENERIC_KEY);
 
+        public static final ConfigHotkey UNDO_REDO_UNDO = new ConfigHotkey(
+                "undo_redo_undo",
+                "LEFT_ALT,Z",
+                KeybindSettings.DEFAULT
+        ).apply(GENERIC_KEY);
+        public static final ConfigHotkey UNDO_REDO_REDO = new ConfigHotkey(
+                "undo_redo_redo",
+                "LEFT_ALT,Y",
+                KeybindSettings.DEFAULT
+        ).apply(GENERIC_KEY);
+        public static final ConfigInteger UNDO_REDO_MAX_ENTRIES = new ConfigInteger(
+                "undo_redo_max_entries",
+                100,
+                1,
+                1000
+        ).apply(GENERIC_KEY);
+        public static final ConfigBoolean UNDO_REDO_CLEAR_ON_LEAVE = new ConfigBoolean(
+                "undo_redo_clear_on_leave",
+                true
+        ).apply(GENERIC_KEY);
+
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
                 OPEN_CONFIG_GUI,
                 SCULK_DETECT_RANGE,
@@ -190,10 +211,16 @@ public class LucidityConfigs implements IConfigHandler
                 PLACEMENT_PREVIEW_SEE_THROUGH,
                 FLUID_FLOW_PREVIEW_SEE_THROUGH,
                 FLUID_FLOW_PREVIEW_MAX_BLOCKS,
-                FLUID_FLOW_PREVIEW_RADIUS
+                FLUID_FLOW_PREVIEW_RADIUS,
+                UNDO_REDO_UNDO,
+                UNDO_REDO_REDO,
+                UNDO_REDO_MAX_ENTRIES,
+                UNDO_REDO_CLEAR_ON_LEAVE
         );
         public static final List<IHotkey> HOTKEY_LIST = ImmutableList.of(
-                OPEN_CONFIG_GUI
+                OPEN_CONFIG_GUI,
+                UNDO_REDO_UNDO,
+                UNDO_REDO_REDO
         );
     }
 

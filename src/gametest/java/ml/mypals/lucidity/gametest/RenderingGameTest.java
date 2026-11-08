@@ -111,6 +111,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "placement_preview", () -> placementPreview(ctx, sp));
 			scene(ctx, "fluid_flow_preview", () -> fluidFlowPreview(ctx, sp));
 			scene(ctx, "config_screen", () -> configScreen(ctx));
+			scene(ctx, "undo_redo", () -> undoRedo(ctx, sp));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
@@ -2114,5 +2115,355 @@ public class RenderingGameTest implements FabricClientGameTest {
 			}
 			LOGGER.info("[mob_follow_range] {} shapes chase={} eyeLine={} sonicBoom={}", label, chase, eyeLine, sonicBoom);
 		});
+	}
+
+	private static int undoRedoFailures;
+
+	private static void undoRedo(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 61000;
+		undoRedoFailures = 0;
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 12, Y - 1, -12, x + 12, Y - 1, 12, "stone"));
+		server.runCommand(fill(x - 12, Y, -12, x + 12, Y + 8, 12, "air"));
+		server.runCommand(fill(x - 2, Y - 1, -32, x + 2, Y - 1, -28, "stone"));
+		server.runCommand("kill @e[type=!player,x=" + x + ",y=" + Y + ",z=0,distance=..40]");
+		server.runCommand("gamemode creative @p");
+		look(ctx, server, x, Y, -6, 0, 30);
+		settle(ctx);
+		setOp(ctx, server, true);
+		boolean op = ctx.computeOnClient(mc -> ml.mypals.lucidity.features.undoRedo.UndoRedoManager.canUseCommands(mc));
+		LOGGER.info("[undo_redo] client sees command permission: {}", op);
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.UNDO_REDO, true));
+		try {
+			undoSetblock(ctx, server, x);
+			undoFill(ctx, server, x);
+			undoClone(ctx, server, x);
+			undoWithoutPermission(ctx, server, x);
+			undoCreativePlacement(ctx, server, x);
+			undoSurvivalPlacement(ctx, server, x);
+			undoSpawnEgg(ctx, server, x);
+			undoSummon(ctx, server, x);
+			undoKill(ctx, server, x);
+		} finally {
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.UNDO_REDO, false));
+			setOp(ctx, server, false);
+			server.runCommand("gamemode creative @p");
+			holdItem(server, "air");
+			server.runCommand("gamemode spectator @p");
+		}
+		check(undoRedoFailures == 0, "every undo/redo expectation holds (" + undoRedoFailures + " failed)");
+	}
+
+	private static void undoSetblock(ClientGameTestContext ctx, TestServerContext server, int x) {
+		BlockPos chest = new BlockPos(x, Y, 0);
+		server.runCommand(setblock(x, Y, 0, "chest[facing=north]{Items:[{Slot:0b,id:\"minecraft:diamond\",count:5}]}"));
+		ctx.waitTicks(5);
+		String before = serverState(server, chest);
+		LOGGER.info("[undo_redo] setblock before: {} {}", before, serverNbt(server, chest));
+		recorded(ctx, "setblock", () -> clientCommand(ctx, "setblock " + x + " " + Y + " 0 minecraft:stone"));
+		LOGGER.info("[undo_redo] setblock after command: {} {}", serverState(server, chest), serverNbt(server, chest));
+		undoStep(ctx, "setblock", true, true);
+		String nbt = serverNbt(server, chest);
+		LOGGER.info("[undo_redo] setblock after undo: {} {}", serverState(server, chest), nbt);
+		expect(serverState(server, chest).equals(before), "setblock undo brings the chest back");
+		expect(nbt.contains("minecraft:diamond") && nbt.contains("count:5"), "setblock undo restores the chest contents");
+		undoStep(ctx, "setblock", false, true);
+		LOGGER.info("[undo_redo] setblock after redo: {} {}", serverState(server, chest), serverNbt(server, chest));
+		expect(serverState(server, chest).equals("Block{minecraft:stone}"), "setblock redo places stone again");
+	}
+
+	private static void undoFill(ClientGameTestContext ctx, TestServerContext server, int x) {
+		BlockPos min = new BlockPos(x + 2, Y, 2);
+		BlockPos max = new BlockPos(x + 5, Y + 2, 5);
+		BlockPos barrel = new BlockPos(x + 3, Y + 1, 3);
+		server.runCommand(fill(x + 2, Y, 2, x + 5, Y + 1, 5, "stone"));
+		server.runCommand(setblock(x + 2, Y, 2, "oak_planks"));
+		server.runCommand(setblock(x + 5, Y + 1, 5, "oak_stairs[facing=east,half=top]"));
+		server.runCommand(setblock(x + 3, Y + 1, 3, "barrel{Items:[{Slot:3b,id:\"minecraft:emerald\",count:7}]}"));
+		ctx.waitTicks(5);
+		Map<BlockPos, String> before = serverStates(server, min, max);
+		LOGGER.info("[undo_redo] fill before: {} barrel={}", summarize(before), serverNbt(server, barrel));
+		recorded(ctx, "fill", () -> clientCommand(ctx, "fill ~2 ~ ~8 ~5 ~2 ~11 minecraft:glass"));
+		Map<BlockPos, String> after = serverStates(server, min, max);
+		LOGGER.info("[undo_redo] fill after command: {}", summarize(after));
+		undoStep(ctx, "fill", true, false);
+		Map<BlockPos, String> undone = serverStates(server, min, max);
+		LOGGER.info("[undo_redo] fill after undo: {} barrel={}", summarize(undone), serverNbt(server, barrel));
+		expect(differences(before, undone) == 0, "fill undo restores all " + before.size() + " blocks");
+		expect(serverNbt(server, barrel).contains("minecraft:emerald"), "fill undo restores the barrel contents");
+		undoStep(ctx, "fill", false, false);
+		Map<BlockPos, String> redone = serverStates(server, min, max);
+		LOGGER.info("[undo_redo] fill after redo: {}", summarize(redone));
+		expect(differences(after, redone) == 0, "fill redo matches the original fill");
+	}
+
+	private static void undoClone(ClientGameTestContext ctx, TestServerContext server, int x) {
+		BlockPos copiedChest = new BlockPos(x - 5, Y + 1, 8);
+		server.runCommand(fill(x - 6, Y, 2, x - 4, Y + 1, 4, "bricks"));
+		server.runCommand(setblock(x - 5, Y + 1, 3, "chest{Items:[{Slot:1b,id:\"minecraft:gold_ingot\",count:3}]}"));
+		server.runCommand(fill(x - 6, Y, 7, x - 4, Y + 1, 9, "oak_log"));
+		ctx.waitTicks(5);
+		BlockPos min = new BlockPos(x - 6, Y, 7);
+		BlockPos max = new BlockPos(x - 4, Y + 1, 9);
+		Map<BlockPos, String> before = serverStates(server, min, max);
+		LOGGER.info("[undo_redo] clone destination before: {}", summarize(before));
+		recorded(ctx, "clone", () -> clientCommand(ctx, "clone " + (x - 6) + " " + Y + " 2 " + (x - 4) + " " + (Y + 1) + " 4 " + (x - 6) + " " + Y + " 7"));
+		Map<BlockPos, String> after = serverStates(server, min, max);
+		LOGGER.info("[undo_redo] clone destination after command: {} chest={}", summarize(after), serverNbt(server, copiedChest));
+		undoStep(ctx, "clone", true, false);
+		Map<BlockPos, String> undone = serverStates(server, min, max);
+		LOGGER.info("[undo_redo] clone destination after undo: {} chest={}", summarize(undone), serverNbt(server, copiedChest));
+		expect(differences(before, undone) == 0, "clone undo restores the destination");
+		undoStep(ctx, "clone", false, false);
+		Map<BlockPos, String> redone = serverStates(server, min, max);
+		LOGGER.info("[undo_redo] clone destination after redo: {} chest={}", summarize(redone), serverNbt(server, copiedChest));
+		expect(differences(after, redone) == 0, "clone redo copies the source again");
+		expect(serverNbt(server, copiedChest).contains("minecraft:gold_ingot"), "clone redo copies the chest contents again");
+	}
+
+	private static void undoWithoutPermission(ClientGameTestContext ctx, TestServerContext server, int x) {
+		BlockPos min = new BlockPos(x - 3, Y, -2);
+		BlockPos max = new BlockPos(x - 2, Y + 1, -1);
+		server.runCommand(setblock(x - 2, Y + 1, -1, "oak_planks"));
+		ctx.waitTicks(5);
+		Map<BlockPos, String> before = serverStates(server, min, max);
+		recorded(ctx, "fill without permission", () -> clientCommand(ctx, "fill " + (x - 3) + " " + Y + " -2 " + (x - 2) + " " + (Y + 1) + " -1 minecraft:sandstone"));
+		LOGGER.info("[undo_redo] fill without permission after command: {}", summarize(serverStates(server, min, max)));
+		setOp(ctx, server, false);
+		List<String> report = undoStep(ctx, "fill without permission", true, false);
+		Map<BlockPos, String> undone = serverStates(server, min, max);
+		LOGGER.info("[undo_redo] fill without permission after packet undo: {}", summarize(undone));
+		expect(undone.get(new BlockPos(x - 3, Y, -2)).equals("Block{minecraft:air}"), "without permission the blocks that were air are broken by packets");
+		expect(undone.get(new BlockPos(x - 2, Y + 1, -1)).equals("Block{minecraft:sandstone}"), "without permission a replaced block cannot be put back");
+		expect(report.stream().anyMatch(line -> line.contains("only be restored with commands")), "the report says some blocks needed commands");
+		setOp(ctx, server, true);
+		server.runCommand(fill(x - 3, Y, -2, x - 2, Y + 1, -1, "air"));
+	}
+
+	private static void setOp(ClientGameTestContext ctx, TestServerContext server, boolean op) {
+		server.runOnServer(s -> {
+			var player = s.getPlayerList().getPlayers().getFirst();
+			if (op) {
+				s.getPlayerList().op(player.nameAndId());
+			} else {
+				s.getPlayerList().deop(player.nameAndId());
+			}
+		});
+		ctx.waitTicks(5);
+		LOGGER.info("[undo_redo] op={} -> client command permission {}", op,
+			ctx.computeOnClient(mc -> ml.mypals.lucidity.features.undoRedo.UndoRedoManager.canUseCommands(mc)));
+	}
+
+	private static void logSurvivalState(ClientGameTestContext ctx, TestServerContext server, String label) {
+		String serverSide = server.computeOnServer(s -> {
+			var player = s.getPlayerList().getPlayers().getFirst();
+			return player.gameMode.getGameModeForPlayer() + " instabuild=" + player.getAbilities().instabuild + " eye=" + player.getEyePosition();
+		});
+		String clientSide = ctx.computeOnClient(mc -> mc.gameMode.getPlayerMode() + " instabuild=" + mc.player.getAbilities().instabuild + " eye=" + mc.player.getEyePosition());
+		LOGGER.info("[undo_redo] {} server player {} / client player {}", label, serverSide, clientSide);
+	}
+
+	private static void undoCreativePlacement(ClientGameTestContext ctx, TestServerContext server, int x) {
+		BlockPos placed = new BlockPos(x + 1, Y, -4);
+		holdItem(server, "stone");
+		ctx.waitTicks(3);
+		BlockHitResult hit = new BlockHitResult(new Vec3(x + 1.5, Y, -3.5), Direction.UP, placed.below(), false);
+		LOGGER.info("[undo_redo] creative placement before: {}", serverState(server, placed));
+		recorded(ctx, "creative placement", () -> ctx.runOnClient(mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit)));
+		LOGGER.info("[undo_redo] creative placement after place: {}", serverState(server, placed));
+		undoStep(ctx, "creative placement", true, false);
+		LOGGER.info("[undo_redo] creative placement after undo: {}", serverState(server, placed));
+		expect(serverState(server, placed).equals("Block{minecraft:air}"), "creative placement undo removes the block");
+		undoStep(ctx, "creative placement", false, false);
+		LOGGER.info("[undo_redo] creative placement after redo: {}", serverState(server, placed));
+		expect(serverState(server, placed).equals("Block{minecraft:stone}"), "creative placement redo puts the block back");
+	}
+
+	private static void undoSurvivalPlacement(ClientGameTestContext ctx, TestServerContext server, int x) {
+		server.runCommand("gamemode survival @p");
+		server.runCommand("item replace entity @p weapon.mainhand with minecraft:oak_planks 16");
+		ctx.waitTicks(5);
+		BlockPos near = new BlockPos(x - 1, Y, -4);
+		BlockHitResult nearHit = new BlockHitResult(new Vec3(x - 0.5, Y, -3.5), Direction.UP, near.below(), false);
+		recorded(ctx, "survival placement", () -> ctx.runOnClient(mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, nearHit)));
+		LOGGER.info("[undo_redo] survival placement after place: {}", serverState(server, near));
+		logSurvivalState(ctx, server, "survival near");
+		undoStep(ctx, "survival placement", true, false);
+		LOGGER.info("[undo_redo] survival placement after undo: {}", serverState(server, near));
+		expect(serverState(server, near).equals("Block{minecraft:air}"), "survival placement undo mines the block by packets");
+		undoStep(ctx, "survival placement", false, false);
+		LOGGER.info("[undo_redo] survival placement after redo: {}", serverState(server, near));
+		expect(serverState(server, near).equals("Block{minecraft:oak_planks}"), "survival placement redo places it again by packets");
+
+		BlockPos far = new BlockPos(x - 2, Y, -4);
+		BlockHitResult farHit = new BlockHitResult(new Vec3(x - 1.5, Y, -3.5), Direction.UP, far.below(), false);
+		recorded(ctx, "survival placement far", () -> ctx.runOnClient(mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, farHit)));
+		int undoable = ctx.computeOnClient(mc -> ml.mypals.lucidity.features.undoRedo.UndoRedoManager.undoSize());
+		look(ctx, server, x, Y, -30, 0, 30);
+		logSurvivalState(ctx, server, "survival far");
+		List<String> report = undoStep(ctx, "survival placement far", true, false);
+		LOGGER.info("[undo_redo] survival placement far after undo from 26 blocks away: {}", serverState(server, far));
+		expect(serverState(server, far).equals("Block{minecraft:oak_planks}"), "the server refuses to break a block that is out of reach");
+		expect(report.stream().anyMatch(line -> line.contains(far.toShortString())), "the report names the block that was out of reach");
+		expect(ctx.computeOnClient(mc -> ml.mypals.lucidity.features.undoRedo.UndoRedoManager.undoSize()) == undoable, "a failed undo stays on the undo stack");
+		look(ctx, server, x, Y, -6, 0, 30);
+		logSurvivalState(ctx, server, "survival back in reach");
+		undoStep(ctx, "survival placement far", true, false);
+		LOGGER.info("[undo_redo] survival placement far after undo back in reach: {}", serverState(server, far));
+		expect(serverState(server, far).equals("Block{minecraft:air}"), "the same undo works back in reach");
+		server.runCommand("gamemode creative @p");
+	}
+
+	private static void undoSpawnEgg(ClientGameTestContext ctx, TestServerContext server, int x) {
+		holdItem(server, "pig_spawn_egg");
+		ctx.waitTicks(3);
+		BlockHitResult hit = new BlockHitResult(new Vec3(x + 2.5, Y, -2.5), Direction.UP, new BlockPos(x + 2, Y - 1, -3), false);
+		recorded(ctx, "spawn egg", () -> ctx.runOnClient(mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit)));
+		java.util.UUID pig = findClientEntity(ctx, "minecraft:pig");
+		expect(pig != null, "the spawned pig is on the client");
+		if (pig == null) return;
+		LOGGER.info("[undo_redo] spawn egg after spawn: {}", serverEntity(server, pig));
+		undoStep(ctx, "spawn egg", true, false);
+		LOGGER.info("[undo_redo] spawn egg after undo: {} drops={}", serverEntity(server, pig), serverDrops(server, x + 2, -3));
+		expect(!serverEntity(server, pig).startsWith("alive"), "spawn egg undo kills the pig");
+		expect(serverDrops(server, x + 2, -3) == 0, "spawn egg undo leaves no porkchops");
+		undoStep(ctx, "spawn egg", false, false);
+		LOGGER.info("[undo_redo] spawn egg after redo: {}", serverEntity(server, pig));
+		expect(serverEntity(server, pig).startsWith("alive"), "spawn egg redo brings the same pig back");
+	}
+
+	private static void undoSummon(ClientGameTestContext ctx, TestServerContext server, int x) {
+		recorded(ctx, "summon", () -> clientCommand(ctx, "summon minecraft:cow " + (x + 4) + " " + Y + " -3"));
+		java.util.UUID cow = findClientEntity(ctx, "minecraft:cow");
+		expect(cow != null, "the summoned cow is on the client");
+		if (cow == null) return;
+		LOGGER.info("[undo_redo] summon after command: {}", serverEntity(server, cow));
+		undoStep(ctx, "summon", true, false);
+		LOGGER.info("[undo_redo] summon after undo: {}", serverEntity(server, cow));
+		expect(!serverEntity(server, cow).startsWith("alive"), "summon undo kills the cow");
+	}
+
+	private static void undoKill(ClientGameTestContext ctx, TestServerContext server, int x) {
+		server.runCommand("summon minecraft:sheep " + (x + 3) + " " + Y + " 3 {NoAI:1b,PersistenceRequired:1b,CustomName:\"Bob\",Color:4b}");
+		ctx.waitTicks(10);
+		java.util.UUID sheep = findClientEntity(ctx, "minecraft:sheep");
+		expect(sheep != null, "the sheep to kill is on the client");
+		if (sheep == null) return;
+		LOGGER.info("[undo_redo] kill before: {}", serverEntity(server, sheep));
+		recorded(ctx, "kill", () -> clientCommand(ctx, "kill @e[type=minecraft:sheep,distance=..30]"));
+		LOGGER.info("[undo_redo] kill after command: {}", serverEntity(server, sheep));
+		undoStep(ctx, "kill", true, false);
+		String revived = serverEntity(server, sheep);
+		LOGGER.info("[undo_redo] kill after undo: {}", revived);
+		expect(revived.startsWith("alive") && revived.contains("name=Bob"), "kill undo summons the same named sheep");
+		undoStep(ctx, "kill", false, false);
+		LOGGER.info("[undo_redo] kill after redo: {}", serverEntity(server, sheep));
+		expect(!serverEntity(server, sheep).startsWith("alive"), "kill redo kills it again");
+	}
+
+	private static void expect(boolean condition, String description) {
+		LOGGER.info("[check] {}: {}", condition ? "ok" : "FAILED", description);
+		if (!condition) {
+			undoRedoFailures++;
+		}
+	}
+
+	private static void clientCommand(ClientGameTestContext ctx, String command) {
+		ctx.runOnClient(mc -> mc.player.connection.sendCommand(command));
+	}
+
+	private static boolean waitClient(ClientGameTestContext ctx, java.util.function.Predicate<net.minecraft.client.Minecraft> condition, int ticks) {
+		for (int tick = 0; tick < ticks; tick++) {
+			if (ctx.computeOnClient(condition::test)) return true;
+			ctx.waitTicks(1);
+		}
+		return ctx.computeOnClient(condition::test);
+	}
+
+	private static void recorded(ClientGameTestContext ctx, String label, Runnable action) {
+		int before = ctx.computeOnClient(mc -> ml.mypals.lucidity.features.undoRedo.UndoRedoManager.undoSize());
+		action.run();
+		expect(waitClient(ctx, mc -> ml.mypals.lucidity.features.undoRedo.UndoRedoManager.undoSize() > before, 100), label + " is recorded");
+		ctx.waitTicks(5);
+	}
+
+	private static List<String> undoStep(ClientGameTestContext ctx, String label, boolean undo, boolean viaHotkey) {
+		boolean started = ctx.computeOnClient(mc -> {
+			if (!viaHotkey) {
+				return undo ? ml.mypals.lucidity.features.undoRedo.UndoRedoManager.undo() : ml.mypals.lucidity.features.undoRedo.UndoRedoManager.redo();
+			}
+			fi.dy.masa.malilib.config.options.ConfigHotkey hotkey = undo ? LucidityConfigs.Generic.UNDO_REDO_UNDO : LucidityConfigs.Generic.UNDO_REDO_REDO;
+			LOGGER.info("[undo_redo] firing hotkey {}", hotkey.getKeybind().getStringValue());
+			fireHotkey(hotkey.getKeybind(), fi.dy.masa.malilib.hotkeys.KeyAction.PRESS);
+			return ml.mypals.lucidity.features.undoRedo.UndoRedoManager.busy() || ml.mypals.lucidity.features.undoRedo.UndoRedoManager.lastReport().stream().anyMatch(line -> !line.isEmpty());
+		});
+		boolean finished = waitClient(ctx, mc -> !ml.mypals.lucidity.features.undoRedo.UndoRedoManager.busy(), 1200);
+		ctx.waitTicks(5);
+		List<String> report = ctx.computeOnClient(mc -> ml.mypals.lucidity.features.undoRedo.UndoRedoManager.lastReport());
+		LOGGER.info("[undo_redo] {} {}: started={} finished={} report={}", label, undo ? "undo" : "redo", started, finished, report);
+		expect(started && finished, label + " " + (undo ? "undo" : "redo") + " runs to the end");
+		return report;
+	}
+
+	private static java.util.UUID findClientEntity(ClientGameTestContext ctx, String type) {
+		return ctx.computeOnClient(mc -> {
+			for (Entity entity : mc.level.entitiesForRendering()) {
+				if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals(type) && entity.isAlive()) return entity.getUUID();
+			}
+			return null;
+		});
+	}
+
+	private static String serverState(TestServerContext server, BlockPos pos) {
+		return server.computeOnServer(s -> s.overworld().getBlockState(pos).toString());
+	}
+
+	private static Map<BlockPos, String> serverStates(TestServerContext server, BlockPos min, BlockPos max) {
+		return server.computeOnServer(s -> {
+			Map<BlockPos, String> states = new java.util.LinkedHashMap<>();
+			for (BlockPos pos : BlockPos.betweenClosed(min, max)) {
+				states.put(pos.immutable(), s.overworld().getBlockState(pos).toString());
+			}
+			return states;
+		});
+	}
+
+	private static String serverNbt(TestServerContext server, BlockPos pos) {
+		return server.computeOnServer(s -> {
+			var blockEntity = s.overworld().getBlockEntity(pos);
+			return blockEntity == null ? "no block entity" : blockEntity.saveWithoutMetadata(s.registryAccess()).toString();
+		});
+	}
+
+	private static String serverEntity(TestServerContext server, java.util.UUID uuid) {
+		return server.computeOnServer(s -> {
+			Entity entity = s.overworld().getEntity(uuid);
+			if (entity == null) return "absent";
+			return (entity.isAlive() ? "alive " : "dead ") + net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType())
+				+ " name=" + (entity.getCustomName() == null ? "-" : entity.getCustomName().getString()) + " at " + entity.blockPosition().toShortString();
+		});
+	}
+
+	private static int serverDrops(TestServerContext server, int x, int z) {
+		return server.computeOnServer(s -> s.overworld().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(x - 4, Y - 1, z - 4, x + 5, Y + 4, z + 5),
+			item -> item.getItem().is(net.minecraft.world.item.Items.PORKCHOP)).size());
+	}
+
+	private static String summarize(Map<BlockPos, String> states) {
+		Map<String, Integer> counts = new java.util.TreeMap<>();
+		states.values().forEach(state -> counts.merge(state, 1, Integer::sum));
+		return counts.toString();
+	}
+
+	private static int differences(Map<BlockPos, String> expected, Map<BlockPos, String> actual) {
+		int differ = 0;
+		for (Map.Entry<BlockPos, String> entry : expected.entrySet()) {
+			if (!entry.getValue().equals(actual.get(entry.getKey()))) {
+				differ++;
+				LOGGER.info("[undo_redo]   {} expected {} got {}", entry.getKey().toShortString(), entry.getValue(), actual.get(entry.getKey()));
+			}
+		}
+		return differ;
 	}
 }

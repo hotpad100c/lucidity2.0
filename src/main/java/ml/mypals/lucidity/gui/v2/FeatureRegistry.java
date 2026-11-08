@@ -63,6 +63,8 @@ public final class FeatureRegistry {
                     Generic.PLACEMENT_PREVIEW_NEIGHBORS, Generic.PLACEMENT_PREVIEW_SEE_THROUGH),
             entry(BLOCKS, FLUID_FLOW_PREVIEW, VisualizerColors.FLUID_FLOW_PREVIEW_COLOR,
                     Generic.FLUID_FLOW_PREVIEW_SEE_THROUGH, Generic.FLUID_FLOW_PREVIEW_MAX_BLOCKS, Generic.FLUID_FLOW_PREVIEW_RADIUS),
+            entry(BLOCKS, UNDO_REDO, Generic.UNDO_REDO_UNDO, Generic.UNDO_REDO_REDO,
+                    Generic.UNDO_REDO_MAX_ENTRIES, Generic.UNDO_REDO_CLEAR_ON_LEAVE),
 
             entry(NAVIGATION, NETHER_COORDINATE_CACULATOR),
             entry(NAVIGATION, NETHER_PORTAL_PREVIEW, Generic.PORTAL_PREVIEW_RADIUS, Generic.PORTAL_PREVIEW_ALPHA,

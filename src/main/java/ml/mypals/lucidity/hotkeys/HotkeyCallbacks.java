@@ -11,6 +11,7 @@ import ml.mypals.lucidity.config.ImageRendererConfigs;
 import ml.mypals.lucidity.config.LucidityConfigs;
 import ml.mypals.lucidity.config.FeatureToggle;
 import ml.mypals.lucidity.features.imageRender.ImageRenderManager;
+import ml.mypals.lucidity.features.undoRedo.UndoRedoManager;
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
 import ml.mypals.lucidity.gui.LucidityGuiConfigs;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -28,6 +29,8 @@ public class HotkeyCallbacks {
         Callbacks callback = new Callbacks();
         LucidityConfigs.Other.EXPORTABLE_LIST.setValueChangeCallback(bl ->{Screen screen = Platform.screen(Minecraft.getInstance());if (screen instanceof GuiBase guiBase) {guiBase.initGui();}});
         LucidityConfigs.Generic.OPEN_CONFIG_GUI.getKeybind().setCallback(callback);
+        LucidityConfigs.Generic.UNDO_REDO_UNDO.getKeybind().setCallback((action, key) -> UndoRedoManager.undo());
+        LucidityConfigs.Generic.UNDO_REDO_REDO.getKeybind().setCallback((action, key) -> UndoRedoManager.redo());
         LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_TARGETS.setValueChangeCallback(configStringList -> WorldEaterHelperManager.refresh());
         LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_HEIGHT.setValueChangeCallback(configFloat -> WorldEaterHelperManager.refresh());
         FeatureToggle.FLUID_TRANSPARENCY_OVERRIDE.setValueChangeCallback(iConfigBoolean -> Platform.rebuildAll());

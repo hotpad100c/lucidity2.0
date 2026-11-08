@@ -94,7 +94,10 @@
     "features.renderKeyPresses.GuiMixin",
     "features.renderKeyPresses.KeyboardHandlerMixin",
     "features.renderKeyPresses.MouseHandlerMixin",
-    "features.enhancedWorldBorder.WorldBorderRendererMixin"
+    "features.enhancedWorldBorder.WorldBorderRendererMixin",
+    "features.undoRedo.ClientLevelMixin",
+    "features.undoRedo.ClientPacketListenerMixin",
+    "features.undoRedo.MultiPlayerGameModeMixin"
   ],
   "injectors": {
     "defaultRequire": 0

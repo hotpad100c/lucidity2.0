@@ -61,7 +61,8 @@ public enum FeatureToggle implements IHotkeyTogglable, IConfigNotifiable<IConfig
     ADVANCED_ADVANCED_TOOLTIP("advanced_advanced_tooltip",false),
     ENHANCED_WORLD_BORDER("enhanced_world_border",false),
     PLACEMENT_PREVIEW("placement_preview",false),
-    FLUID_FLOW_PREVIEW("fluid_flow_preview",false);
+    FLUID_FLOW_PREVIEW("fluid_flow_preview",false),
+    UNDO_REDO("undo_redo",false);
 
 
     public static final ImmutableList<@NotNull FeatureToggle> VALUES = ImmutableList.copyOf(values());
