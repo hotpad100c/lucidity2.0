@@ -410,6 +410,8 @@ public class RenderingGameTest implements FabricClientGameTest {
 		server.runCommand(setblock(x + 4, Y + 1, 0, "oak_sapling"));
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.TREE_GROWTH_SPACE_VISUALIZE, true));
 		look(ctx, server, x, Y + 2, -5, 0, 15);
+		settle(ctx);
+		shot(ctx, "iris_shaders_off");
 		ctx.runOnClient(mc -> setIrisShaders(java.nio.file.Path.of(pack), true));
 		ctx.waitTicks(40);
 		settle(ctx);
