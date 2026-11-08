@@ -85,6 +85,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "invisible_entity", () -> invisibleEntity(ctx, sp));
 			scene(ctx, "creaking_heart", () -> creakingHeart(ctx, sp));
 			scene(ctx, "iris_shaders", () -> irisShaders(ctx, sp));
+			scene(ctx, "open_gui_hotkey", () -> openGuiHotkey(ctx));
 			scene(ctx, "shader_bypass", () -> shaderBypass(ctx, sp));
 			scene(ctx, "portal_preview", () -> portalPreview(ctx, sp));
 			scene(ctx, "command_helper", () -> commandHelper(ctx, sp));
@@ -344,6 +345,44 @@ public class RenderingGameTest implements FabricClientGameTest {
 			setFloat(LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_HEIGHT, "7");
 			setToggle(FeatureToggle.WORLD_EATER_MINE_HELPER, false);
 		});
+	}
+
+	private static void openGuiHotkey(ClientGameTestContext ctx) {
+		int x = InputConstants.KEY_X;
+		int v = InputConstants.KEY_V;
+		int w = InputConstants.KEY_W;
+		int shift = InputConstants.KEY_LSHIFT;
+		String binding = ctx.computeOnClient(mc -> LucidityConfigs.Generic.OPEN_CONFIG_GUI.getKeybind().getStringValue());
+		LOGGER.info("[hotkey] binding '{}'", binding);
+		tryHotkey(ctx, "X down, V down, V up, X up", new int[][]{{x, 1}, {v, 1}, {v, 0}, {x, 0}});
+		tryHotkey(ctx, "X down, V down, X up, V up", new int[][]{{x, 1}, {v, 1}, {x, 0}, {v, 0}});
+		tryHotkey(ctx, "V down, X down, X up, V up", new int[][]{{v, 1}, {x, 1}, {x, 0}, {v, 0}});
+		tryHotkey(ctx, "W held, X down, V down, V up, X up, W up", new int[][]{{w, 1}, {x, 1}, {v, 1}, {v, 0}, {x, 0}, {w, 0}});
+		tryHotkey(ctx, "Shift held, X down, V down, V up, X up, Shift up", new int[][]{{shift, 1}, {x, 1}, {v, 1}, {v, 0}, {x, 0}, {shift, 0}});
+
+		ctx.runOnClient(mc -> ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs.OPEN_CONFIG_GUI.getKeybind().setValueFromString("X,V"));
+		ctx.runOnClient(mc -> fi.dy.masa.malilib.event.InputEventHandler.getKeybindManager().updateUsedKeys());
+		tryHotkey(ctx, "Selective Rendering hotkey also X,V: X down, V down, V up, X up", new int[][]{{x, 1}, {v, 1}, {v, 0}, {x, 0}});
+		ctx.runOnClient(mc -> ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs.OPEN_CONFIG_GUI.getKeybind().setValueFromString(""));
+		ctx.runOnClient(mc -> fi.dy.masa.malilib.event.InputEventHandler.getKeybindManager().updateUsedKeys());
+
+	}
+
+	private static void tryHotkey(ClientGameTestContext ctx, String label, int[][] events) {
+		boolean opened = ctx.computeOnClient(mc -> {
+			fi.dy.masa.malilib.hotkeys.KeybindMulti.reCheckPressedKeys();
+			var handler = (fi.dy.masa.malilib.event.InputEventHandler) fi.dy.masa.malilib.event.InputEventHandler.getInputManager();
+			for (int[] event : events) {
+				var key = new net.minecraft.client.input.KeyEvent(event[0], 0, 0);
+				fi.dy.masa.malilib.hotkeys.KeybindMulti.onKeyInputPre(key, event[1]);
+				handler.onKeyInput(key, event[1], mc);
+			}
+			boolean result = ml.mypals.lucidity.selectiverendering.compat.Platform.screen(mc) instanceof ml.mypals.lucidity.gui.LucidityGuiConfigs;
+			ml.mypals.lucidity.selectiverendering.compat.Platform.setScreen(mc, null);
+			return result;
+		});
+		LOGGER.info("[hotkey] {} -> {}", label, opened ? "opened" : "NOT opened");
+		ctx.waitTicks(2);
 	}
 
 	private static void irisShaders(ClientGameTestContext ctx, TestSingleplayerContext sp) {

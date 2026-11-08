@@ -127,9 +127,10 @@ public final class ModConfigs {
 		}
 
 		OPEN_CONFIG_GUI.getKeybind().setCallback((action, key) -> {
-			if (action == KeyAction.PRESS && !ModConfigScreen.sharesMainHotkey()) {
-				ModConfigScreen.open(Minecraft.getInstance());
+			if (action != KeyAction.PRESS || ModConfigScreen.sharesMainHotkey()) {
+				return false;
 			}
+			ModConfigScreen.open(Minecraft.getInstance());
 			return true;
 		});
 		bindProjection(PROJECT_LEFT, ProjectionControls.Move.LEFT);
