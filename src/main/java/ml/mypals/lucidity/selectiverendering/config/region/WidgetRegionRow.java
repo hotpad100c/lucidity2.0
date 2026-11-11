@@ -3,7 +3,6 @@ package ml.mypals.lucidity.selectiverendering.config.region;
 import ml.mypals.lucidity.selectiverendering.config.presets.WidgetPresetRow;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
 import ml.mypals.lucidity.selectiverendering.region.Region;
-import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
 
 import java.util.List;
 
@@ -48,12 +47,12 @@ public final class WidgetRegionRow extends WidgetConfigOption {
 
 		this.addButton(new ButtonGeneric(editX, y, editWidth, 20, editText), (button, mouseButton) -> {
 			if (this.host instanceof RegionConfigHost host) {
-				host.openRegion(region, row.index());
+				host.openRegion(row);
 			}
 		});
 
 		this.addButton(new ButtonGeneric(removeX, y, removeWidth, 20, removeText), (button, mouseButton) -> {
-			RegionEditor.removeRegions(List.of(region));
+			row.store().editor.removeRegions(List.of(region));
 			this.refresh();
 		});
 	}

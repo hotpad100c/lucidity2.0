@@ -213,6 +213,7 @@
   "lucidity.config_gui.image_rendering": "ImageRendering",
   "lucidity.config_gui.other": "Hotkeys & Other",
   "lucidity.config_gui.selective_rendering": "Selective Rendering",
+  "lucidity.config_gui.block_glow": "Block Glow",
   "lucidity.config_gui.shader_bypass": "Shader Bypass",
   "lucidity.config.shader_bypass.gui.enabled": "Bypass: ON",
   "lucidity.config.shader_bypass.gui.disabled": "Bypass: OFF",

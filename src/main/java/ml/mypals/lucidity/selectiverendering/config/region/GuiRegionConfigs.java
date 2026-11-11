@@ -20,10 +20,13 @@ import fi.dy.masa.malilib.render.GuiContext;
 public final class GuiRegionConfigs extends GuiConfigsBase {
 	private final RegionHandle handle;
 
-	public GuiRegionConfigs(Screen returnTo, Region region, int index) {
-		super(10, 50, SelectiveRendering.MOD_ID, null, SelectiveRendering.MOD_ID + ".config.region_title", String.valueOf(index));
+	private final RegionSettings settings;
 
-		this.handle = new RegionHandle(region);
+	public GuiRegionConfigs(Screen returnTo, RegionRowConfig row) {
+		super(10, 50, SelectiveRendering.MOD_ID, null, SelectiveRendering.MOD_ID + ".config.region_title", String.valueOf(row.index()));
+
+		this.handle = new RegionHandle(row.store(), row.region());
+		this.settings = row.settings();
 		this.setParent(returnTo);
 	}
 
@@ -44,7 +47,7 @@ public final class GuiRegionConfigs extends GuiConfigsBase {
 
 	@Override
 	public List<ConfigOptionWrapper> getConfigs() {
-		return RegionConfigs.rows(this.handle);
+		return RegionConfigs.rows(this.handle, this.settings);
 	}
 
 	@Override

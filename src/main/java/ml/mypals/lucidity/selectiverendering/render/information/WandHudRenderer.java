@@ -1,15 +1,11 @@
 package ml.mypals.lucidity.selectiverendering.render.information;
 
 import ml.mypals.lucidity.selectiverendering.SelectiveRendering;
-import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
-import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager.Mode;
-import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigScreen;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModHotkeys;
 import ml.mypals.lucidity.selectiverendering.interaction.OperationActions;
 import ml.mypals.lucidity.selectiverendering.matchingrule.BlockListMessage;
-import ml.mypals.lucidity.selectiverendering.recording.BlockChangeRecorder;
 import ml.mypals.lucidity.selectiverendering.region.Region;
-import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
+import ml.mypals.lucidity.selectiverendering.region.RegionStore;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -64,14 +60,15 @@ public final class WandHudRenderer {
 
         BlockListMessage.render(graphics, font);
 
-		if (!SelectiveRendering.isWandHeld()) {
+		RegionStore store = RegionStore.held();
+		if (store == null) {
 			lastHeight = 0;
 			return;
 		}
 
-		Region selected = SelectiveRenderingManager.selectedRegion();
-		List<Component> status = statusLines();
-		List<Hint> hints = hints();
+		Region selected = store.selectedRegion();
+		List<Component> status = statusLines(store);
+		List<Hint> hints = hints(store);
 
 		int height = MODE_ICON + LINE_GAP
 			+ (selected == null ? 0 : SELECTED_ROW + LINE_GAP)
@@ -82,10 +79,10 @@ public final class WandHudRenderer {
 		int x = MARGIN;
 		int y = graphics.guiHeight() - height - MARGIN;
 
-		y = modeRow(graphics, font, x, y);
+		y = modeRow(graphics, font, x, y, store);
 
 		if (selected != null) {
-			y = selectedRow(graphics, font, x, y, selected);
+			y = selectedRow(graphics, font, x, y, store, selected);
 		}
 
 		for (int index = 0; index < status.size(); index++) {
@@ -106,41 +103,20 @@ public final class WandHudRenderer {
 		}
 	}
 
-	private static int modeRow(GuiGraphicsExtractor graphics, Font font, int x, int y) {
-		Mode mode = SelectiveRenderingManager.getMode();
-
-		Component name = mode.displayName();
-		if (SelectiveRenderingManager.isInvert()) {
-			name = name.copy().append(" · ").append(Component.translatable(SelectiveRendering.MOD_ID + ".hud.invert"));
-		}
-
-		icon(graphics, texture("rendering_mode/" + modeIcon(mode)), x, y, MODE_ICON);
-		graphics.text(font, name, x + MODE_ICON + 4, y + (MODE_ICON - font.lineHeight) / 2, TEXT, true);
+	private static int modeRow(GuiGraphicsExtractor graphics, Font font, int x, int y, RegionStore store) {
+		icon(graphics, texture("rendering_mode/" + store.modeIcon()), x, y, MODE_ICON);
+		graphics.text(font, store.modeName(), x + MODE_ICON + 4, y + (MODE_ICON - font.lineHeight) / 2, TEXT, true);
 
 		return y + MODE_ICON + LINE_GAP;
 	}
 
-	private static String modeIcon(Mode mode) {
-		return switch (mode) {
-			case OFF -> "off";
-			case REGION_INSIDE -> "inside_all";
-			case REGION_INSIDE_LISTED -> "inside_specific";
-			case REGION_INSIDE_UNLISTED -> "inside_non_specific";
-			case REGION_OUTSIDE -> "outside_all";
-			case REGION_OUTSIDE_LISTED -> "outside_specific";
-			case REGION_OUTSIDE_UNLISTED -> "outside_non_specific";
-			case BLACKLIST -> "any_specific";
-			case WHITELIST -> "any_non_specific";
-		};
-	}
-
-	private static int selectedRow(GuiGraphicsExtractor graphics, Font font, int x, int y, Region region) {
+	private static int selectedRow(GuiGraphicsExtractor graphics, Font font, int x, int y, RegionStore store, Region region) {
 		int swatchTop = y + (SELECTED_ROW - 10) / 2;
 		graphics.fill(x, swatchTop, x + 10, swatchTop + 10, 0xFF000000 | region.color());
 
 		Component label = Component.translatable(
 			SelectiveRendering.MOD_ID + ".hud.region_selected",
-			String.valueOf(SelectiveRenderingManager.regions().indexOf(region) + 1),
+			String.valueOf(store.published().indexOf(region) + 1),
 			String.valueOf(region.areas().size())
 		);
 
@@ -150,41 +126,31 @@ public final class WandHudRenderer {
 		int iconX = textX + font.width(label) + 6;
 		int iconY = y + (SELECTED_ROW - TARGET_ICON) / 2;
 
-		for (String target : List.of("blocks", "entities", "particles")) {
-			boolean enabled = switch (target) {
-				case "blocks" -> region.options().blocks();
-				case "entities" -> region.options().entities();
-				default -> region.options().particles();
-			};
-
-			if (enabled) {
-				icon(graphics, texture("rendering_mode/wand_mode_" + target), iconX, iconY, TARGET_ICON);
-				iconX += TARGET_ICON + ICON_GAP;
-			}
+		for (String target : store.targetIcons(region)) {
+			icon(graphics, texture("rendering_mode/" + target), iconX, iconY, TARGET_ICON);
+			iconX += TARGET_ICON + ICON_GAP;
 		}
 
 		return y + SELECTED_ROW + LINE_GAP;
 	}
 
-	private static List<Component> statusLines() {
+	private static List<Component> statusLines(RegionStore store) {
 		String prefix = SelectiveRendering.MOD_ID + ".hud.";
 
 		List<Component> lines = new ArrayList<>();
-		lines.add(regionLine(prefix));
+		lines.add(regionLine(store, prefix));
 
-		if (BlockChangeRecorder.isRecording()) {
-			lines.add(Component.translatable(prefix + "recording", String.valueOf(BlockChangeRecorder.count())));
-		}
-		else {
-			lines.add(Component.empty());
+		Component status = store.statusLine();
+		if (status != null) {
+			lines.add(status);
 		}
 
 		return lines;
 	}
 
-	private static Component regionLine(String prefix) {
-		BlockPos first = RegionEditor.getCorner(0);
-		BlockPos second = RegionEditor.getCorner(1);
+	private static Component regionLine(RegionStore store, String prefix) {
+		BlockPos first = store.editor.getCorner(0);
+		BlockPos second = store.editor.getCorner(1);
 
 		if (first == null && second == null) {
 			return Component.translatable(prefix + "region.empty");
@@ -197,14 +163,12 @@ public final class WandHudRenderer {
 		return pos == null ? "?" : pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
 	}
 
-	private static List<Hint> hints() {
+	private static List<Hint> hints(RegionStore store) {
 		String prefix = SelectiveRendering.MOD_ID + ".hint.";
 		List<Hint> hints = new ArrayList<>();
 
 		String region = ModHotkeys.regionKeyName();
 		String operation = ModHotkeys.operationKeyName();
-		String config = ModConfigScreen.configKeyName();
-		String record = ModConfigScreen.recordKeyName();
 
 		if (ModHotkeys.regionHeld()) {
 			hints.add(Hint.of(Component.translatable(prefix + "region"), HOTKEY, MOUSE_LEFT));
@@ -214,7 +178,7 @@ public final class WandHudRenderer {
 		}
 
 		if (ModHotkeys.operationHeld()) {
-			String scope = OperationActions.scope(SelectiveRenderingManager.selectedRegion());
+			String scope = OperationActions.scope(store, store.selectedRegion());
 			hints.add(Hint.of(Component.translatable(prefix + "operation_left", scope), HOTKEY, MOUSE_LEFT));
 			hints.add(Hint.of(Component.translatable(prefix + "operation_right", scope), HOTKEY, MOUSE_RIGHT));
 			hints.add(Hint.of(Component.translatable(prefix + "select_corner"), MOUSE_MIDDLE));
@@ -228,12 +192,8 @@ public final class WandHudRenderer {
 		hints.add(Hint.of(Component.translatable(prefix + "region_key", region), HOTKEY));
 		hints.add(Hint.of(Component.translatable(prefix + "operation_key", operation), HOTKEY));
 
-		if (record != null) {
-			hints.add(Hint.of(Component.translatable(prefix + "record", record), HOTKEY));
-		}
-
-		if (config != null) {
-			hints.add(Hint.of(Component.translatable(prefix + "config", config), HOTKEY));
+		for (Component extra : store.extraHints()) {
+			hints.add(Hint.of(extra, HOTKEY));
 		}
 
 		return hints;

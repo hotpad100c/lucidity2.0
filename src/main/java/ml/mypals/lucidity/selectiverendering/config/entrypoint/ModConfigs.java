@@ -3,9 +3,10 @@ package ml.mypals.lucidity.selectiverendering.config.entrypoint;
 import ml.mypals.lucidity.selectiverendering.interaction.ProjectionControls;
 import net.minecraft.network.chat.Component;
 import ml.mypals.lucidity.selectiverendering.region.Region;
-import ml.mypals.lucidity.selectiverendering.region.RegionHistory;
+import ml.mypals.lucidity.selectiverendering.region.RegionStore;
 import ml.mypals.lucidity.selectiverendering.config.presets.Preset;
 import ml.mypals.lucidity.selectiverendering.config.presets.PresetRowConfig;
+import ml.mypals.lucidity.selectiverendering.config.region.RegionConfigs;
 import ml.mypals.lucidity.selectiverendering.config.region.RegionRowConfig;
 import ml.mypals.lucidity.selectiverendering.matchingrule.BlockListMessage;
 import com.google.gson.JsonObject;
@@ -139,13 +140,13 @@ public final class ModConfigs {
 		bindProjection(PROJECT_BACK, ProjectionControls.Move.BACK);
 		UNDO_KEY.getKeybind().setCallback((action, key) -> {
 			if (action == KeyAction.PRESS) {
-				BlockListMessage.note(Component.translatable(SelectiveRendering.MOD_ID + (RegionHistory.undo() ? ".message.undo" : ".message.nothing_to_undo")).getString());
+				BlockListMessage.note(Component.translatable(SelectiveRendering.MOD_ID + (historyStore().history.undo() ? ".message.undo" : ".message.nothing_to_undo")).getString());
 			}
 			return true;
 		});
 		REDO_KEY.getKeybind().setCallback((action, key) -> {
 			if (action == KeyAction.PRESS) {
-				BlockListMessage.note(Component.translatable(SelectiveRendering.MOD_ID + (RegionHistory.redo() ? ".message.redo" : ".message.nothing_to_redo")).getString());
+				BlockListMessage.note(Component.translatable(SelectiveRendering.MOD_ID + (historyStore().history.redo() ? ".message.redo" : ".message.nothing_to_redo")).getString());
 			}
 			return true;
 		});
@@ -196,7 +197,7 @@ public final class ModConfigs {
 
 		int index = 1;
 		for (Region region : SelectiveRenderingManager.regions()) {
-			configs.add(new ConfigOptionWrapper(new RegionRowConfig(region, index++)));
+			configs.add(new ConfigOptionWrapper(new RegionRowConfig(SelectiveRenderingManager.STORE, RegionConfigs::selectiveRows, region, index++)));
 		}
 
 		configs.add(new ConfigOptionWrapper(presetsHeading()));
@@ -206,6 +207,11 @@ public final class ModConfigs {
 		}
 
 		return configs;
+	}
+
+	private static RegionStore historyStore() {
+		RegionStore held = RegionStore.held();
+		return held == null ? SelectiveRenderingManager.STORE : held;
 	}
 
 	private static void write(Runnable apply) {

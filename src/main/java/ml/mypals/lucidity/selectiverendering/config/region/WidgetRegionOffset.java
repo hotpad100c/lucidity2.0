@@ -2,7 +2,6 @@ package ml.mypals.lucidity.selectiverendering.config.region;
 
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
 import ml.mypals.lucidity.selectiverendering.region.Region;
-import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
 
 import fi.dy.masa.malilib.config.IConfigBase;
 import fi.dy.masa.malilib.gui.GuiBase;
@@ -47,7 +46,7 @@ public final class WidgetRegionOffset extends WidgetConfigOption {
 		reset.setEnabled(region.options().hasOffset());
 
 		this.addButton(reset, (button, mouseButton) -> {
-			RegionEditor.resetProjection(handle.region());
+			handle.store().editor.resetProjection(handle.region());
 
 			if (this.host instanceof GuiBase gui) {
 				gui.initGui();

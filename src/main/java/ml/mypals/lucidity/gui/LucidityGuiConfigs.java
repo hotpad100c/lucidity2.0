@@ -2,6 +2,7 @@ package ml.mypals.lucidity.gui;
 
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.lucidity.selectiverendering.config.WidgetModeRow;
+import ml.mypals.lucidity.features.blockGlow.GlowConfigs;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
 import ml.mypals.lucidity.selectiverendering.config.presets.PresetRowConfig;
 import ml.mypals.lucidity.selectiverendering.config.presets.WidgetPresetHeader;
@@ -460,9 +461,9 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
     }
 
     @Override
-    public void openRegion(Region region, int index)
+    public void openRegion(RegionRowConfig row)
     {
-        GuiBase.openGui(new GuiRegionConfigs(new LucidityGuiConfigs(), region, index));
+        GuiBase.openGui(new GuiRegionConfigs(new LucidityGuiConfigs(), row));
     }
     @Override
     public List<ConfigOptionWrapper> getConfigs()
@@ -473,6 +474,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
             case EXPLOSION_VISUALIZER -> ConfigOptionWrapper.createFor(FeatureRegistry.EXPLOSION_VISUALIZER);
             case SELECTIVE_RENDERING -> ModConfigs.buildFullConfigList();
             case WORLD_EATER_HELPER -> this.worldEaterPanel.listEntries();
+            case BLOCK_GLOW -> GlowConfigs.buildConfigList();
             case IMAGE_RENDERING -> this.imagePanel.listEntries();
             case SHADER_BYPASS -> this.shaderBypassPanel.listEntries();
             case OTHER -> ConfigOptionWrapper.createFor(FeatureRegistry.HOTKEYS_AND_OTHER);

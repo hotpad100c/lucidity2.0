@@ -27,6 +27,7 @@ public class LucidityLanguageGenerator {
         languageProviderManager.addTranslation("lucidity.config_gui.generic","Generic","通用");
         languageProviderManager.addTranslation("lucidity.config_gui.features","Features","功能");
         languageProviderManager.addTranslation("lucidity.config_gui.selective_rendering","Selective Rendering","选择性渲染");
+        languageProviderManager.addTranslation("lucidity.config_gui.block_glow","Block Glow","方块发光");
         languageProviderManager.addTranslation("lucidity.config_gui.image_rendering","ImageRendering","图片渲染");
         // ===== Generic Configs =====
         languageProviderManager.addTranslation(

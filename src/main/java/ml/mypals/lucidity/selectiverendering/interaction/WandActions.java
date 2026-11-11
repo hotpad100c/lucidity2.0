@@ -8,7 +8,6 @@ import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModHotkeys;
 import ml.mypals.lucidity.selectiverendering.matchingrule.BlockListMessage;
 import ml.mypals.lucidity.selectiverendering.region.CameraRay;
-import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.MouseButtonInfo;
@@ -52,7 +51,7 @@ public class WandActions {
         }
 
         if (Platform.isKeyDown(handle, InputConstants.KEY_LALT)) {
-            RegionEditor.moveSelectedCorner(lookingDirection(minecraft), direction);
+            SelectiveRenderingManager.STORE.editor.moveSelectedCorner(lookingDirection(minecraft), direction);
             ci.cancel();
         }
     }
@@ -77,18 +76,18 @@ public class WandActions {
         }
 
         if (buttonInfo.button() == Platform.MOUSE_MIDDLE) {
-            RegionEditor.selectAlongRay(rayStart(minecraft), rayEnd(minecraft));
+            SelectiveRenderingManager.STORE.editor.selectAlongRay(rayStart(minecraft), rayEnd(minecraft));
             ci.cancel();
             return;
         }
 
         if (ModHotkeys.regionHeld()) {
             if (buttonInfo.button() == Platform.MOUSE_LEFT) {
-                RegionEditor.toggleAreaAlongRay(rayStart(minecraft), rayEnd(minecraft));
+                SelectiveRenderingManager.STORE.editor.toggleAreaAlongRay(rayStart(minecraft), rayEnd(minecraft));
                 ci.cancel();
             }
             else if (buttonInfo.button() == Platform.MOUSE_RIGHT) {
-                RegionEditor.clipRegions();
+                SelectiveRenderingManager.STORE.editor.clipRegions();
                 ci.cancel();
             }
             return;
@@ -96,7 +95,7 @@ public class WandActions {
 
         if (ModHotkeys.operationHeld()) {
         	int button = buttonInfo.button();
-        	if ((button == Platform.MOUSE_LEFT || button == Platform.MOUSE_RIGHT) && OperationActions.operate(minecraft, camera, button == Platform.MOUSE_RIGHT)) {
+        	if ((button == Platform.MOUSE_LEFT || button == Platform.MOUSE_RIGHT) && OperationActions.operate(SelectiveRenderingManager.STORE, minecraft, camera, button == Platform.MOUSE_RIGHT)) {
         		ci.cancel();
         	}
         	return;
@@ -109,11 +108,11 @@ public class WandActions {
 
 
         if (buttonInfo.button() == Platform.MOUSE_LEFT) {
-            RegionEditor.setCorner(0, hit.getBlockPos());
+            SelectiveRenderingManager.STORE.editor.setCorner(0, hit.getBlockPos());
             ci.cancel();
         }
         else if (buttonInfo.button() == Platform.MOUSE_RIGHT) {
-            RegionEditor.setCorner(1, hit.getBlockPos());
+            SelectiveRenderingManager.STORE.editor.setCorner(1, hit.getBlockPos());
             ci.cancel();
         }
     }

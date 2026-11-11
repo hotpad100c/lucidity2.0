@@ -3,6 +3,9 @@ package ml.mypals.lucidity;
 import fi.dy.masa.malilib.event.InitializationHandler;
 import ml.mypals.lucidity.features.advancedAdvancedTooltip.AdvancedAdvancedTooltip;
 import ml.mypals.lucidity.features.arrowCamera.ArrowCameraManager;
+import ml.mypals.lucidity.features.blockGlow.BlockGlow;
+import ml.mypals.lucidity.features.blockGlow.GlowColorOverrides;
+import ml.mypals.lucidity.features.blockGlow.GlowMeshes;
 import ml.mypals.lucidity.features.imageRender.ImageRenderManager;
 import ml.mypals.lucidity.features.tisMicroTiminghighlight.MicrotimingKeyWorldTracker;
 import ml.mypals.lucidity.features.undoRedo.UndoRedoManager;
@@ -62,6 +65,7 @@ public class Lucidity implements ModInitializer {
                 hasWorldLoaded = false;
             }
             UndoRedoManager.tick(client);
+            GlowMeshes.tick(client);
             if(!SoundListener.registered){
                 Minecraft.getInstance().getSoundManager().addListener(SoundListener.INSTANCE);
                 SoundListener.registered = true;
@@ -79,6 +83,7 @@ public class Lucidity implements ModInitializer {
         BlockPreviewManager.init();
         AdvancedAdvancedTooltip.register();
         ArrowCameraManager.init();
+        BlockGlow.init();
 
         if (Boolean.getBoolean("lucidity.mixinAudit")) {
             net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
@@ -98,9 +103,11 @@ public class Lucidity implements ModInitializer {
         ImageRenderManager.prepareImages();
         MicrotimingKeyWorldTracker.start();
         UndoRedoManager.onEnterWorld(minecraft);
+        GlowMeshes.requestFullRebuild();
     }
     public static void onLeaveLevel(Minecraft minecraft){
         MicrotimingKeyWorldTracker.stop();
         UndoRedoManager.onLeaveWorld();
+        GlowColorOverrides.clearAll();
     }
 }

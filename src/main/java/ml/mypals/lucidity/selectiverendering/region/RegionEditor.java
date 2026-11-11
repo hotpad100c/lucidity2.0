@@ -1,9 +1,5 @@
 package ml.mypals.lucidity.selectiverendering.region;
 
-import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
-import ml.mypals.lucidity.selectiverendering.lighting.LightSuppression;
-import ml.mypals.lucidity.selectiverendering.render.hiding.HiddenSections;
-import ml.mypals.lucidity.selectiverendering.render.hiding.RebuildScheduler;
 import ml.mypals.lucidity.selectiverendering.util.Log;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,75 +11,72 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** 编辑魔杖的双角点、选区和选区里的范围，并同步配置、区块重建和光照。 */
+/** 编辑一套选区的双角点、选区和选区里的范围，由 store 负责发布、保存和刷新世界。 */
 public final class RegionEditor {
 	private static final int MAX_SUBTRACT_FRAGMENTS = 4096;
 
-	private RegionEditor() {
+	private final RegionStore store;
+
+	RegionEditor(RegionStore store) {
+		this.store = store;
 	}
 
 	/** 射线命中的范围，以及它所属的选区。 */
 	public record Hit(Region region, Area area) {
 	}
 
-	public static BlockPos getCorner(int index) {
-		return index == 0 ? SelectiveRenderingManager.config().corner1() : SelectiveRenderingManager.config().corner2();
+	public BlockPos getCorner(int index) {
+		return index == 0 ? store.corner1 : store.corner2;
 	}
 
-	public static AABB regionBox() {
-		return SelectiveRenderingManager.config().region();
-	}
-
-	public static void setCorner(int index, BlockPos pos) {
-		synchronized (SelectiveRenderingManager.LOCK) {
+	public void setCorner(int index, BlockPos pos) {
+		synchronized (store.lock) {
 			if (index == 0) {
-				SelectiveRenderingManager.corner1 = pos.immutable();
+				store.corner1 = pos.immutable();
 			}
 			else {
-				SelectiveRenderingManager.corner2 = pos.immutable();
+				store.corner2 = pos.immutable();
 			}
 
-			SelectiveRenderingManager.selectedCorner = index;
-			SelectiveRenderingManager.updateRegion();
-			SelectiveRenderingManager.commit();
+			store.selectedCorner = index;
+			store.cornersChanged();
 		}
 	}
 
-	public static void clearCorners() {
-		synchronized (SelectiveRenderingManager.LOCK) {
-			SelectiveRenderingManager.corner1 = null;
-			SelectiveRenderingManager.corner2 = null;
-			SelectiveRenderingManager.selectedCorner = -1;
-			SelectiveRenderingManager.updateRegion();
-			SelectiveRenderingManager.commit();
+	public void clearCorners() {
+		synchronized (store.lock) {
+			store.corner1 = null;
+			store.corner2 = null;
+			store.selectedCorner = -1;
+			store.cornersChanged();
 		}
 	}
 
-	public static boolean isCornerSelected(int index) {
-		return SelectiveRenderingManager.selectedCorner == index;
+	public boolean isCornerSelected(int index) {
+		return store.selectedCorner == index;
 	}
 
 	/** 中键：对着角点选角点，对着选区选选区，对着空气清空选择。 */
-	public static void selectAlongRay(Vec3 start, Vec3 end) {
-		synchronized (SelectiveRenderingManager.LOCK) {
+	public void selectAlongRay(Vec3 start, Vec3 end) {
+		synchronized (store.lock) {
 			int corner = closestCorner(start, end);
 			if (corner >= 0) {
-				SelectiveRenderingManager.selectedCorner = corner;
+				store.selectedCorner = corner;
 				return;
 			}
 
 			Hit hit = pickArea(start, end);
 			if (hit != null) {
-				SelectiveRenderingManager.selectedRegionId = hit.region().id();
+				store.selectedRegionId = hit.region().id();
 				return;
 			}
 
-			SelectiveRenderingManager.selectedCorner = -1;
-			SelectiveRenderingManager.selectedRegionId = null;
+			store.selectedCorner = -1;
+			store.selectedRegionId = null;
 		}
 	}
 
-	private static int closestCorner(Vec3 start, Vec3 end) {
+	private int closestCorner(Vec3 start, Vec3 end) {
 		int closest = -1;
 		double closestDistance = Double.MAX_VALUE;
 
@@ -108,45 +101,44 @@ public final class RegionEditor {
 		return closest;
 	}
 
-	private static AABB cornerBox(BlockPos pos) {
+	private AABB cornerBox(BlockPos pos) {
 		return new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1.0, pos.getY() + 1.0, pos.getZ() + 1.0);
 	}
 
 	/** 沿指定方向移动当前选中的角点。 */
-	public static void moveSelectedCorner(Direction direction, int amount) {
-		synchronized (SelectiveRenderingManager.LOCK) {
-			int index = SelectiveRenderingManager.selectedCorner;
+	public void moveSelectedCorner(Direction direction, int amount) {
+		synchronized (store.lock) {
+			int index = store.selectedCorner;
 			if (index < 0) {
 				return;
 			}
 
-			BlockPos pos = index == 0 ? SelectiveRenderingManager.corner1 : SelectiveRenderingManager.corner2;
+			BlockPos pos = index == 0 ? store.corner1 : store.corner2;
 			if (pos == null) {
 				return;
 			}
 
 			BlockPos moved = pos.relative(direction, amount).immutable();
 			if (index == 0) {
-				SelectiveRenderingManager.corner1 = moved;
+				store.corner1 = moved;
 			}
 			else {
-				SelectiveRenderingManager.corner2 = moved;
+				store.corner2 = moved;
 			}
 
-			SelectiveRenderingManager.updateRegion();
-			SelectiveRenderingManager.commit();
+			store.cornersChanged();
 		}
 	}
 
 	@Nullable
-	public static Area selection() {
-		BlockPos first = SelectiveRenderingManager.corner1;
-		BlockPos second = SelectiveRenderingManager.corner2;
+	public Area selection() {
+		BlockPos first = store.corner1;
+		BlockPos second = store.corner2;
 
 		return first == null || second == null ? null : Area.of(first, second);
 	}
 
-	public static void addAreaFromSelection() {
+	public void addAreaFromSelection() {
 		Area selection = selection();
 		if (selection != null) {
 			addAreas(List.of(selection));
@@ -154,11 +146,11 @@ public final class RegionEditor {
 	}
 
 	/** 有选中的选区就并入它，否则建一个新选区。返回新增的范围数。 */
-	public static int addAreas(List<Area> areas) {
+	public int addAreas(List<Area> areas) {
 		List<Area> added = new ArrayList<>();
 
-		synchronized (SelectiveRenderingManager.LOCK) {
-			Region selected = SelectiveRenderingManager.selectedRegion();
+		synchronized (store.lock) {
+			Region selected = store.selectedRegion();
 			List<Area> existing = selected == null ? List.of() : selected.areas();
 
 			for (Area area : areas) {
@@ -172,15 +164,15 @@ public final class RegionEditor {
 			}
 
 			if (selected == null) {
-				SelectiveRenderingManager.REGIONS.add(Region.create(added));
+				store.regions.add(store.newRegion(added));
 			}
 			else {
 				List<Area> merged = new ArrayList<>(existing);
 				merged.addAll(added);
-				SelectiveRenderingManager.REGIONS.set(SelectiveRenderingManager.REGIONS.indexOf(selected), selected.withAreas(merged));
+				store.regions.set(store.regions.indexOf(selected), selected.withAreas(merged));
 			}
 
-			SelectiveRenderingManager.commitAndRemember();
+			store.commitAndRemember();
 		}
 
 		Log.debug("[state] {} area(s) added", added.size());
@@ -189,23 +181,18 @@ public final class RegionEditor {
 	}
 
 	/** 用 updated 替换 old（按 id 定位）；范围、方块开关或本地方块名单变了才会重建并重算光照。 */
-	public static boolean updateRegion(Region old, Region updated) {
-		synchronized (SelectiveRenderingManager.LOCK) {
-			int index = SelectiveRenderingManager.REGIONS.indexOf(old);
+	public boolean updateRegion(Region old, Region updated) {
+		synchronized (store.lock) {
+			int index = store.regions.indexOf(old);
 			if (index < 0) {
 				return false;
 			}
 
-			SelectiveRenderingManager.REGIONS.set(index, updated);
-			SelectiveRenderingManager.commitAndRemember();
+			store.regions.set(index, updated);
+			store.commitAndRemember();
 		}
 
-		boolean blocksChanged = !old.areas().equals(updated.areas())
-			|| old.options().blocks() != updated.options().blocks()
-			|| !old.options().ruleSources().equals(updated.options().ruleSources())
-			|| alphaCategory(old.options().alphaOverride()) != alphaCategory(updated.options().alphaOverride());
-
-		if (blocksChanged) {
+		if (store.affectsWorld(old, updated)) {
 			List<Area> touched = new ArrayList<>(old.areas());
 			touched.addAll(updated.areas());
 			changed(touched, old.areas(), false);
@@ -214,23 +201,9 @@ public final class RegionEditor {
 		return true;
 	}
 
-	private static int alphaCategory(int override) {
-		int alpha = override < 0 ? SelectiveRenderingManager.config().alpha() : override;
-
-		if (alpha >= 255) {
-			return 2;
-		}
-
-		if (alpha <= 0 && !SelectiveRenderingManager.isBuildHiddenMesh()) {
-			return 0;
-		}
-
-		return 1;
-	}
-
 	/** 把选区的投影位移改变 (dx, dy, dz)，返回改变后的位移（x, y, z）；选区已不存在时返回 null。 */
 	@Nullable
-	public static int[] moveProjection(Region region, int dx, int dy, int dz) {
+	public int[] moveProjection(Region region, int dx, int dy, int dz) {
 		Region current = latest(region);
 		if (current == null) {
 			return null;
@@ -251,7 +224,7 @@ public final class RegionEditor {
 		return new int[]{x, y, z};
 	}
 
-	public static void resetProjection(Region region) {
+	public void resetProjection(Region region) {
 		Region current = latest(region);
 		if (current != null && current.options().hasOffset()) {
 			updateRegion(current, current.withOptions(current.options().withOffset(0, 0, 0)));
@@ -259,9 +232,9 @@ public final class RegionEditor {
 	}
 
 	@Nullable
-	private static Region latest(Region region) {
-		synchronized (SelectiveRenderingManager.LOCK) {
-			for (Region candidate : SelectiveRenderingManager.REGIONS) {
+	private Region latest(Region region) {
+		synchronized (store.lock) {
+			for (Region candidate : store.regions) {
 				if (candidate.equals(region)) {
 					return candidate;
 				}
@@ -272,16 +245,16 @@ public final class RegionEditor {
 	}
 
 	/** 增删选区本地方块名单里的一项，返回是否是加入。 */
-	public static boolean toggleLocalRule(Region region, String source) {
+	public boolean toggleLocalRule(Region region, String source) {
 		return toggleLocal(region, source, RegionOptions::ruleSources, RegionOptions::withRuleSources);
 	}
 
 	/** 增删选区本地实体名单里的一项，返回是否是加入。 */
-	public static boolean toggleLocalEntityType(Region region, String source) {
+	public boolean toggleLocalEntityType(Region region, String source) {
 		return toggleLocal(region, source, RegionOptions::entityTypes, RegionOptions::withEntityTypes);
 	}
 
-	private static boolean toggleLocal(
+	private boolean toggleLocal(
 		Region region,
 		String source,
 		java.util.function.Function<RegionOptions, List<String>> read,
@@ -291,8 +264,8 @@ public final class RegionEditor {
 		List<String> entries;
 		boolean removed;
 
-		synchronized (SelectiveRenderingManager.LOCK) {
-			for (Region candidate : SelectiveRenderingManager.REGIONS) {
+		synchronized (store.lock) {
+			for (Region candidate : store.regions) {
 				if (candidate.equals(region)) {
 					current = candidate;
 					break;
@@ -316,9 +289,9 @@ public final class RegionEditor {
 	}
 
 	/** 把一个范围从选区里独立出去，成为新的选区，保留原选区的设置。只剩一个范围时不能独立。 */
-	public static boolean detachArea(Region region, Area area) {
-		synchronized (SelectiveRenderingManager.LOCK) {
-			int index = SelectiveRenderingManager.REGIONS.indexOf(region);
+	public boolean detachArea(Region region, Area area) {
+		synchronized (store.lock) {
+			int index = store.regions.indexOf(region);
 			if (index < 0 || region.areas().size() < 2 || !region.areas().contains(area)) {
 				return false;
 			}
@@ -328,9 +301,9 @@ public final class RegionEditor {
 
 			Region detached = new Region(java.util.UUID.randomUUID(), Region.randomColor(), List.of(area), region.options());
 
-			SelectiveRenderingManager.REGIONS.set(index, region.withAreas(rest));
-			SelectiveRenderingManager.REGIONS.add(index + 1, detached);
-			SelectiveRenderingManager.commitAndRemember();
+			store.regions.set(index, region.withAreas(rest));
+			store.regions.add(index + 1, detached);
+			store.commitAndRemember();
 		}
 
 		return true;
@@ -339,26 +312,26 @@ public final class RegionEditor {
 	/**
 	 * 把 source 的所有范围并入 target，设置以 target 为准，名单取并集；source 随即消失。
 	 */
-	public static void mergeRegion(Region source, Region target) {
+	public void mergeRegion(Region source, Region target) {
 		if (source.equals(target)) {
 			return;
 		}
 
-		synchronized (SelectiveRenderingManager.LOCK) {
-			int sourceIndex = SelectiveRenderingManager.REGIONS.indexOf(source);
-			int targetIndex = SelectiveRenderingManager.REGIONS.indexOf(target);
+		synchronized (store.lock) {
+			int sourceIndex = store.regions.indexOf(source);
+			int targetIndex = store.regions.indexOf(target);
 			if (sourceIndex < 0 || targetIndex < 0) {
 				return;
 			}
 
-			SelectiveRenderingManager.REGIONS.set(targetIndex, Region.merge(target, source));
-			SelectiveRenderingManager.REGIONS.remove(source);
+			store.regions.set(targetIndex, Region.merge(target, source));
+			store.regions.remove(source);
 
-			if (source.id().equals(SelectiveRenderingManager.selectedRegionId)) {
-				SelectiveRenderingManager.selectedRegionId = target.id();
+			if (source.id().equals(store.selectedRegionId)) {
+				store.selectedRegionId = target.id();
 			}
 
-			SelectiveRenderingManager.commitAndRemember();
+			store.commitAndRemember();
 		}
 
 		changed(source.areas(), source.areas(), false);
@@ -367,14 +340,14 @@ public final class RegionEditor {
 	/**
 	 * 删除指定选区并保存、重建及还原光照。
 	 */
-	public static void removeRegions(List<Region> targets) {
+	public void removeRegions(List<Region> targets) {
 		List<Area> dropped = new ArrayList<>();
 
-		synchronized (SelectiveRenderingManager.LOCK) {
+		synchronized (store.lock) {
 			boolean any = false;
 
 			for (Region region : targets) {
-				if (SelectiveRenderingManager.REGIONS.remove(region)) {
+				if (store.regions.remove(region)) {
 					dropped.addAll(region.areas());
 					any = true;
 				}
@@ -385,7 +358,7 @@ public final class RegionEditor {
 			}
 
 			dropSelectionIfGone();
-			SelectiveRenderingManager.commitAndRemember();
+			store.commitAndRemember();
 		}
 
 		Log.debug("[state] {} area(s) removed with their regions", dropped.size());
@@ -394,12 +367,12 @@ public final class RegionEditor {
 
 	/** 返回射线命中的最近范围，未命中时返回 null。 */
 	@Nullable
-	public static Hit pickArea(Vec3 start, Vec3 end) {
-		synchronized (SelectiveRenderingManager.LOCK) {
+	public Hit pickArea(Vec3 start, Vec3 end) {
+		synchronized (store.lock) {
 			Hit closest = null;
 			double closestDistance = Double.MAX_VALUE;
 
-			for (Region region : SelectiveRenderingManager.REGIONS) {
+			for (Region region : store.regions) {
 				for (Area area : region.areas()) {
 					Optional<Vec3> hit = area.box().clip(start, end);
 					if (hit.isEmpty()) {
@@ -421,7 +394,7 @@ public final class RegionEditor {
 	/**
 	 * 删除射线命中的最近范围（选区的最后一个范围被删掉时选区也消失），未命中则添加当前选区。
 	 */
-	public static void toggleAreaAlongRay(Vec3 start, Vec3 end) {
+	public void toggleAreaAlongRay(Vec3 start, Vec3 end) {
 		Hit hit = pickArea(start, end);
 		if (hit != null) {
 			removeArea(hit.region(), hit.area());
@@ -430,9 +403,9 @@ public final class RegionEditor {
 		}
 	}
 
-	public static void removeArea(Region region, Area area) {
-		synchronized (SelectiveRenderingManager.LOCK) {
-			int index = SelectiveRenderingManager.REGIONS.indexOf(region);
+	public void removeArea(Region region, Area area) {
+		synchronized (store.lock) {
+			int index = store.regions.indexOf(region);
 			if (index < 0 || !region.areas().contains(area)) {
 				return;
 			}
@@ -441,14 +414,14 @@ public final class RegionEditor {
 			rest.remove(area);
 
 			if (rest.isEmpty()) {
-				SelectiveRenderingManager.REGIONS.remove(index);
+				store.regions.remove(index);
 				dropSelectionIfGone();
 			}
 			else {
-				SelectiveRenderingManager.REGIONS.set(index, region.withAreas(rest));
+				store.regions.set(index, region.withAreas(rest));
 			}
 
-			SelectiveRenderingManager.commitAndRemember();
+			store.commitAndRemember();
 		}
 
 		changed(List.of(area), List.of(area), false);
@@ -457,7 +430,7 @@ public final class RegionEditor {
 	/**
 	 * 用当前双角点选区裁剪所有选区，裁出的新部分仍留在原来的选区里，保留当前角点。
 	 */
-	public static void clipRegions() {
+	public void clipRegions() {
 		Area cut = selection();
 		if (cut != null) {
 			cut(List.of(cut), true);
@@ -465,23 +438,23 @@ public final class RegionEditor {
 	}
 
 	/** 记录器的裁剪模式：用记录到的范围裁剪所有选区。 */
-	public static boolean subtractAreas(List<Area> cuts) {
+	public boolean subtractAreas(List<Area> cuts) {
 		return !cuts.isEmpty() && cut(cuts, false);
 	}
 
 	/** local 为真时只重建被裁剪的范围，否则整体重建。 */
-	private static boolean cut(List<Area> cuts, boolean local) {
+	private boolean cut(List<Area> cuts, boolean local) {
 		List<Area> before = new ArrayList<>();
 
-		synchronized (SelectiveRenderingManager.LOCK) {
-			if (SelectiveRenderingManager.REGIONS.isEmpty()) {
+		synchronized (store.lock) {
+			if (store.regions.isEmpty()) {
 				return false;
 			}
 
 			List<Region> next = new ArrayList<>();
 			int fragments = 0;
 
-			for (Region region : SelectiveRenderingManager.REGIONS) {
+			for (Region region : store.regions) {
 				before.addAll(region.areas());
 
 				List<Area> current = region.areas();
@@ -508,10 +481,10 @@ public final class RegionEditor {
 				return false;
 			}
 
-			SelectiveRenderingManager.REGIONS.clear();
-			SelectiveRenderingManager.REGIONS.addAll(next);
+			store.regions.clear();
+			store.regions.addAll(next);
 			dropSelectionIfGone();
-			SelectiveRenderingManager.commitAndRemember();
+			store.commitAndRemember();
 		}
 
 		Log.debug("[state] regions clipped by {} area(s): {} area(s) before", cuts.size(), before.size());
@@ -520,7 +493,7 @@ public final class RegionEditor {
 	}
 
 	/** 撤销 / 重做后整体刷新 */
-	static void refreshAfterRestore(List<Region> before, List<Region> after) {
+	void refreshAfterRestore(List<Region> before, List<Region> after) {
 		List<Area> areas = new ArrayList<>();
 		before.forEach(region -> areas.addAll(region.areas()));
 		after.forEach(region -> areas.addAll(region.areas()));
@@ -528,37 +501,15 @@ public final class RegionEditor {
 		changed(areas, areas, true);
 	}
 
-	private static void dropSelectionIfGone() {
-		java.util.UUID id = SelectiveRenderingManager.selectedRegionId;
+	private void dropSelectionIfGone() {
+		java.util.UUID id = store.selectedRegionId;
 
-		if (id != null && SelectiveRenderingManager.REGIONS.stream().noneMatch(region -> region.id().equals(id))) {
-			SelectiveRenderingManager.selectedRegionId = null;
+		if (id != null && store.regions.stream().noneMatch(region -> region.id().equals(id))) {
+			store.selectedRegionId = null;
 		}
 	}
 
-	/** 受影响的范围重建，被移走的范围还原光照；fullRebuild 时整体重建。 */
-	static void changed(List<Area> touched, List<Area> retired, boolean fullRebuild) {
-		if (!SelectiveRenderingManager.getMode().usesRegion()) {
-			return;
-		}
-
-		if (fullRebuild) {
-			if (!retired.isEmpty()) {
-				LightSuppression.retire(retired);
-			}
-
-			RebuildScheduler.rebuildChunks();
-			return;
-		}
-
-		for (Area area : touched) {
-			HiddenSections.mark(area.box());
-		}
-
-		if (!retired.isEmpty()) {
-			LightSuppression.retire(retired);
-		}
-
-		LightSuppression.relight();
+	private void changed(List<Area> touched, List<Area> retired, boolean fullRebuild) {
+		store.changed(touched, retired, fullRebuild);
 	}
 }

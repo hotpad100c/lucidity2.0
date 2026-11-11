@@ -1,9 +1,7 @@
 package ml.mypals.lucidity.selectiverendering.config.region;
 
-import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
 import ml.mypals.lucidity.selectiverendering.region.Region;
-import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +36,7 @@ public final class WidgetRegionMerge extends WidgetConfigOption {
 		Region self = handle.region();
 
 		List<Region> others = new ArrayList<>();
-		for (Region region : SelectiveRenderingManager.regions()) {
+		for (Region region : handle.store().published()) {
 			if (!region.equals(self)) {
 				others.add(region);
 			}
@@ -57,7 +55,7 @@ public final class WidgetRegionMerge extends WidgetConfigOption {
 			return;
 		}
 
-		this.dropdown = new RegionDropdown(pickX, y, configWidth, 20, others);
+		this.dropdown = new RegionDropdown(pickX, y, configWidth, 20, others, handle.store().published());
 		this.dropdown.setSelectedEntry(others.get(0));
 		this.addWidget(this.dropdown);
 
@@ -68,7 +66,7 @@ public final class WidgetRegionMerge extends WidgetConfigOption {
 			Region target = this.dropdown.selected();
 
 			if (target != null) {
-				RegionEditor.mergeRegion(handle.region(), target);
+				handle.store().editor.mergeRegion(handle.region(), target);
 			}
 
 			if (this.host instanceof GuiBase gui) {
@@ -89,13 +87,16 @@ public final class WidgetRegionMerge extends WidgetConfigOption {
 	}
 
 	private static final class RegionDropdown extends WidgetDropDownList<Region> {
-		private RegionDropdown(int x, int y, int width, int height, List<Region> entries) {
+		private final List<Region> all;
+
+		private RegionDropdown(int x, int y, int width, int height, List<Region> entries, List<Region> all) {
 			super(x, y, width, height, 200, 9, entries);
+			this.all = all;
 		}
 
 		@Override
 		protected String getDisplayString(Region entry) {
-			return "#" + (SelectiveRenderingManager.regions().indexOf(entry) + 1) + "  " + entry.areas().size() + " " + ModConfigs.text("region_areas");
+			return "#" + (this.all.indexOf(entry) + 1) + "  " + entry.areas().size() + " " + ModConfigs.text("region_areas");
 		}
 
 		Region selected() {

@@ -1,10 +1,8 @@
 package ml.mypals.lucidity.selectiverendering.render.information;
 
-import ml.mypals.lucidity.selectiverendering.SelectiveRendering;
-import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
 import ml.mypals.lucidity.selectiverendering.region.Area;
 import ml.mypals.lucidity.selectiverendering.region.Region;
-import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
+import ml.mypals.lucidity.selectiverendering.region.RegionStore;
 import ml.mypals.lucidity.selectiverendering.region.RegionOutline;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.GizmoStyle;
@@ -30,13 +28,14 @@ public class InfoRenderer {
             return;
         }
 
-        if (!SelectiveRendering.isWandHeld()) {
+        RegionStore store = RegionStore.held();
+        if (store == null) {
             return;
         }
 
-        Region selected = SelectiveRenderingManager.selectedRegion();
+        Region selected = store.selectedRegion();
 
-        for (Region region : SelectiveRenderingManager.regions()) {
+        for (Region region : store.published()) {
             boolean chosen = region.equals(selected);
             int stroke = 0xFF000000 | region.color();
             int fill = ((chosen ? SELECTED_FILL_ALPHA : FILL_ALPHA) << 24) | region.color();
@@ -56,24 +55,24 @@ public class InfoRenderer {
             }
         }
 
-        for (Region region : SelectiveRenderingManager.regions()) {
+        for (Region region : store.published()) {
             if (region.options().hasOffset()) {
                 projection(region, region.equals(selected));
             }
         }
 
-        BlockPos first = RegionEditor.getCorner(0);
-        BlockPos second = RegionEditor.getCorner(1);
+        BlockPos first = store.editor.getCorner(0);
+        BlockPos second = store.editor.getCorner(1);
 
         if (first != null && second != null) {
-            AABB box = RegionEditor.regionBox();
+            AABB box = store.selectionBox();
             if (box != null) {
                 Gizmos.cuboid(box, GizmoStyle.stroke(SELECTION_STROKE, STROKE_WIDTH));
             }
         }
 
-        corner(0, first);
-        corner(1, second);
+        corner(store, 0, first);
+        corner(store, 1, second);
 
         gizmosDrained = false;
     }
@@ -111,7 +110,7 @@ public class InfoRenderer {
         return (red << 16) | (green << 8) | blue;
     }
 
-    private static void corner(int index, BlockPos pos) {
+    private static void corner(RegionStore store, int index, BlockPos pos) {
         if (pos == null) {
             return;
         }
@@ -119,7 +118,7 @@ public class InfoRenderer {
         boolean first = index == 0;
         int stroke = first ? CORNER_1_STROKE : CORNER_2_STROKE;
 
-        if (RegionEditor.isCornerSelected(index)) {
+        if (store.editor.isCornerSelected(index)) {
             int fill = first ? CORNER_1_FILL : CORNER_2_FILL;
             Gizmos.cuboid(pos, GizmoStyle.strokeAndFill(stroke, STROKE_WIDTH, fill));
             return;

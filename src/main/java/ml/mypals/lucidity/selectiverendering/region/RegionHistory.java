@@ -1,7 +1,5 @@
 package ml.mypals.lucidity.selectiverendering.region;
 
-import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
-
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -18,27 +16,30 @@ public final class RegionHistory {
 	private record Snapshot(List<Region> regions, UUID selected) {
 	}
 
-	private static final Deque<Snapshot> UNDO = new ArrayDeque<>();
-	private static final Deque<Snapshot> REDO = new ArrayDeque<>();
+	private final Deque<Snapshot> undoStack = new ArrayDeque<>();
+	private final Deque<Snapshot> redoStack = new ArrayDeque<>();
 
-	private static Snapshot last;
-	private static boolean restoring;
-	private static UUID lastEditedId;
-	private static long lastEditTime;
+	private Snapshot last;
+	private boolean restoring;
+	private UUID lastEditedId;
+	private long lastEditTime;
 
-	private RegionHistory() {
+	private final RegionStore store;
+
+	RegionHistory(RegionStore store) {
+		this.store = store;
 	}
 
 	/** 从磁盘加载完成后调用，丢弃旧历史；调用方须持有 LOCK。 */
-	public static void reset() {
-		UNDO.clear();
-		REDO.clear();
+	public void reset() {
+		undoStack.clear();
+		redoStack.clear();
 		last = capture();
 		lastEditedId = null;
 	}
 
 	/** 选区提交后调用；调用方须持有 LOCK。 */
-	public static void record() {
+	public void record() {
 		if (restoring) {
 			return;
 		}
@@ -57,48 +58,34 @@ public final class RegionHistory {
 
 		UUID edited = singleEditedId(last.regions(), now.regions());
 		long time = System.currentTimeMillis();
-		boolean coalesce = edited != null && edited.equals(lastEditedId) && time - lastEditTime < COALESCE_MILLIS && !UNDO.isEmpty();
+		boolean coalesce = edited != null && edited.equals(lastEditedId) && time - lastEditTime < COALESCE_MILLIS && !undoStack.isEmpty();
 
 		if (!coalesce) {
-			UNDO.push(last);
-			while (UNDO.size() > LIMIT) {
-				UNDO.removeLast();
+			undoStack.push(last);
+			while (undoStack.size() > LIMIT) {
+				undoStack.removeLast();
 			}
 		}
 
-		REDO.clear();
+		redoStack.clear();
 		lastEditedId = edited;
 		lastEditTime = time;
 		last = now;
 	}
 
-	public static boolean undo() {
-		return step(UNDO, REDO);
+	public boolean undo() {
+		return step(undoStack, redoStack);
 	}
 
-	public static boolean redo() {
-		return step(REDO, UNDO);
+	public boolean redo() {
+		return step(redoStack, undoStack);
 	}
 
-	/*
-	//Useless now?
-	public static int undoSteps() {
-		synchronized (SelectiveRenderingManager.LOCK) {
-			return UNDO.size();
-		}
-	}
-
-	public static int redoSteps() {
-		synchronized (SelectiveRenderingManager.LOCK) {
-			return REDO.size();
-		}
-	}*/
-
-	private static boolean step(Deque<Snapshot> from, Deque<Snapshot> to) {
+	private boolean step(Deque<Snapshot> from, Deque<Snapshot> to) {
 		List<Region> before;
 		List<Region> after;
 
-		synchronized (SelectiveRenderingManager.LOCK) {
+		synchronized (store.lock) {
 			if (from.isEmpty()) {
 				return false;
 			}
@@ -116,14 +103,14 @@ public final class RegionHistory {
 
 			restoring = true;
 			try {
-				SelectiveRenderingManager.REGIONS.clear();
-				SelectiveRenderingManager.REGIONS.addAll(target.regions());
+				store.regions.clear();
+				store.regions.addAll(target.regions());
 
 				UUID selected = target.selected();
 				boolean exists = selected != null && target.regions().stream().anyMatch(region -> region.id().equals(selected));
-				SelectiveRenderingManager.selectedRegionId = exists ? selected : null;
+				store.selectedRegionId = exists ? selected : null;
 
-				SelectiveRenderingManager.commitAndRemember();
+				store.commitAndRemember();
 			}
 			finally {
 				restoring = false;
@@ -133,12 +120,12 @@ public final class RegionHistory {
 			lastEditedId = null;
 		}
 
-		RegionEditor.refreshAfterRestore(before, after);
+		store.editor.refreshAfterRestore(before, after);
 		return true;
 	}
 
-	private static Snapshot capture() {
-		return new Snapshot(List.copyOf(SelectiveRenderingManager.REGIONS), SelectiveRenderingManager.selectedRegionId);
+	private Snapshot capture() {
+		return new Snapshot(List.copyOf(store.regions), store.selectedRegionId);
 	}
 
 	private static boolean sameRegions(List<Region> a, List<Region> b) {

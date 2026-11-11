@@ -3,7 +3,6 @@ package ml.mypals.lucidity.selectiverendering.config.region;
 import ml.mypals.lucidity.selectiverendering.config.presets.WidgetPresetRow;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
 import ml.mypals.lucidity.selectiverendering.region.Area;
-import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
 
 import fi.dy.masa.malilib.config.IConfigBase;
 import fi.dy.masa.malilib.gui.GuiBase;
@@ -47,7 +46,7 @@ public final class WidgetRegionArea extends WidgetConfigOption {
 		this.addLabel(x + 4, y + 6, detachX - GAP - x - 4, 8, 0xFFFFFFFF, title);
 
 		this.addButton(new ButtonGeneric(detachX, y, detachWidth, 20, detachText, ModConfigs.text("region_detach_tip")), (button, mouseButton) -> {
-			if (!RegionEditor.detachArea(handle.region(), area)) {
+			if (!handle.store().editor.detachArea(handle.region(), area)) {
 				this.message(ModConfigs.text("region_detach_blocked"));
 				return;
 			}
@@ -56,7 +55,7 @@ public final class WidgetRegionArea extends WidgetConfigOption {
 		});
 
 		this.addButton(new ButtonGeneric(removeX, y, removeWidth, 20, removeText), (button, mouseButton) -> {
-			RegionEditor.removeArea(handle.region(), area);
+			handle.store().editor.removeArea(handle.region(), area);
 			this.refresh();
 		});
 	}

@@ -213,6 +213,7 @@
   "lucidity.config_gui.image_rendering": "图片渲染",
   "lucidity.config_gui.other": "热键与其它",
   "lucidity.config_gui.selective_rendering": "选择性渲染",
+  "lucidity.config_gui.block_glow": "方块发光",
   "lucidity.config_gui.shader_bypass": "光影绕过",
   "lucidity.config.shader_bypass.gui.enabled": "绕过：开",
   "lucidity.config.shader_bypass.gui.disabled": "绕过：关",

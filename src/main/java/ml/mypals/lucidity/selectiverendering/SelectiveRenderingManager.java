@@ -1,6 +1,6 @@
 package ml.mypals.lucidity.selectiverendering;
 
-import ml.mypals.lucidity.selectiverendering.region.RegionHistory;
+import ml.mypals.lucidity.selectiverendering.region.RegionStore;
 import ml.mypals.lucidity.selectiverendering.render.hiding.RetainedTerrain;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfig;
 import ml.mypals.lucidity.selectiverendering.config.presets.Preset;
@@ -94,6 +94,20 @@ public final class SelectiveRenderingManager {
 			return this != OFF && this != REGION_INSIDE && this != REGION_OUTSIDE;
 		}
 
+		public String icon() {
+			return switch (this) {
+				case OFF -> "off";
+				case REGION_INSIDE -> "inside_all";
+				case REGION_INSIDE_LISTED -> "inside_specific";
+				case REGION_INSIDE_UNLISTED -> "inside_non_specific";
+				case REGION_OUTSIDE -> "outside_all";
+				case REGION_OUTSIDE_LISTED -> "outside_specific";
+				case REGION_OUTSIDE_UNLISTED -> "outside_non_specific";
+				case BLACKLIST -> "any_specific";
+				case WHITELIST -> "any_non_specific";
+			};
+		}
+
 		/** 当前模式是否淡化名单内的方块。 */
 		public boolean hidesListed() {
 			return this == BLACKLIST || this == REGION_INSIDE_LISTED || this == REGION_OUTSIDE_LISTED;
@@ -101,6 +115,7 @@ public final class SelectiveRenderingManager {
 	}
 
 	public static final Object LOCK = new Object();
+	public static final RegionStore STORE = new SelectiveRegionStore(LOCK);
 	private static final List<BlockMatchRule> RULES = new ArrayList<>();
 
 	private static final List<BlockMatchRule> RECORDED = new ArrayList<>();
@@ -109,7 +124,7 @@ public final class SelectiveRenderingManager {
 	private static final List<String> RULE_SOURCES = new ArrayList<>();
 	private static final List<String> RECORD_SOURCES = new ArrayList<>();
 
-	public static final List<Region> REGIONS = new ArrayList<>();
+	public static final List<Region> REGIONS = STORE.regions;
 
 	private static final List<Preset> PRESETS = new ArrayList<>();
 
@@ -228,8 +243,6 @@ public final class SelectiveRenderingManager {
 	private static boolean fullBright = DEFAULT_FULL_BRIGHT;
 	private static volatile boolean buildHiddenMesh = DEFAULT_BUILD_HIDDEN_MESH;
 	private static boolean passThrough = DEFAULT_PASS_THROUGH;
-	public static BlockPos corner1;
-	public static BlockPos corner2;
 	private static AABB region;
 
 	/** 供渲染侧读取的配置快照，由 publish 整体替换。 */
@@ -238,12 +251,6 @@ public final class SelectiveRenderingManager {
 	public static RenderConfig config() {
 		return config;
 	}
-
-	/** 当前选中的角点，-1 表示未选中；仅影响编辑界面。 */
-	public static volatile int selectedCorner = -1;
-
-	/** 魔杖中键选中的选区，不保存。 */
-	public static volatile java.util.UUID selectedRegionId;
 
 	private SelectiveRenderingManager() {
 	}
@@ -269,9 +276,9 @@ public final class SelectiveRenderingManager {
 
 			setRules(config.rules);
 
-			corner1 = toBlockPos(config.regionPos1);
-			corner2 = toBlockPos(config.regionPos2);
-			selectedCorner = corner2 != null ? 1 : corner1 != null ? 0 : -1;
+			STORE.corner1 = toBlockPos(config.regionPos1);
+			STORE.corner2 = toBlockPos(config.regionPos2);
+			STORE.selectedCorner = STORE.corner2 != null ? 1 : STORE.corner1 != null ? 0 : -1;
 			updateRegion();
 
 			setRecorded(config.recorded);
@@ -293,7 +300,7 @@ public final class SelectiveRenderingManager {
 
 			publish();
 			rememberSources();
-			RegionHistory.reset();
+			STORE.history.reset();
 		}
 
 		Log.debug("[state] loaded: mode {}, transparency {}%, {} rule(s), {} region(s), {} preset(s)", mode, transparency, RULES.size(), REGIONS.size(), PRESETS.size());
@@ -358,17 +365,7 @@ public final class SelectiveRenderingManager {
 
 	/** 当前选中的选区；没有选中或已被删除时为 null。 */
 	public static Region selectedRegion() {
-		java.util.UUID id = selectedRegionId;
-
-		if (id != null) {
-			for (Region region : config.regions()) {
-				if (region.id().equals(id)) {
-					return region;
-				}
-			}
-		}
-
-		return null;
+		return STORE.selectedRegion();
 	}
 
 	public static List<Region> blockRegions() {
@@ -380,6 +377,9 @@ public final class SelectiveRenderingManager {
 	}
 
 	public static void updateRegion() {
+		BlockPos corner1 = STORE.corner1;
+		BlockPos corner2 = STORE.corner2;
+
 		if (corner1 == null || corner2 == null) {
 			region = null;
 			return;
@@ -827,7 +827,7 @@ public final class SelectiveRenderingManager {
 		publish();
 		rememberSources();
 		persist();
-		RegionHistory.record();
+		STORE.history.record();
 	}
 
 	/** 发布新的配置快照并使判定缓存失效；调用方须持有 LOCK。 */
@@ -847,8 +847,8 @@ public final class SelectiveRenderingManager {
 		next.wand = wand;
 		next.fullBright = fullBright;
 		next.passThrough = passThrough;
-		next.corner1 = corner1;
-		next.corner2 = corner2;
+		next.corner1 = STORE.corner1;
+		next.corner2 = STORE.corner2;
 		next.region = region;
 		config = next.build();
 	}
@@ -873,8 +873,8 @@ public final class SelectiveRenderingManager {
 		config.passThrough = passThrough;
 		config.rules = List.copyOf(RULE_SOURCES);
 		config.recorded = List.copyOf(RECORD_SOURCES);
-		config.regionPos1 = toArray(corner1);
-		config.regionPos2 = toArray(corner2);
+		config.regionPos1 = toArray(STORE.corner1);
+		config.regionPos2 = toArray(STORE.corner2);
 		config.regionEntries = REGIONS.stream().map(SelectiveRenderingManager::toEntry).toList();
 		config.presets = new ArrayList<>(PRESETS);
 		ModConfig.save();

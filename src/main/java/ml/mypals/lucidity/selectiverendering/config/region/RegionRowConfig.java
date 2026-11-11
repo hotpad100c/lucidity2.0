@@ -4,20 +4,33 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
 import ml.mypals.lucidity.selectiverendering.region.Region;
+import ml.mypals.lucidity.selectiverendering.region.RegionStore;
 
 import fi.dy.masa.malilib.config.ConfigType;
 import fi.dy.masa.malilib.config.IConfigValue;
 import fi.dy.masa.malilib.config.options.ConfigBase;
 
 public final class RegionRowConfig extends ConfigBase<RegionRowConfig> implements IConfigValue {
+	private final RegionStore store;
+	private final RegionSettings settings;
 	private final Region region;
 	private final int index;
 
-	public RegionRowConfig(Region region, int index) {
+	public RegionRowConfig(RegionStore store, RegionSettings settings, Region region, int index) {
 		super(ConfigType.STRING, "region");
 
+		this.store = store;
+		this.settings = settings;
 		this.region = region;
 		this.index = index;
+	}
+
+	public RegionStore store() {
+		return this.store;
+	}
+
+	public RegionSettings settings() {
+		return this.settings;
 	}
 
 	public int index() {

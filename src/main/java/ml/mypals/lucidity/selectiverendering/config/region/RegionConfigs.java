@@ -13,11 +13,11 @@ import java.util.List;
 import fi.dy.masa.malilib.config.options.ConfigInteger;
 import fi.dy.masa.malilib.gui.GuiConfigsBase.ConfigOptionWrapper;
 
-final class RegionConfigs {
+public final class RegionConfigs {
 	private RegionConfigs() {
 	}
 
-	static List<ConfigOptionWrapper> rows(RegionHandle handle) {
+	static List<ConfigOptionWrapper> rows(RegionHandle handle, RegionSettings settings) {
 		Region region = handle.region();
 		List<ConfigOptionWrapper> rows = new ArrayList<>();
 
@@ -29,6 +29,14 @@ final class RegionConfigs {
 			index++;
 		}
 
+		rows.addAll(settings.rows(handle));
+		rows.add(new ConfigOptionWrapper(new RegionMergeConfig(handle)));
+		return rows;
+	}
+
+	public static List<ConfigOptionWrapper> selectiveRows(RegionHandle handle) {
+		Region region = handle.region();
+		List<ConfigOptionWrapper> rows = new ArrayList<>();
 		rows.add(new ConfigOptionWrapper(new RegionTargetsConfig(handle)));
 
 		ConfigInteger alpha = new ConfigInteger("region_alpha", -1, -1, 255, true).apply(ModConfigs.KEY);
@@ -49,7 +57,6 @@ final class RegionConfigs {
 
 		rows.addAll(ConfigOptionWrapper.createFor(List.of(alpha, rules, entities, particles)));
 		rows.add(new ConfigOptionWrapper(new RegionOffsetConfig(handle)));
-		rows.add(new ConfigOptionWrapper(new RegionMergeConfig(handle)));
 		return rows;
 	}
 

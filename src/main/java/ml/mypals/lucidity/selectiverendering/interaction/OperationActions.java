@@ -1,11 +1,10 @@
 package ml.mypals.lucidity.selectiverendering.interaction;
 
 import ml.mypals.lucidity.selectiverendering.SelectiveRendering;
-import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
 import ml.mypals.lucidity.selectiverendering.matchingrule.BlockListMessage;
 import ml.mypals.lucidity.selectiverendering.region.CameraRay;
 import ml.mypals.lucidity.selectiverendering.region.Region;
-import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
+import ml.mypals.lucidity.selectiverendering.region.RegionStore;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -33,7 +32,7 @@ public final class OperationActions {
 	private OperationActions() {
 	}
 
-	public static boolean operate(Minecraft minecraft, Entity camera, boolean detailed) {
+	public static boolean operate(RegionStore store, Minecraft minecraft, Entity camera, boolean detailed) {
 		Vec3 start = CameraRay.start(minecraft);
 		Vec3 end = CameraRay.end(minecraft, MAX_TRACE_DISTANCE);
 
@@ -41,14 +40,14 @@ public final class OperationActions {
 		boolean blockHit = block.getType() != HitResult.Type.MISS;
 		double limit = blockHit ? start.distanceToSqr(block.getLocation()) : Double.MAX_VALUE;
 
-		Entity entity = pickEntity(minecraft, camera, start, end, limit);
+		Entity entity = store.hasEntityLists() ? pickEntity(minecraft, camera, start, end, limit) : null;
 		if (entity != null) {
-			toggleEntity(entity, detailed);
+			toggleEntity(store, entity, detailed);
 			return true;
 		}
 
 		if (blockHit) {
-			toggleBlock(block, minecraft, detailed);
+			toggleBlock(store, block, minecraft, detailed);
 			return true;
 		}
 
@@ -76,7 +75,7 @@ public final class OperationActions {
 		return closest;
 	}
 
-	private static void toggleBlock(BlockHitResult hit, Minecraft minecraft, boolean withStates) {
+	private static void toggleBlock(RegionStore store, BlockHitResult hit, Minecraft minecraft, boolean withStates) {
         assert minecraft.level != null;
         BlockState state = minecraft.level.getBlockState(hit.getBlockPos());
 		if (state.isAir()) {
@@ -102,30 +101,14 @@ public final class OperationActions {
 			source = builder.append(']').toString();
 		}
 
-		Region region = SelectiveRenderingManager.selectedRegion();
-		boolean added;
+		Region region = store.selectedRegion();
+		boolean added = region == null ? store.toggleGlobalRule(source) : store.editor.toggleLocalRule(region, source);
 
-		if (region == null) {
-			boolean listed = SelectiveRenderingManager.hasRule(source);
-
-			if (listed) {
-				SelectiveRenderingManager.removeRule(source);
-			}
-			else {
-				SelectiveRenderingManager.addRule(source);
-			}
-
-			added = !listed;
-		}
-		else {
-			added = RegionEditor.toggleLocalRule(region, source);
-		}
-
-		BlockListMessage.show(source + "  (" + scope(region) + ")", added);
+		BlockListMessage.show(source + "  (" + scope(store, region) + ")", added);
 	}
 
-	private static void toggleEntity(Entity entity, boolean detailed) {
-		Region region = SelectiveRenderingManager.selectedRegion();
+	private static void toggleEntity(RegionStore store, Entity entity, boolean detailed) {
+		Region region = store.selectedRegion();
 		if (region == null) {
 			BlockListMessage.note(Component.translatable(SelectiveRendering.MOD_ID + ".message.select_region_first").getString());
 			return;
@@ -142,17 +125,17 @@ public final class OperationActions {
 			source += nbt;
 		}
 
-		boolean added = RegionEditor.toggleLocalEntityType(region, source);
-		BlockListMessage.show(source + "  (" + scope(region) + ")", added);
+		boolean added = store.editor.toggleLocalEntityType(region, source);
+		BlockListMessage.show(source + "  (" + scope(store, region) + ")", added);
 	}
 
 	/** 当前操作写入哪份名单的说明*/
-	public static String scope(Region region) {
+	public static String scope(RegionStore store, Region region) {
 		if (region == null) {
 			return Component.translatable(SelectiveRendering.MOD_ID + ".hint.scope_global").getString();
 		}
 
-		int index = SelectiveRenderingManager.regions().indexOf(region) + 1;
+		int index = store.published().indexOf(region) + 1;
 		return Component.translatable(SelectiveRendering.MOD_ID + ".hint.scope_region", String.valueOf(index)).getString();
 	}
 

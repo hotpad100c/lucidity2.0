@@ -4,7 +4,7 @@ import ml.mypals.lucidity.selectiverendering.SelectiveRendering;
 import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
 import ml.mypals.lucidity.selectiverendering.matchingrule.BlockListMessage;
 import ml.mypals.lucidity.selectiverendering.region.Region;
-import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
+import ml.mypals.lucidity.selectiverendering.region.RegionStore;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -22,7 +22,7 @@ public final class ProjectionControls {
 	/** 方向键按下时相对视线所朝的水平方向移动一格。 */
 	public static boolean move(Move move) {
 		Region region = SelectiveRenderingManager.selectedRegion();
-		if (region == null || !SelectiveRendering.isWandHeld()) {
+		if (region == null || RegionStore.held() != SelectiveRenderingManager.STORE) {
 			return false;
 		}
 
@@ -49,7 +49,7 @@ public final class ProjectionControls {
 	}
 
 	private static void shift(Region region, Direction direction, int amount) {
-		int[] offset = RegionEditor.moveProjection(
+		int[] offset = SelectiveRenderingManager.STORE.editor.moveProjection(
 			region,
 			direction.getStepX() * amount,
 			direction.getStepY() * amount,

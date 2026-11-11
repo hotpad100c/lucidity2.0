@@ -25,12 +25,14 @@ import ml.mypals.lucidity.features.visualizers.raid.RaidSnapshot;
 import ml.mypals.lucidity.features.visualizers.raid.RaidVisualizerManager;
 import ml.mypals.lucidity.features.renderKeyPresses.KeyPressesManager;
 import ml.mypals.lucidity.features.arrowCamera.ArrowCameraManager;
+import ml.mypals.lucidity.features.blockGlow.BlockGlow;
+import ml.mypals.lucidity.features.blockGlow.GlowMeshes;
+import ml.mypals.lucidity.features.blockGlow.GlowMode;
 import ml.mypals.lucidity.features.shaderBypass.BypassTarget;
 import ml.mypals.lucidity.features.worldEaterHelper.WorldEaterHelperManager;
 import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
-import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
 import ml.mypals.ryansrenderingkit.shape.Shape;
 import ml.mypals.ryansrenderingkit.shape.line.StripLineShape;
@@ -128,6 +130,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "raid_visualize", () -> raidVisualize(ctx, sp));
 			scene(ctx, "spear_attack", () -> spearAttack(ctx, sp));
 			scene(ctx, "message_toasts", () -> messageToasts(ctx, sp));
+			scene(ctx, "block_glow", () -> blockGlow(ctx, sp));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
@@ -148,8 +151,8 @@ public class RenderingGameTest implements FabricClientGameTest {
 		} finally {
 			ctx.runOnClient(mc -> {
 				SelectiveRenderingManager.setMode(SelectiveRenderingManager.Mode.OFF);
-				RegionEditor.removeRegions(List.copyOf(SelectiveRenderingManager.regions()));
-				RegionEditor.clearCorners();
+				SelectiveRenderingManager.STORE.editor.removeRegions(List.copyOf(SelectiveRenderingManager.regions()));
+				SelectiveRenderingManager.STORE.editor.clearCorners();
 			});
 		}
 		LOGGER.info("[scene] {} end", name);
@@ -172,7 +175,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			addRegion(new BlockPos(x, Y, 0), new BlockPos(x + 2, Y + 2, 2));
 			SelectiveRenderingManager.setTransparency(100);
 			SelectiveRenderingManager.setMode(SelectiveRenderingManager.Mode.REGION_INSIDE);
-			RegionEditor.moveProjection(SelectiveRenderingManager.regions().getFirst(), 5, 0, 0);
+			SelectiveRenderingManager.STORE.editor.moveProjection(SelectiveRenderingManager.regions().getFirst(), 5, 0, 0);
 		});
 		settle(ctx);
 		logProjected(ctx);
@@ -542,6 +545,103 @@ public class RenderingGameTest implements FabricClientGameTest {
 			setToggle(FeatureToggle.TREE_GROWTH_SPACE_VISUALIZE, false);
 		});
 		ctx.waitTicks(20);
+	}
+
+	private static void blockGlow(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 105000;
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 10, Y - 1, -6, x + 12, Y - 1, 10, "stone"));
+		server.runCommand(fill(x, Y, 4, x + 2, Y + 2, 6, "oak_planks"));
+		server.runCommand(setblock(x + 1, Y + 3, 5, "chest"));
+		server.runCommand(setblock(x - 3, Y, 5, "gold_block"));
+		server.runCommand(setblock(x + 5, Y, 5, "water"));
+		look(ctx, server, x, Y + 3, -4, 0, 20);
+		settle(ctx);
+		int off = countGlow(shot(ctx, "block_glow_off"));
+
+		ctx.runOnClient(mc -> {
+			BlockGlow.setSpectatorSelect(false);
+			BlockGlow.STORE.selectedRegionId = null;
+			BlockGlow.STORE.editor.setCorner(0, new BlockPos(x - 4, Y, 3));
+			BlockGlow.STORE.editor.setCorner(1, new BlockPos(x + 6, Y + 3, 7));
+			BlockGlow.STORE.editor.addAreaFromSelection();
+			BlockGlow.STORE.editor.clearCorners();
+			BlockGlow.setRegionColor(BlockGlow.STORE.published().getFirst(), GLOW_COLOR);
+			BlockGlow.setMode(GlowMode.INSIDE);
+		});
+		waitGlow(ctx);
+		java.nio.file.Path insideShot = shot(ctx, "block_glow_inside");
+		int inside = countGlow(insideShot);
+
+		ctx.runOnClient(mc -> {
+			BlockGlow.setRuleSources(List.of("minecraft:chest", "minecraft:gold_block"));
+			BlockGlow.setMode(GlowMode.INSIDE_LISTED);
+		});
+		waitGlow(ctx);
+		int listed = countGlow(shot(ctx, "block_glow_listed"));
+
+		ctx.runOnClient(mc -> BlockGlow.setMode(GlowMode.INSIDE));
+		waitGlow(ctx);
+		server.runCommand(fill(x, Y, 4, x + 2, Y + 2, 6, "air"));
+		ctx.waitTicks(10);
+		waitGlow(ctx);
+		int removed = changedPixels(insideShot, shot(ctx, "block_glow_blocks_removed"));
+		server.runCommand(fill(x, Y, 4, x + 2, Y + 2, 6, "oak_planks"));
+		ctx.waitTicks(10);
+		waitGlow(ctx);
+
+		String pack = System.getProperty("lucidity.gametest.shaderPack");
+		int iris = -1;
+		if (pack != null) {
+			ctx.runOnClient(mc -> setIrisShaders(java.nio.file.Path.of(pack), true));
+			ctx.waitTicks(40);
+			settle(ctx);
+			iris = countGlow(shot(ctx, "block_glow_iris"));
+			ctx.runOnClient(mc -> setIrisShaders(null, false));
+			ctx.waitTicks(20);
+		}
+
+		ctx.runOnClient(mc -> {
+			BlockGlow.setMode(GlowMode.OFF);
+			BlockGlow.setRuleSources(List.of());
+			BlockGlow.STORE.editor.removeRegions(List.copyOf(BlockGlow.STORE.published()));
+			BlockGlow.setSpectatorSelect(true);
+		});
+
+		LOGGER.info("[glow] green pixels: off={} inside={} listed={} iris={}; changed after removing blocks={}", off, inside, listed, iris, removed);
+		check(inside > off + 500, "blocks inside the glow region get a glowing outline");
+		check(listed > off + 100 && listed < inside, "listed mode only outlines the listed blocks");
+		check(removed > 500, "removing blocks rebuilds the glow mesh");
+		if (pack != null) {
+			check(iris > off + 500, "the glow outline still shows with a shader pack");
+		}
+	}
+
+	private static final int GLOW_COLOR = 0x00FF00;
+
+	private static void waitGlow(ClientGameTestContext ctx) {
+		ctx.waitTicks(3);
+		ctx.waitFor(mc -> !GlowMeshes.isBuilding(), 400);
+		settle(ctx);
+	}
+
+	private static int countGlow(java.nio.file.Path path) {
+		int count = 0;
+		try {
+			java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(path.toFile());
+			for (int py = 0; py < image.getHeight(); py++) {
+				for (int px = 0; px < image.getWidth(); px++) {
+					int rgb = image.getRGB(px, py);
+					if (((rgb >> 8) & 0xFF) > 200 && ((rgb >> 16) & 0xFF) < 90 && (rgb & 0xFF) < 90) {
+						count++;
+					}
+				}
+			}
+		} catch (java.io.IOException e) {
+			throw new RuntimeException(e);
+		}
+		return count;
 	}
 
 	private static void setIrisShaders(java.nio.file.Path pack, boolean enabled) {
@@ -2274,11 +2374,11 @@ public class RenderingGameTest implements FabricClientGameTest {
 	}
 
 	private static void addRegion(BlockPos a, BlockPos b) {
-		SelectiveRenderingManager.selectedRegionId = null;
-		RegionEditor.setCorner(0, a);
-		RegionEditor.setCorner(1, b);
-		RegionEditor.addAreaFromSelection();
-		RegionEditor.clearCorners();
+		SelectiveRenderingManager.STORE.selectedRegionId = null;
+		SelectiveRenderingManager.STORE.editor.setCorner(0, a);
+		SelectiveRenderingManager.STORE.editor.setCorner(1, b);
+		SelectiveRenderingManager.STORE.editor.addAreaFromSelection();
+		SelectiveRenderingManager.STORE.editor.clearCorners();
 	}
 
 	private static void setToggle(FeatureToggle toggle, boolean value) {

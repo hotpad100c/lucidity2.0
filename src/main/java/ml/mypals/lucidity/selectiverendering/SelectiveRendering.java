@@ -2,6 +2,7 @@ package ml.mypals.lucidity.selectiverendering;
 
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfig;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigScreen;
+import ml.mypals.lucidity.selectiverendering.region.RegionStore;
 import ml.mypals.lucidity.selectiverendering.util.ModCompat;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -21,6 +22,7 @@ public class SelectiveRendering implements ClientModInitializer {
 	public void onInitializeClient() {
 		FabricLoader loader = FabricLoader.getInstance();
 		ModConfig.load();
+		RegionStore.register(SelectiveRenderingManager.STORE);
 		SelectiveRenderingManager.load();
 
 		ModConfigScreen.register();

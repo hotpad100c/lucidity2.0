@@ -1,16 +1,14 @@
 package ml.mypals.lucidity.selectiverendering.mixin.region;
 
 import ml.mypals.lucidity.selectiverendering.region.Region;
-import ml.mypals.lucidity.selectiverendering.interaction.ProjectionControls;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
-import ml.mypals.lucidity.selectiverendering.SelectiveRendering;
-import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModHotkeys;
 import ml.mypals.lucidity.selectiverendering.interaction.OperationActions;
 import ml.mypals.lucidity.selectiverendering.region.CameraRay;
 import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
+import ml.mypals.lucidity.selectiverendering.region.RegionStore;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -44,7 +42,8 @@ public class MouseHandlerMixin {
 		}
 
 		Minecraft minecraft = Minecraft.getInstance();
-		if (Platform.screen(minecraft) != null || !SelectiveRendering.isWandHeld()) {
+		RegionStore store = RegionStore.held();
+		if (Platform.screen(minecraft) != null || store == null) {
 			return;
 		}
 
@@ -56,20 +55,19 @@ public class MouseHandlerMixin {
 		Window handle = minecraft.getWindow();
 
 		if (Platform.isKeyDown(handle, InputConstants.KEY_LCONTROL)) {
-			Region selected = SelectiveRenderingManager.selectedRegion();
-			if (selected != null) {
-				ProjectionControls.scroll(selected, lookingDirection(minecraft), direction);
+			Region selected = store.selectedRegion();
+			if (selected != null && store.scrollSelected(selected, lookingDirection(minecraft), direction)) {
 				ci.cancel();
 				return;
 			}
 
-			SelectiveRenderingManager.cycleMode(direction);
+			store.cycleMode(direction);
 			ci.cancel();
 			return;
 		}
 
 		if (Platform.isKeyDown(handle, InputConstants.KEY_LALT)) {
-			RegionEditor.moveSelectedCorner(lookingDirection(minecraft), direction);
+			store.editor.moveSelectedCorner(lookingDirection(minecraft), direction);
 			ci.cancel();
 		}
 	}
@@ -85,9 +83,11 @@ public class MouseHandlerMixin {
 		}
 
 		Minecraft minecraft = Minecraft.getInstance();
-		if (Platform.screen(minecraft) != null || minecraft.level == null || !SelectiveRendering.isWandHeld()) {
+		RegionStore store = RegionStore.held();
+		if (Platform.screen(minecraft) != null || minecraft.level == null || store == null) {
 			return;
 		}
+		RegionEditor editor = store.editor;
 
 		Entity camera = minecraft.getCameraEntity();
 		if (camera == null) {
@@ -95,19 +95,19 @@ public class MouseHandlerMixin {
 		}
 
 		if (buttonInfo.button() == Platform.MOUSE_MIDDLE) {
-			RegionEditor.selectAlongRay(rayStart(minecraft), rayEnd(minecraft));
+			editor.selectAlongRay(rayStart(minecraft), rayEnd(minecraft));
 			ci.cancel();
 			return;
 		}
 
 		if (ModHotkeys.regionHeld()) {
 			if (buttonInfo.button() == Platform.MOUSE_LEFT) {
-				RegionEditor.toggleAreaAlongRay(rayStart(minecraft), rayEnd(minecraft));
+				editor.toggleAreaAlongRay(rayStart(minecraft), rayEnd(minecraft));
 				Platform.swingMainHand(minecraft);
 				ci.cancel();
 			}
 			else if (buttonInfo.button() == Platform.MOUSE_RIGHT) {
-				RegionEditor.clipRegions();
+				editor.clipRegions();
 				Platform.swingMainHand(minecraft);
 				ci.cancel();
 			}
@@ -116,7 +116,7 @@ public class MouseHandlerMixin {
 
         if (ModHotkeys.operationHeld()) {
         	int button = buttonInfo.button();
-        	if ((button == Platform.MOUSE_LEFT || button == Platform.MOUSE_RIGHT) && OperationActions.operate(minecraft, camera, button == Platform.MOUSE_RIGHT)) {
+        	if ((button == Platform.MOUSE_LEFT || button == Platform.MOUSE_RIGHT) && OperationActions.operate(store, minecraft, camera, button == Platform.MOUSE_RIGHT)) {
         		Platform.swingMainHand(minecraft);
         		ci.cancel();
         	}
@@ -126,7 +126,7 @@ public class MouseHandlerMixin {
         Window handle = minecraft.getWindow();
         boolean shift = Platform.isKeyDown(handle, InputConstants.KEY_LSHIFT) || Platform.isKeyDown(handle, InputConstants.KEY_RSHIFT);
         if (shift && buttonInfo.button() == Platform.MOUSE_LEFT) {
-            RegionEditor.clearCorners();
+            editor.clearCorners();
             Platform.swingMainHand(minecraft);
             ci.cancel();
             return;
@@ -139,12 +139,12 @@ public class MouseHandlerMixin {
 
 
 		if (buttonInfo.button() == Platform.MOUSE_LEFT) {
-			RegionEditor.setCorner(0, hit.getBlockPos());
+			editor.setCorner(0, hit.getBlockPos());
 			Platform.swingMainHand(minecraft);
 			ci.cancel();
 		}
 		else if (buttonInfo.button() == Platform.MOUSE_RIGHT) {
-			RegionEditor.setCorner(1, hit.getBlockPos());
+			editor.setCorner(1, hit.getBlockPos());
 			Platform.swingMainHand(minecraft);
 			ci.cancel();
 		}

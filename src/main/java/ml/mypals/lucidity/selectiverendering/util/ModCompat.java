@@ -1,6 +1,6 @@
 package ml.mypals.lucidity.selectiverendering.util;
 
-import ml.mypals.lucidity.selectiverendering.SelectiveRendering;
+import ml.mypals.lucidity.selectiverendering.region.RegionStore;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.util.function.BooleanSupplier;
@@ -19,7 +19,7 @@ public class ModCompat {
         try {
             Class.forName("com.example.orbitcam.client.OrbitCam")
                     .getMethod("setMouseClaimProvider", BooleanSupplier.class)
-                    .invoke(null, (BooleanSupplier) SelectiveRendering::isWandHeld);
+                    .invoke(null, (BooleanSupplier) () -> RegionStore.held() != null);
             Log.debug("[state] Orbitcam mouse claim registered");
         }
         catch (Throwable t) {

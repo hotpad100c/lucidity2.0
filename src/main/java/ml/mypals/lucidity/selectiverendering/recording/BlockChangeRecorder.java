@@ -4,7 +4,6 @@ import ml.mypals.lucidity.selectiverendering.SelectiveRendering;
 import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
 import ml.mypals.lucidity.selectiverendering.matchingrule.BlockListMessage;
 import ml.mypals.lucidity.selectiverendering.region.Area;
-import ml.mypals.lucidity.selectiverendering.region.RegionEditor;
 import ml.mypals.lucidity.selectiverendering.region.RegionMerger;
 import ml.mypals.lucidity.selectiverendering.util.Log;
 import net.minecraft.client.Minecraft;
@@ -56,7 +55,7 @@ public final class BlockChangeRecorder {
 			return;
 		}
 
-		if (RegionEditor.selection() == null) {
+		if (SelectiveRenderingManager.STORE.editor.selection() == null) {
 			say("no_selection", false);
 			return;
 		}
@@ -64,7 +63,7 @@ public final class BlockChangeRecorder {
 		changed.clear();
 		pending.clear();
 		recording = true;
-		Log.debug("[recorder] Recording started in {}", RegionEditor.selection().toSource());
+		Log.debug("[recorder] Recording started in {}", SelectiveRenderingManager.STORE.editor.selection().toSource());
 		say("started", true);
 
 		if (SelectiveRenderingManager.recordSources().isEmpty()) {
@@ -98,8 +97,8 @@ public final class BlockChangeRecorder {
 
 		boolean subtract = SelectiveRenderingManager.getRecordApplyMode() == SelectiveRenderingManager.RecordApplyMode.SUBTRACT;
 		boolean applied = subtract
-			? RegionEditor.subtractAreas(boxes)
-			: RegionEditor.addAreas(boxes) > 0;
+			? SelectiveRenderingManager.STORE.editor.subtractAreas(boxes)
+			: SelectiveRenderingManager.STORE.editor.addAreas(boxes) > 0;
 
 		if (!applied) {
 			say("nothing", false);
@@ -225,7 +224,7 @@ public final class BlockChangeRecorder {
 	}
 
 	private static boolean inside(BlockPos pos) {
-		Area selection = RegionEditor.selection();
+		Area selection = SelectiveRenderingManager.STORE.editor.selection();
 		return selection != null && selection.contains(pos);
 	}
 
