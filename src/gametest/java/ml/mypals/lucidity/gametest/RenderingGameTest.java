@@ -92,6 +92,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "world_eater", () -> worldEater(ctx, sp));
 			scene(ctx, "world_eater_dark", () -> worldEaterDark(ctx, sp));
 			scene(ctx, "world_eater_tall", () -> worldEaterTall(ctx, sp));
+			scene(ctx, "world_eater_targets", () -> worldEaterTargets(ctx, sp));
 			scene(ctx, "fluid_transparency", () -> fluidTransparency(ctx, sp));
 			scene(ctx, "invisible_entity", () -> invisibleEntity(ctx, sp));
 			scene(ctx, "creaking_heart", () -> creakingHeart(ctx, sp));
@@ -248,6 +249,107 @@ public class RenderingGameTest implements FabricClientGameTest {
 		settle(ctx);
 		shot(ctx, "world_eater_on");
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.WORLD_EATER_MINE_HELPER, false));
+	}
+
+	private static void worldEaterTargets(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 3100;
+		goTo(ctx, sp, x + 3, 0);
+		server.runCommand(fill(x, Y, 0, x + 6, Y, 0, "stone"));
+		server.runCommand(setblock(x, Y + 1, 0, "diamond_ore"));
+		server.runCommand(setblock(x + 2, Y + 1, 0, "oak_log"));
+		server.runCommand(setblock(x + 3, Y + 1, 0, "birch_log[axis=x]"));
+		server.runCommand(setblock(x + 4, Y + 1, 0, "chest"));
+		server.runCommand(setblock(x + 6, Y + 1, 0, "oak_planks"));
+		checkBuilt(sp, ctx, new BlockPos(x, Y + 1, 0));
+		look(ctx, server, x + 3, Y + 5, -11, 0, 5);
+
+		List<String> original = ctx.computeOnClient(mc -> List.copyOf(LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_TARGETS.getStrings()));
+		ctx.runOnClient(mc -> {
+			LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_TARGETS.setStrings(List.of());
+			setToggle(FeatureToggle.WORLD_EATER_MINE_HELPER, true);
+			LucidityGuiConfigs.tab = LucidityGuiTab.FEATURES;
+			Platform.setScreen(mc, new LucidityGuiConfigs());
+		});
+		ctx.waitTicks(3);
+		clickGui(ctx, screen -> screen.sidebar().centerOf(LucidityGuiTab.WORLD_EATER_HELPER));
+
+		clickGui(ctx, screen -> screen.worldEaterPanel().searchCenter());
+		ctx.getInput().typeChars("diamond_ore");
+		ctx.waitTicks(2);
+		clickGui(ctx, screen -> screen.worldEaterPanel().resultCenter("minecraft:diamond_ore"));
+		logTargets(ctx, "added block");
+
+		clickGui(ctx, screen -> screen.worldEaterPanel().searchCenter());
+		eraseField(ctx, "diamond_ore".length());
+		ctx.getInput().typeChars("#logs");
+		ctx.waitTicks(2);
+		clickGui(ctx, screen -> screen.worldEaterPanel().resultCenter("#minecraft:logs"));
+		logTargets(ctx, "added tag");
+		ctx.waitTicks(85);
+		hoverGui(ctx, screen -> screen.worldEaterPanel().resultCenter("#minecraft:logs"));
+		ctx.waitTicks(2);
+		shot(ctx, "world_eater_targets_tag_tooltip");
+
+		clickGui(ctx, screen -> screen.worldEaterPanel().searchCenter());
+		eraseField(ctx, "#logs".length());
+		ctx.getInput().typeChars("chest");
+		ctx.getInput().pressKey(InputConstants.KEY_RETURN);
+		ctx.waitTicks(2);
+		logTargets(ctx, "added typed rule");
+
+		clickGui(ctx, screen -> screen.worldEaterList().fieldCenter(2));
+		ctx.getInput().pressKey(InputConstants.KEY_END);
+		ctx.getInput().typeChars("[type=single]");
+		ctx.getInput().pressKey(InputConstants.KEY_RETURN);
+		ctx.waitTicks(2);
+		logTargets(ctx, "edited");
+
+		clickGui(ctx, screen -> screen.worldEaterList().removeCenter(0));
+		logTargets(ctx, "removed first");
+		hoverGui(ctx, screen -> new int[]{0, 0});
+		ctx.waitTicks(85);
+		shot(ctx, "world_eater_targets_screen");
+
+		ctx.runOnClient(mc -> {
+			List<String> targets = LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_TARGETS.getStrings();
+			LOGGER.info("[world_eater_targets] final {} expected={}", targets, targets.equals(List.of("#minecraft:logs", "chest[type=single]")));
+			var axis = net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS;
+			var chestType = net.minecraft.world.level.block.state.properties.BlockStateProperties.CHEST_TYPE;
+			List<Map.Entry<String, BlockState>> samples = List.of(
+				Map.entry("diamond_ore", Blocks.DIAMOND_ORE.defaultBlockState()),
+				Map.entry("oak_log", Blocks.OAK_LOG.defaultBlockState()),
+				Map.entry("birch_log[axis=x]", Blocks.BIRCH_LOG.defaultBlockState().setValue(axis, Direction.Axis.X)),
+				Map.entry("stripped_spruce_log", Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState()),
+				Map.entry("chest[type=single]", Blocks.CHEST.defaultBlockState()),
+				Map.entry("chest[type=left]", Blocks.CHEST.defaultBlockState().setValue(chestType, net.minecraft.world.level.block.state.properties.ChestType.LEFT)),
+				Map.entry("oak_planks", Blocks.OAK_PLANKS.defaultBlockState()),
+				Map.entry("stone", Blocks.STONE.defaultBlockState()));
+			for (Map.Entry<String, BlockState> sample : samples) {
+				LOGGER.info("[world_eater_targets] matches {} = {}", sample.getKey(), WorldEaterHelperManager.isSelectedBlockType(sample.getValue()));
+			}
+			Platform.setScreen(mc, null);
+		});
+		settle(ctx);
+		shot(ctx, "world_eater_targets_world");
+
+		ctx.runOnClient(mc -> {
+			LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_TARGETS.setStrings(original);
+			setToggle(FeatureToggle.WORLD_EATER_MINE_HELPER, false);
+			LucidityGuiConfigs.tab = LucidityGuiTab.FEATURES;
+		});
+	}
+
+	private static void logTargets(ClientGameTestContext ctx, String label) {
+		LOGGER.info("[world_eater_targets] {}: {}", label,
+			ctx.computeOnClient(mc -> List.copyOf(LucidityConfigs.Generic.WORLD_EATER_MINE_HELPER_TARGETS.getStrings())));
+	}
+
+	private static void eraseField(ClientGameTestContext ctx, int length) {
+		ctx.getInput().pressKey(InputConstants.KEY_END);
+		for (int i = 0; i < length; i++) {
+			ctx.getInput().pressKey(InputConstants.KEY_BACKSPACE);
+		}
 	}
 
 	private static void fluidTransparency(ClientGameTestContext ctx, TestSingleplayerContext sp) {
@@ -1438,6 +1540,12 @@ public class RenderingGameTest implements FabricClientGameTest {
 	}
 
 	private static void clickGui(ClientGameTestContext ctx, java.util.function.Function<LucidityGuiConfigs, int[]> target) {
+		hoverGui(ctx, target);
+		ctx.getInput().pressMouse(0);
+		ctx.waitTicks(3);
+	}
+
+	private static void hoverGui(ClientGameTestContext ctx, java.util.function.Function<LucidityGuiConfigs, int[]> target) {
 		double[] pos = ctx.computeOnClient(mc -> {
 			int[] gui = target.apply(configScreenOf(mc));
 			if (gui == null) {
@@ -1448,8 +1556,6 @@ public class RenderingGameTest implements FabricClientGameTest {
 			return new double[]{(gui[0] + 0.5) * scaleX, (gui[1] + 0.5) * scaleY};
 		});
 		ctx.getInput().setCursorPos(pos[0], pos[1]);
-		ctx.getInput().pressMouse(0);
-		ctx.waitTicks(3);
 	}
 
 	private static void advancedTooltip(ClientGameTestContext ctx) {

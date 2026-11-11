@@ -6,6 +6,7 @@ import fi.dy.masa.malilib.gui.widgets.WidgetBase;
 import fi.dy.masa.malilib.render.GuiContext;
 import fi.dy.masa.malilib.render.RenderUtils;
 import fi.dy.masa.malilib.util.StringUtils;
+import ml.mypals.lucidity.config.FeatureToggle;
 import ml.mypals.lucidity.config.LucidityConfigs;
 import ml.mypals.lucidity.gui.LucidityGuiTab;
 import net.minecraft.client.gui.components.WidgetSprites;
@@ -125,6 +126,7 @@ public final class ConfigSidebar extends WidgetBase {
         List<IConfigBase> configs = switch (key) {
             case MalilibMods.Category category -> category.configs();
             case LucidityGuiTab.EXPLOSION_VISUALIZER -> FeatureRegistry.EXPLOSION_VISUALIZER;
+            case LucidityGuiTab.WORLD_EATER_HELPER -> List.of(FeatureToggle.WORLD_EATER_MINE_HELPER);
             case LucidityGuiTab.OTHER -> FeatureRegistry.HOTKEYS_AND_OTHER;
             case null, default -> List.of();
         };

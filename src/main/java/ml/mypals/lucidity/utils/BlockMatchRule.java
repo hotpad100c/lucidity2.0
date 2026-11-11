@@ -35,10 +35,14 @@ public record BlockMatchRule(
             String expected = entry.getValue();
 
             if (!state.hasProperty(prop)) return false;
-            if (!state.getValue(prop).toString().equals(expected)) return false;
+            if (!valueName(state, prop).equals(expected)) return false;
         }
 
         return true;
+    }
+
+    private static <T extends Comparable<T>> String valueName(BlockState state, Property<T> property) {
+        return property.getName(state.getValue(property));
     }
 
     public static BlockMatchRule parseRule(String input) {

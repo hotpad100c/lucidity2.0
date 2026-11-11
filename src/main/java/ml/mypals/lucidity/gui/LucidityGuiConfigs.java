@@ -40,6 +40,8 @@ import ml.mypals.lucidity.gui.v2.ConfigSidebar;
 import ml.mypals.lucidity.gui.v2.FeatureConfigList;
 import ml.mypals.lucidity.gui.v2.FeatureListState;
 import ml.mypals.lucidity.gui.v2.FeatureRegistry;
+import ml.mypals.lucidity.gui.worldEater.WorldEaterTargetList;
+import ml.mypals.lucidity.gui.worldEater.WorldEaterTargetsPanel;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -68,6 +70,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
     private static final Map<LucidityGuiTab, Integer> MODULE_SCROLL = new EnumMap<>(LucidityGuiTab.class);
     private final ImageRenderingPanel imagePanel = new ImageRenderingPanel(this, () -> this.getListWidget().refreshEntries());
     private final ShaderBypassPanel shaderBypassPanel = new ShaderBypassPanel(this, () -> this.getListWidget().refreshEntries());
+    private final WorldEaterTargetsPanel worldEaterPanel = new WorldEaterTargetsPanel(this, this::getListWidget);
     private int imageListWidth;
     private WidgetListConfigOptions activeList;
     private ConfigSidebar sidebar;
@@ -191,6 +194,16 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         {
             this.shaderBypassPanel.close();
         }
+
+        if (this.view() == LucidityGuiTab.WORLD_EATER_HELPER)
+        {
+            int panelX = this.getListX() + this.getBrowserWidth() + 6;
+            this.worldEaterPanel.init(panelX, this.getListY() + 4, this.width - panelX - MARGIN, this.getBrowserHeight() - 8);
+        }
+        else
+        {
+            this.worldEaterPanel.close();
+        }
     }
 
     protected LucidityGuiTab view()
@@ -279,6 +292,17 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         return this.sidebar;
     }
 
+    public WorldEaterTargetsPanel worldEaterPanel()
+    {
+        return this.worldEaterPanel;
+    }
+
+    @Nullable
+    public WorldEaterTargetList worldEaterList()
+    {
+        return this.activeList instanceof WorldEaterTargetList list ? list : null;
+    }
+
     @Nullable
     public FeatureConfigList featureList()
     {
@@ -297,6 +321,10 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         if (this.view() == LucidityGuiTab.SHADER_BYPASS)
         {
             return Math.max(140, Math.min(available * 2 / 5, available - 160));
+        }
+        if (this.view() == LucidityGuiTab.WORLD_EATER_HELPER)
+        {
+            return Math.max(200, Math.min(available * 11 / 20, available - 150));
         }
         return available;
     }
@@ -336,6 +364,14 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         super.drawContents(ctx, mouseX, mouseY, partialTicks);
         this.imagePanel.draw(ctx);
         this.shaderBypassPanel.draw(ctx);
+        this.worldEaterPanel.draw(ctx, mouseX, mouseY);
+    }
+
+    @Override
+    protected void drawHoveredWidget(GuiContext ctx, int mouseX, int mouseY)
+    {
+        super.drawHoveredWidget(ctx, mouseX, mouseY);
+        this.worldEaterPanel.drawTooltip(ctx);
     }
 
     @Override
@@ -346,7 +382,18 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
             this.imagePanel.commitUnlessEditing(click.x(), click.y());
             list.releaseFieldFocus();
         }
+        if (this.worldEaterPanel.onMouseClicked(click.x(), click.y()))
+        {
+            return true;
+        }
         return super.onMouseClicked(click, doubleClick);
+    }
+
+    @Override
+    public boolean onMouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount)
+    {
+        return this.worldEaterPanel.onMouseScrolled(mouseX, mouseY, verticalAmount)
+                || super.onMouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override
@@ -357,7 +404,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
             this.searchField.onKeyTyped(input);
             return true;
         }
-        return this.imagePanel.onKeyTyped(input) || super.onKeyTyped(input);
+        return this.imagePanel.onKeyTyped(input) || this.worldEaterPanel.onKeyTyped(input) || super.onKeyTyped(input);
     }
 
     @Override
@@ -368,7 +415,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
             this.searchField.onCharTyped(input);
             return true;
         }
-        return this.imagePanel.onCharTyped(input) || super.onCharTyped(input);
+        return this.imagePanel.onCharTyped(input) || this.worldEaterPanel.onCharTyped(input) || super.onCharTyped(input);
     }
 
     @Override
@@ -378,6 +425,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         this.imagePanel.commit();
         this.imagePanel.close();
         this.shaderBypassPanel.close();
+        this.worldEaterPanel.close();
         boolean unsaved = this.settingsChanged && (this.activeList == null || !this.activeList.wereConfigsModified());
         super.removed();
         if (unsaved)
@@ -424,6 +472,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
             case FEATURES -> List.of();
             case EXPLOSION_VISUALIZER -> ConfigOptionWrapper.createFor(FeatureRegistry.EXPLOSION_VISUALIZER);
             case SELECTIVE_RENDERING -> ModConfigs.buildFullConfigList();
+            case WORLD_EATER_HELPER -> this.worldEaterPanel.listEntries();
             case IMAGE_RENDERING -> this.imagePanel.listEntries();
             case SHADER_BYPASS -> this.shaderBypassPanel.listEntries();
             case OTHER -> ConfigOptionWrapper.createFor(FeatureRegistry.HOTKEYS_AND_OTHER);
@@ -442,6 +491,9 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         }
         if (this.view() == LucidityGuiTab.IMAGE_RENDERING) {
             return new ImageRenderingList(listX, listY, this.getBrowserWidth(), this.getBrowserHeight(), this.getConfigWidth(), this);
+        }
+        if (this.view() == LucidityGuiTab.WORLD_EATER_HELPER) {
+            return new WorldEaterTargetList(listX, listY, this.getBrowserWidth(), this.getBrowserHeight(), this.getConfigWidth(), this);
         }
         if (this.view() == LucidityGuiTab.SHADER_BYPASS) {
             return new ShaderBypassList(listX, listY, this.getBrowserWidth(), this.getBrowserHeight(), this.getConfigWidth(), this);
