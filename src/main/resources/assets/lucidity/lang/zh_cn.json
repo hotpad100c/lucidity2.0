@@ -366,6 +366,8 @@
   "lucidity.config.generic.comment.message_toast_position": "提示条从屏幕哪个角弹出。会自动避开状态效果图标、原版弹窗、选择性渲染魔杖 HUD 和按键显示",
   "lucidity.config.generic.name.message_toast_animation_ms": "消息提示条动画时长（毫秒）",
   "lucidity.config.generic.comment.message_toast_animation_ms": "提示条滑入和淡出各用多长时间；0 表示不要动画",
+  "lucidity.config.generic.name.message_toast_actionbar": "快捷栏上方的提示也用提示条",
+  "lucidity.config.generic.comment.message_toast_actionbar": "malilib 系模组显示在快捷栏上方的提示（例如热键切换时的“已开启/已关闭”）也改成提示条。关闭后这些提示仍显示在快捷栏上方",
   "lucidity.message_toasts.position.top_right": "右上角",
   "lucidity.message_toasts.position.top_left": "左上角",
   "lucidity.message_toasts.position.bottom_left": "左下角",

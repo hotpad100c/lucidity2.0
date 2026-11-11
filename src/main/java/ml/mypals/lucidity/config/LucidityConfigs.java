@@ -180,6 +180,10 @@ public class LucidityConfigs implements IConfigHandler
                 0,
                 2000
         ).apply(GENERIC_KEY);
+        public static final ConfigBoolean MESSAGE_TOAST_ACTIONBAR = new ConfigBoolean(
+                "message_toast_actionbar",
+                true
+        ).apply(GENERIC_KEY);
 
         public static final ConfigHotkey UNDO_REDO_UNDO = new ConfigHotkey(
                 "undo_redo_undo",
@@ -249,6 +253,7 @@ public class LucidityConfigs implements IConfigHandler
                 FLUID_FLOW_PREVIEW_RADIUS,
                 MESSAGE_TOAST_POSITION,
                 MESSAGE_TOAST_ANIMATION_MS,
+                MESSAGE_TOAST_ACTIONBAR,
                 UNDO_REDO_UNDO,
                 UNDO_REDO_REDO,
                 UNDO_REDO_MAX_ENTRIES,

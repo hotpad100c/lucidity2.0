@@ -1025,6 +1025,17 @@ public class RenderingGameTest implements FabricClientGameTest {
 
 		ctx.runOnClient(mc -> {
 			LucidityConfigs.Generic.MESSAGE_TOAST_ANIMATION_MS.setIntegerValue(250);
+			LucidityConfigs.Generic.MESSAGE_TOAST_ACTIONBAR.setBooleanValue(false);
+			InfoUtils.printBooleanConfigToggleMessage("Some Feature", false);
+			InfoUtils.showInGameMessage(Message.MessageType.INFO, 3000L, "In-game messages still become toasts");
+		});
+		ctx.waitTicks(10);
+		logToasts(ctx, "action bar messages left above the hotbar");
+		shot(ctx, "message_toasts_actionbar_off");
+		ctx.runOnClient(mc -> LucidityConfigs.Generic.MESSAGE_TOAST_ACTIONBAR.setBooleanValue(true));
+
+		ctx.runOnClient(mc -> {
+			LucidityConfigs.Generic.MESSAGE_TOAST_ANIMATION_MS.setIntegerValue(250);
 			setToggle(FeatureToggle.ZALGO_TEXT_DEOBF, false);
 			MessageToasts.clear();
 		});

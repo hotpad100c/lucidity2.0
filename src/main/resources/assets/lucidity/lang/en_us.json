@@ -366,6 +366,8 @@
   "lucidity.config.generic.comment.message_toast_position": "Which screen corner message toasts slide in from. They move out of the way of status effect icons, vanilla toasts, the selective rendering wand HUD and the key press display",
   "lucidity.config.generic.name.message_toast_animation_ms": "Message Toast Animation (ms)",
   "lucidity.config.generic.comment.message_toast_animation_ms": "How long a message toast takes to slide in and to fade out; 0 turns the animation off",
+  "lucidity.config.generic.name.message_toast_actionbar": "Toasts For Action Bar Messages",
+  "lucidity.config.generic.comment.message_toast_actionbar": "Also show the messages malilib mods print above the hotbar (such as \"Toggled ... ON\" from hotkeys) as toasts. Turn off to keep them above the hotbar",
   "lucidity.message_toasts.position.top_right": "Top right",
   "lucidity.message_toasts.position.top_left": "Top left",
   "lucidity.message_toasts.position.bottom_left": "Bottom left",
