@@ -31,6 +31,9 @@ public final class FeatureRegistry {
                     VisualizerColors.MOB_TRAJECTORY_COLOR, VisualizerColors.NEAR_TRAJECTORY_COLOR,
                     VisualizerColors.LINER_TRAJECTORY_COLOR, VisualizerColors.FAR_TRAJECTORY_COLOR),
             entry(ENTITIES, ARROW_CAMERA),
+            entry(ENTITIES, SPEAR_ATTACK_VISUALIZE, Generic.SPEAR_ATTACK_TARGETS, Generic.SPEAR_ATTACK_READOUT, Generic.SPEAR_ATTACK_MOBS,
+                    VisualizerColors.SPEAR_ATTACK_RANGE_COLOR, VisualizerColors.SPEAR_ATTACK_CHARGE_COLOR, VisualizerColors.SPEAR_ATTACK_INACTIVE_COLOR,
+                    VisualizerColors.SPEAR_ATTACK_TARGET_COLOR, VisualizerColors.SPEAR_ATTACK_MOB_COLOR),
 
             entry(BOSSES, ENDER_DRAGON_WAYPOINTS_VISUALIZE, VisualizerColors.ENDER_DRAGON_WAYPOINT_COLOR),
             entry(BOSSES, ENDER_DRAGON_DESTRUCTION_VISUALIZE, VisualizerColors.ENDER_DRAGON_DESTRUCTION_RANGE_COLOR),

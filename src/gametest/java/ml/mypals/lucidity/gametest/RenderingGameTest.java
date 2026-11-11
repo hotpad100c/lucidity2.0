@@ -118,6 +118,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "config_screen", () -> configScreen(ctx));
 			scene(ctx, "config_all", () -> configAll(ctx));
 			scene(ctx, "undo_redo", () -> undoRedo(ctx, sp));
+			scene(ctx, "spear_attack", () -> spearAttack(ctx, sp));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
@@ -2860,5 +2861,298 @@ public class RenderingGameTest implements FabricClientGameTest {
 			}
 		}
 		return differ;
+	}
+
+	private static int spearMismatches;
+
+	private static void spearAttack(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 92000;
+		spearMismatches = 0;
+		goTo(ctx, sp, x + 10, 20);
+		server.runCommand("difficulty normal");
+		server.runCommand(fill(x - 4, Y, -4, x + 24, Y, 46, "stone"));
+		server.runCommand(fill(x - 4, Y + 1, -4, x + 24, Y + 8, 46, "air"));
+		server.runCommand("kill @e[type=!minecraft:player,x=" + (x - 4) + ",y=" + Y + ",z=-4,dx=28,dy=10,dz=50]");
+		server.runCommand("gamemode survival @p");
+		server.runCommand("effect give @p minecraft:resistance infinite 255 true");
+		server.runCommand("effect give @p minecraft:saturation infinite 255 true");
+		look(ctx, server, x, Y + 1, 0, -90, 0);
+		holdItem(server, "minecraft:iron_spear");
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.SPEAR_ATTACK_VISUALIZE, true));
+		settle(ctx);
+
+		spearJab(ctx, server, "jab_too_close_and_edge", x, 20, false, null, new double[]{1.0, 4.4}, "villager");
+		spearJab(ctx, server, "jab_in_range_and_beyond", x, 24, false, "spear_attack_jab_first_person", new double[]{3.0, 4.8}, "villager");
+		server.runCommand(setblock(x + 2, Y + 2, 28, "stone"));
+		spearJab(ctx, server, "jab_blocked", x, 28, false, null, new double[]{3.0}, "villager");
+		spearJab(ctx, server, "jab_cow_standing", x, 32, false, null, new double[]{3.0}, "cow");
+		spearJab(ctx, server, "jab_cow_sneaking", x, 36, true, null, new double[]{3.0}, "cow");
+
+		spearCharge(ctx, server, "charge_0bps", x, 0, 0.0, 20, false, null);
+		spearCharge(ctx, server, "charge_3bps", x, 4, 0.15, 20, false, null);
+		ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+		spearCharge(ctx, server, "charge_6bps", x, 8, 0.3, 20, false, "spear_attack_charge_third_person");
+		spearCharge(ctx, server, "charge_12bps_mounted", x, 12, 0.6, 16, true, "spear_attack_charge_fast");
+		ctx.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+
+		spearMob(ctx, server, x, 42);
+
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.SPEAR_ATTACK_VISUALIZE, false));
+		ctx.waitTicks(3);
+		int left = ctx.computeOnClient(mc -> spearTexts("spear_attack/").size() + spearLineColors("spear_attack/").size());
+		LOGGER.info("[spear_attack] shapes after toggle off: {}", left);
+		if (left != 0) {
+			spearMismatches++;
+		}
+		server.runCommand("effect clear @p");
+		server.runCommand("gamemode spectator @p");
+		LOGGER.info("[spear_attack] mismatches: {}", spearMismatches);
+	}
+
+	private static String spearSummon(String type, double x, double z, String tag) {
+		return "summon minecraft:" + type + " " + x + " " + (Y + 1) + " " + z
+			+ " {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Tags:[\"spear_target\",\"" + tag + "\"],"
+			+ "attributes:[{id:\"minecraft:max_health\",base:100.0}],Health:100f}";
+	}
+
+	private static void spearJab(ClientGameTestContext ctx, TestServerContext server, String label, int x, int z, boolean sneak, String shotName,
+		double[] nearFaces, String type) {
+		double eyeX = x + 0.5;
+		for (int i = 0; i < nearFaces.length; i++) {
+			server.runCommand(spearSummon(type, eyeX + nearFaces[i] + (type.equals("cow") ? 0.45 : 0.3), z + 0.5, "spear_" + label + "_" + i));
+		}
+		server.runCommand("tp @p " + eyeX + " " + (Y + 1) + " " + (z + 0.5) + " -90 0");
+		ctx.runOnClient(mc -> mc.player.setDeltaMovement(Vec3.ZERO));
+		if (sneak) {
+			ctx.getInput().holdKey(options -> options.keyShift);
+		}
+		ctx.waitTicks(30);
+		Map<Integer, double[]> before = spearPoll(server, z);
+		LOGGER.info("[spear_attack] {} predicted {}", label, ctx.computeOnClient(mc -> describeSpear(mc.player)));
+		if (shotName != null) {
+			waitRendered(ctx, label, 100);
+			ctx.waitTicks(2);
+			LOGGER.info("[spear_attack] {} readout {}", label, ctx.computeOnClient(mc -> spearTexts("spear_attack/self/readout").toString()));
+			LOGGER.info("[spear_attack] {} labels {}", label, ctx.computeOnClient(mc -> spearTexts("spear_attack/target/").toString()));
+			shot(ctx, shotName);
+		}
+		Map<Integer, String> predicted = ctx.computeOnClient(mc -> predictedEffects(mc.player));
+		ctx.getInput().pressKey(options -> options.keyAttack);
+		ctx.waitTicks(6);
+		Map<Integer, double[]> after = spearPoll(server, z);
+		if (sneak) {
+			ctx.getInput().releaseKey(options -> options.keyShift);
+		}
+		compareSpear(label, predicted, before, after);
+		server.runCommand("kill @e[tag=spear_target,x=" + (x - 2) + ",y=" + Y + ",z=" + (z - 1) + ",dx=26,dy=8,dz=3]");
+	}
+
+	private static void spearCharge(ClientGameTestContext ctx, TestServerContext server, String label, int x, int z, double speed, int ticks,
+		boolean mounted, String shotName) {
+		double eyeX = x + 0.5;
+		double inlineX = eyeX + 12 * speed + 3.8;
+		if (mounted) {
+			server.runCommand("summon minecraft:pig " + inlineX + " " + (Y + 1) + " " + (z + 0.5)
+				+ " {NoAI:1b,Silent:1b,Tags:[\"spear_target\",\"spear_" + label + "_mount\"],Passengers:[{id:\"minecraft:villager\",NoAI:1b,Silent:1b,"
+				+ "Tags:[\"spear_target\",\"spear_" + label + "_rider\"],attributes:[{id:\"minecraft:max_health\",base:100.0}],Health:100f}]}");
+		} else {
+			server.runCommand(spearSummon("villager", inlineX, z + 0.5, "spear_" + label + "_inline"));
+		}
+		server.runCommand(spearSummon("villager", inlineX, z + 2.0, "spear_" + label + "_offline"));
+		server.runCommand("tp @p " + eyeX + " " + (Y + 1) + " " + (z + 0.5) + " -90 0");
+		ctx.runOnClient(mc -> mc.player.setDeltaMovement(Vec3.ZERO));
+		ctx.waitTicks(30);
+		Map<Integer, double[]> start = spearPoll(server, z);
+		Map<Integer, double[]> previous = start;
+		Map<Integer, String> firstPredicted = new java.util.HashMap<>();
+		Map<Integer, String> firstActual = new java.util.HashMap<>();
+		int predictedHits = 0;
+		int actualHits = 0;
+		ctx.getInput().holdKey(options -> options.keyUse);
+		for (int tick = 0; tick < ticks; tick++) {
+			ctx.runOnClient(mc -> mc.player.setDeltaMovement(speed, mc.player.getDeltaMovement().y, 0));
+			ctx.waitTick();
+			String prediction = ctx.computeOnClient(mc -> describeSpear(mc.player));
+			Map<Integer, String> effects = ctx.computeOnClient(mc -> predictedEffects(mc.player));
+			Map<Integer, double[]> now = spearPoll(server, z);
+			LOGGER.info("[spear_attack] {} tick {} predicted {}", label, tick, prediction);
+			for (var entry : effects.entrySet()) {
+				if (!entry.getValue().equals("none")) {
+					predictedHits++;
+					firstPredicted.putIfAbsent(entry.getKey(), entry.getValue());
+				}
+			}
+			for (var entry : now.entrySet()) {
+				String actual = actualEffect(previous.get(entry.getKey()), entry.getValue());
+				if (!actual.equals("none")) {
+					actualHits++;
+					firstActual.putIfAbsent(entry.getKey(), actual);
+					LOGGER.info("[spear_attack] {} tick {} actual target {} {}", label, tick, entry.getKey(), actual);
+				}
+			}
+			previous = now;
+			if (shotName != null && tick == ticks - 3) {
+				LOGGER.info("[spear_attack] {} readout {}", label, ctx.computeOnClient(mc -> spearTexts("spear_attack/self/readout").toString()));
+				LOGGER.info("[spear_attack] {} labels {}", label, ctx.computeOnClient(mc -> spearTexts("spear_attack/target/").toString()));
+				LOGGER.info("[spear_attack] {} line {}", label, ctx.computeOnClient(mc -> spearLineColors("spear_attack/self/").toString()));
+				shot(ctx, shotName);
+			}
+		}
+		ctx.getInput().releaseKey(options -> options.keyUse);
+		ctx.runOnClient(mc -> mc.player.setDeltaMovement(Vec3.ZERO));
+		ctx.waitTicks(4);
+		for (Integer id : start.keySet()) {
+			String predicted = firstPredicted.getOrDefault(id, "none");
+			String actual = firstActual.getOrDefault(id, "none");
+			boolean match = predicted.equals(actual);
+			if (!match) {
+				spearMismatches++;
+			}
+			LOGGER.info("[spear_attack] {} target {} first predicted={} first actual={} {}", label, id, predicted, actual, match ? "MATCH" : "MISMATCH");
+		}
+		LOGGER.info("[spear_attack] {} hits predicted={} actual={}", label, predictedHits, actualHits);
+		server.runCommand("kill @e[tag=spear_target,x=" + (x - 2) + ",y=" + Y + ",z=" + (z - 1) + ",dx=26,dy=8,dz=4]");
+	}
+
+	private static void spearMob(ClientGameTestContext ctx, TestServerContext server, int x, int z) {
+		server.runCommand("summon minecraft:husk " + (x + 6.5) + " " + (Y + 1) + " " + (z + 0.5)
+			+ " {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],Tags:[\"spear_mob\"],equipment:{mainhand:{id:\"minecraft:iron_spear\",count:1}}}");
+		server.runCommand("tp @p " + (x + 4.5) + " " + (Y + 1) + " " + (z - 4.5) + " 0 20");
+		ctx.waitTicks(10);
+		LOGGER.info("[spear_attack] mob idle {}", (Object) ctx.computeOnClient(RenderingGameTest::describeMobs));
+		LOGGER.info("[spear_attack] mob idle line {}", (Object) ctx.computeOnClient(mc -> spearLineColors("spear_attack/mob/").toString()));
+		server.runOnServer(s -> {
+			for (Entity entity : s.overworld().getAllEntities()) {
+				if (entity.entityTags().contains("spear_mob") && entity instanceof net.minecraft.world.entity.LivingEntity husk) {
+					husk.startUsingItem(InteractionHand.MAIN_HAND);
+				}
+			}
+		});
+		ctx.waitTicks(5);
+		LOGGER.info("[spear_attack] mob charging {}", (Object) ctx.computeOnClient(RenderingGameTest::describeMobs));
+		LOGGER.info("[spear_attack] mob charging line {}", (Object) ctx.computeOnClient(mc -> spearLineColors("spear_attack/mob/").toString()));
+		waitRendered(ctx, "spear_mob", 100);
+		shot(ctx, "spear_attack_mob");
+		server.runCommand("kill @e[tag=spear_mob]");
+	}
+
+	private static String describeSpear(net.minecraft.world.entity.LivingEntity attacker) {
+		var prediction = ml.mypals.lucidity.features.visualizers.spear.SpearAttackManager.predict(attacker);
+		if (prediction == null) {
+			return "none";
+		}
+		StringBuilder builder = new StringBuilder();
+		builder.append(String.format(java.util.Locale.ROOT, "eye=%.3f,%.3f,%.3f reach=%.3f..%.3f end=%.3f blocked=%s", prediction.eye().x, prediction.eye().y,
+			prediction.eye().z, prediction.minReach(), prediction.maxReach(), prediction.reachEnd(), prediction.blocked()));
+		var charge = prediction.charge();
+		if (charge != null) {
+			builder.append(String.format(java.util.Locale.ROOT, " charge ticksUsed=%d speed=%.3f windingUp=%s anyEffect=%s", charge.ticksUsed(),
+				charge.attackerSpeed(), charge.windingUp(), charge.anyEffect()));
+		} else {
+			builder.append(" jabReady=").append(prediction.jabReady());
+		}
+		for (var target : prediction.targets()) {
+			builder.append(String.format(java.util.Locale.ROOT, " [%s#%d hit=%.2f,%.2f,%.2f dmg=%.1f damage=%s kb=%s dismount=%s cooldown=%d]",
+				target.entity().getType().toShortString(), target.entity().getId(), target.hit().x, target.hit().y, target.hit().z, target.damage(),
+				target.dealsDamage(), target.knockback(), target.dismount(), target.cooldown()));
+		}
+		return builder.toString();
+	}
+
+	private static Map<Integer, String> predictedEffects(net.minecraft.world.entity.LivingEntity attacker) {
+		Map<Integer, String> effects = new java.util.HashMap<>();
+		var prediction = ml.mypals.lucidity.features.visualizers.spear.SpearAttackManager.predict(attacker);
+		if (prediction == null) {
+			return effects;
+		}
+		for (var target : prediction.targets()) {
+			if (!target.affected() || (prediction.charge() != null && prediction.charge().windingUp())) {
+				effects.put(target.entity().getId(), "none");
+				continue;
+			}
+			effects.put(target.entity().getId(), effectString(target.dealsDamage() ? target.damage() : 0, target.knockback(), target.dismount()));
+		}
+		return effects;
+	}
+
+	private static String effectString(double damage, boolean knockback, boolean dismount) {
+		if (damage <= 0.001 && !knockback && !dismount) {
+			return "none";
+		}
+		return String.format(java.util.Locale.ROOT, "dmg=%.1f kb=%s dismount=%s", Math.max(0, damage), knockback, dismount);
+	}
+
+	private static Map<Integer, double[]> spearPoll(TestServerContext server, int z) {
+		return server.computeOnServer(s -> {
+			Map<Integer, double[]> state = new java.util.HashMap<>();
+			for (Entity entity : s.overworld().getAllEntities()) {
+				if (entity.entityTags().contains("spear_target") && entity.getZ() > z && entity.getZ() < z + 3
+					&& entity instanceof net.minecraft.world.entity.LivingEntity living && !(entity instanceof net.minecraft.world.entity.animal.pig.Pig)) {
+					state.put(entity.getId(), new double[]{living.getHealth(), entity.getDeltaMovement().horizontalDistance(), entity.isPassenger() ? 1 : 0,
+						entity.getX(), entity.getZ()});
+				}
+			}
+			return state;
+		});
+	}
+
+	private static String actualEffect(double[] before, double[] after) {
+		if (before == null || after == null) {
+			return "none";
+		}
+		double damage = before[0] - after[0];
+		boolean knockback = after[1] > before[1] + 0.01 || Math.abs(after[3] - before[3]) + Math.abs(after[4] - before[4]) > 0.01;
+		boolean dismount = before[2] == 1 && after[2] == 0;
+		return effectString(damage, knockback, dismount);
+	}
+
+	private static void compareSpear(String label, Map<Integer, String> predicted, Map<Integer, double[]> before, Map<Integer, double[]> after) {
+		for (Integer id : before.keySet()) {
+			String expected = predicted.getOrDefault(id, "none");
+			String actual = actualEffect(before.get(id), after.get(id));
+			boolean match = expected.equals(actual);
+			if (!match) {
+				spearMismatches++;
+			}
+			LOGGER.info("[spear_attack] {} target {} predicted={} actual={} {}", label, id, expected, actual, match ? "MATCH" : "MISMATCH");
+		}
+	}
+
+	private static String describeMobs(net.minecraft.client.Minecraft mc) {
+		StringBuilder builder = new StringBuilder();
+		for (var mob : mc.level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, mc.player.getBoundingBox().inflate(16),
+			mob -> ml.mypals.lucidity.features.visualizers.spear.SpearAttackManager.isSpear(mob.getMainHandItem()))) {
+			builder.append(mob.getType().toShortString()).append(' ').append(describeSpear(mob)).append("; ");
+		}
+		return builder.toString();
+	}
+
+	private static List<String> spearTexts(String prefix) {
+		List<String> texts = new java.util.ArrayList<>();
+		for (var manager : ShapeManagers.emptyManagers) {
+			for (var entry : manager.shapeGroup.shapeMap.entrySet()) {
+				if (entry.getKey().getPath().startsWith(prefix) && entry.getValue() instanceof ml.mypals.ryansrenderingkit.shape.minecraftBuiltIn.TextShape text) {
+					texts.add(entry.getKey().getPath() + "=" + text.contents);
+				}
+			}
+		}
+		return texts;
+	}
+
+	private static List<String> spearLineColors(String prefix) {
+		List<String> lines = new java.util.ArrayList<>();
+		for (var manager : ShapeManagers.managers) {
+			for (var map : List.of(manager.immediateShapeGroup.normalShapeMap, manager.immediateShapeGroup.seeThroughShapeMap)) {
+				for (var entry : map.entrySet()) {
+					if (entry.getKey().getPath().startsWith(prefix)) {
+						String detail = entry.getValue() instanceof ml.mypals.ryansrenderingkit.shape.line.LineShape line
+							? " start=" + line.getStart(false) + " end=" + line.getEnd(false) : "";
+						lines.add(entry.getKey().getPath() + "=" + Integer.toHexString(entry.getValue().getBaseColor().getRGB()) + detail);
+					}
+				}
+			}
+		}
+		return lines;
 	}
 }

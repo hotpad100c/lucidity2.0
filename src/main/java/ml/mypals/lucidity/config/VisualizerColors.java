@@ -82,6 +82,17 @@ public class VisualizerColors{
     public static final ConfigColor FLUID_FLOW_PREVIEW_COLOR =
             register("fluid_flow_preview_color",new Color(255, 255, 255, 150));
 
+    public static final ConfigColor SPEAR_ATTACK_RANGE_COLOR =
+            register("spear_attack_range_color",new Color(255, 255, 255, 220));
+    public static final ConfigColor SPEAR_ATTACK_CHARGE_COLOR =
+            register("spear_attack_charge_color",new Color(255, 70, 40, 255));
+    public static final ConfigColor SPEAR_ATTACK_INACTIVE_COLOR =
+            register("spear_attack_inactive_color",new Color(140, 140, 140, 200));
+    public static final ConfigColor SPEAR_ATTACK_TARGET_COLOR =
+            register("spear_attack_target_color",new Color(255, 200, 0, 255));
+    public static final ConfigColor SPEAR_ATTACK_MOB_COLOR =
+            register("spear_attack_mob_color",new Color(190, 90, 255, 220));
+
     public static ConfigColor register(String name, Color defaultValue) {
         return register(new ConfigColor(name, toHexRGBA(defaultValue)).apply(COLORS_KEY));
     }

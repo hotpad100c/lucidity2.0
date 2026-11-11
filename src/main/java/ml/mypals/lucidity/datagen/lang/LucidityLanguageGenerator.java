@@ -1093,6 +1093,177 @@ public class LucidityLanguageGenerator {
                 "贴近顶部或底部边界时的不透明度（0.0 为不可见，1.0 与原版边界相同）"
         );
 
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.spear_attack_visualize",
+                "Spear Attack Visualizer",
+                "长矛攻击可视化"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.spear_attack_visualize",
+                "While you hold a spear, draws the line its jab and charge check for hits: along your view from the minimum to the maximum reach, extended by how far you moved forward in the last tick and cut short by blocks. While charging, the line turns red when your current speed can still dismount, knock back or damage. Predictions are made on the client with the same rules the server uses; damage leaves out enchantments, armor and other damage reduction",
+                "手持长矛时画出戳刺和冲锋检测命中的线段：沿视线从最小攻击距离到最大攻击距离，末端再延长上一刻向前移动的距离，被方块挡住时截短。冲锋时如果按当前速度还能让目标下马、击退或受到伤害，线段变红。预测在客户端按服务端的同一套规则计算；伤害不含附魔、护甲及其他减伤"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.spear_attack_targets",
+                "Spear Target Prediction",
+                "长矛目标预测"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.spear_attack_targets",
+                "Outline every entity your spear would hit (its hitbox grown by the spear's hitbox margin) and label it with the predicted damage, knockback and dismount, or with the contact cooldown left once a charge has touched it",
+                "框出长矛会命中的每个实体（碰撞箱按长矛的判定余量外扩），并标出预计伤害、是否击退和下马；冲锋已经碰到过的实体显示剩余的接触冷却"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.spear_attack_readout",
+                "Spear Speed Readout",
+                "长矛速度读数"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.spear_attack_readout",
+                "Show a readout below the crosshair: the jab damage and reach, or while charging, your speed along your view in blocks per second, the speed each effect needs and how long each effect window stays open",
+                "在准心下方显示读数：戳刺的伤害和范围；冲锋时显示视线方向上的速度（格/秒）、各效果所需速度以及各效果窗口的剩余时间"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.spear_attack_mobs",
+                "Mob Spear Reach",
+                "生物长矛范围"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.spear_attack_mobs",
+                "Draw the reach line of mobs holding a spear within 32 blocks. Mobs reach half as far as players and need a fifth of the speed for each charge effect",
+                "画出 32 格内手持长矛的生物的攻击线段。生物的攻击距离是玩家的一半，冲锋各效果所需速度是玩家的五分之一"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.spear_attack_range_color",
+                "Spear Reach Color",
+                "长矛范围颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.spear_attack_range_color",
+                "Color of your spear's reach line when it is ready to jab",
+                "可以戳刺时长矛攻击线段的颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.spear_attack_charge_color",
+                "Spear Charge Color",
+                "长矛冲锋有效颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.spear_attack_charge_color",
+                "Color of the reach line while a charge can still dismount, knock back or damage at the current speed",
+                "冲锋按当前速度仍能下马、击退或造成伤害时线段的颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.spear_attack_inactive_color",
+                "Spear Inactive Color",
+                "长矛无效颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.spear_attack_inactive_color",
+                "Color of the reach line and target outlines while the jab is recharging or the charge is winding up, too slow or past its windows",
+                "戳刺尚未蓄满，或冲锋蓄势中、速度不足、窗口已过时，线段和目标边框的颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.spear_attack_target_color",
+                "Spear Target Color",
+                "长矛目标颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.spear_attack_target_color",
+                "Color of the outlines and labels of entities your spear would affect",
+                "长矛会影响到的实体的边框和标签颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.spear_attack_mob_color",
+                "Mob Spear Reach Color",
+                "生物长矛范围颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.spear_attack_mob_color",
+                "Color of the reach line of mobs holding a spear",
+                "手持长矛的生物攻击线段的颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.spear_attack.jab",
+                "Jab · %s damage · reach %s",
+                "戳刺 · 伤害 %s · 范围 %s 格"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.spear_attack.jab_charging",
+                "Jab recharging %s%%",
+                "戳刺蓄力 %s%%"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.spear_attack.winding_up",
+                "Charge winding up · %ss",
+                "冲锋蓄势 · 还需 %s 秒"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.spear_attack.charge",
+                "Charge %ss · speed %s b/s · reach %s",
+                "冲锋 %s 秒 · 速度 %s 格/秒 · 范围 %s 格"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.spear_attack.condition",
+                "%s: speed ≥ %s · %ss left",
+                "%s：速度 ≥ %s · 剩 %s 秒"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.spear_attack.condition_relative",
+                "%s: relative speed ≥ %s · %ss left",
+                "%s：相对速度 ≥ %s · 剩 %s 秒"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.spear_attack.condition_over",
+                "%s: window over",
+                "%s：窗口已过"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.spear_attack.blocked",
+                "Blocked by a block before the minimum reach",
+                "最小攻击距离内被方块挡住"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.spear_attack.effect.dismount",
+                "Dismount",
+                "下马"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.spear_attack.effect.knockback",
+                "Knockback",
+                "击退"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.spear_attack.effect.damage",
+                "Damage",
+                "伤害"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.spear_attack.target_damage",
+                "%s damage",
+                "伤害 %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.spear_attack.target_damage_enchanted",
+                "%s damage + enchantments",
+                "伤害 %s + 附魔"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.spear_attack.target_none",
+                "No effect",
+                "无效果"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.spear_attack.target_cooldown",
+                "Contact cooldown %s ticks",
+                "接触冷却 %s 刻"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.spear_attack.target_winding_up",
+                "Charge winding up",
+                "冲锋蓄势中"
+        );
+
         //======SUBMIT========
         languageProviderManager.submit(pack);
     }

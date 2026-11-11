@@ -190,6 +190,18 @@ public class LucidityConfigs implements IConfigHandler
                 "undo_redo_clear_on_leave",
                 true
         ).apply(GENERIC_KEY);
+        public static final ConfigBoolean SPEAR_ATTACK_TARGETS = new ConfigBoolean(
+                "spear_attack_targets",
+                true
+        ).apply(GENERIC_KEY);
+        public static final ConfigBoolean SPEAR_ATTACK_READOUT = new ConfigBoolean(
+                "spear_attack_readout",
+                true
+        ).apply(GENERIC_KEY);
+        public static final ConfigBoolean SPEAR_ATTACK_MOBS = new ConfigBoolean(
+                "spear_attack_mobs",
+                true
+        ).apply(GENERIC_KEY);
 
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
                 OPEN_CONFIG_GUI,
@@ -215,7 +227,10 @@ public class LucidityConfigs implements IConfigHandler
                 UNDO_REDO_UNDO,
                 UNDO_REDO_REDO,
                 UNDO_REDO_MAX_ENTRIES,
-                UNDO_REDO_CLEAR_ON_LEAVE
+                UNDO_REDO_CLEAR_ON_LEAVE,
+                SPEAR_ATTACK_TARGETS,
+                SPEAR_ATTACK_READOUT,
+                SPEAR_ATTACK_MOBS
         );
         public static final List<IHotkey> HOTKEY_LIST = ImmutableList.of(
                 OPEN_CONFIG_GUI,
