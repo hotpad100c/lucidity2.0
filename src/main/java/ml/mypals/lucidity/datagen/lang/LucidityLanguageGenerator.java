@@ -20,14 +20,367 @@ public class LucidityLanguageGenerator {
         //======INFO========
         languageProviderManager.addTranslation("lucidity.info.singleplayer_only","Only accurate/usable in single-player","仅单人游戏准确/可用");
         languageProviderManager.addTranslation("lucidity.title.configs","Lucidity %s","我的视界 %s");
+        languageProviderManager.addTranslation(
+                "lucidity.flashback.hidden_transparency",
+                "Hidden Transparency",
+                "隐藏方块透明度"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.flashback.keyframe.hidden_transparency",
+                "SelectiveRendering",
+                "选择性渲染"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.flashback.target",
+                "Target",
+                "目标"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.flashback.target.global",
+                "Global",
+                "全局"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.flashback.target.area",
+                "Area %s",
+                "选区 %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.flashback.target.area_missing",
+                "Area %s (gone)",
+                "选区 %s（已不存在）"
+        );
         //======TABS========
-        languageProviderManager.addTranslation("lucidity.config_gui.other","Other","其它");
+        languageProviderManager.addTranslation("lucidity.config_gui.other","Hotkeys & Other","热键与其它");
         languageProviderManager.addTranslation("lucidity.config_gui.explosion_visualizer","Explosion Visualizer","爆炸可视化");
-        languageProviderManager.addTranslation("lucidity.config_gui.colors","Colors","颜色");
-        languageProviderManager.addTranslation("lucidity.config_gui.generic","Generic","通用");
         languageProviderManager.addTranslation("lucidity.config_gui.features","Features","功能");
         languageProviderManager.addTranslation("lucidity.config_gui.selective_rendering","Selective Rendering","选择性渲染");
         languageProviderManager.addTranslation("lucidity.config_gui.block_glow","Block Glow","方块发光");
+        languageProviderManager.addTranslation(
+                "lucidity.config_gui.shader_bypass",
+                "Shader Bypass",
+                "光影绕过"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.gui.enabled",
+                "Bypass: ON",
+                "绕过：开"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.gui.disabled",
+                "Bypass: OFF",
+                "绕过：关"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.gui.on",
+                "ON",
+                "开"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.gui.off",
+                "OFF",
+                "关"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.gui.installed",
+                "Installed",
+                "已安装"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.gui.not_installed",
+                "Not installed",
+                "未安装"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.gui.toggle_hint",
+                "When on, these world overlays are not affected by the shader pack; when off, the mod renders as it originally did",
+                "开启后，这些世界覆盖层不受光影包效果影响；关闭后恢复模组原本的渲染"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.gui.saved_hint",
+                "Changes apply immediately and are saved automatically.",
+                "修改后立即生效，自动保存。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config_gui.world_eater_helper",
+                "World Eater Helper",
+                "世吞助手"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.enabled",
+                "Enabled",
+                "已开启"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.disabled",
+                "Disabled",
+                "已关闭"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.toggle_hint",
+                "Turns the World Eater Mine Helper on or off",
+                "开启或关闭世吞助手"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.add",
+                "Add",
+                "添加"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.add_hint",
+                "Adds the typed rule, or the first search result if the text is not a valid rule",
+                "添加输入的规则；输入的不是有效规则时，添加第一个搜索结果"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.search_hint",
+                "Search blocks or #tags",
+                "搜索方块或 #标签"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.results",
+                "%s results, click one to add it",
+                "%s 个结果，点击添加"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.tags_not_loaded",
+                "Block tags are available after joining a world",
+                "进入世界后才能使用方块标签"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.no_results",
+                "No matching blocks or tags",
+                "没有匹配的方块或标签"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.added_mark",
+                "✔ Added",
+                "✔ 已添加"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.block_count",
+                "%s blocks",
+                "%s 个方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.remove",
+                "Remove",
+                "删除"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.duplicate",
+                "%s is already a target",
+                "%s 已在目标列表中"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.added",
+                "Added %s",
+                "已添加 %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.invalid_rule",
+                "Not a valid block, tag or rule: %s",
+                "不是有效的方块、标签或规则：%s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.invalid",
+                "Unknown block, tag or state",
+                "未知的方块、标签或状态"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.any",
+                "Any block",
+                "任意方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.empty_tag",
+                "This tag has no blocks",
+                "这个标签不包含方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.states",
+                "States: %s",
+                "状态：%s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.world_eater_helper.gui.more",
+                "…and %s more",
+                "……还有 %s 个"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.name.lucidity",
+                "Lucidity",
+                "Lucidity"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.comment.lucidity",
+                "Lucidity's rendering that does not go through Ryan's Rendering Kit, currently image rendering. Visualizers drawn with RRK follow the Ryan's Rendering Kit switch.",
+                "Lucidity 不经过 Ryan's Rendering Kit 的渲染，目前是图片渲染。RRK 画的可视化由 Ryan's Rendering Kit 一项控制。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.name.ryansrenderingkit",
+                "Ryan's Rendering Kit",
+                "Ryan's Rendering Kit"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.comment.ryansrenderingkit",
+                "Every shape drawn by Ryan's Rendering Kit, including Lucidity's own visualizers (immediate, batched and buffered).",
+                "Ryan's Rendering Kit 绘制的所有形状，包括 Lucidity 自己的可视化（立即、批量和缓冲三种渲染方式）。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.name.minihud",
+                "MiniHUD",
+                "MiniHUD"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.comment.minihud",
+                "Shapes, boundaries and other world overlays drawn through MaLiLib. HUD text is not affected.",
+                "通过 MaLiLib 绘制的形状、边界等世界覆盖层，不影响 HUD 文字。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.name.tweakeroo",
+                "Tweakeroo",
+                "Tweakeroo"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.comment.tweakeroo",
+                "Placement helpers and other world overlays drawn through MaLiLib. The mod's other features are not affected.",
+                "通过 MaLiLib 绘制的放置辅助等世界覆盖层，不影响模组的其他功能。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.name.litematica",
+                "Litematica",
+                "Litematica"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.comment.litematica",
+                "Selection boxes and other world overlays drawn through MaLiLib. Schematic block rendering is not included.",
+                "通过 MaLiLib 绘制的选区框等世界覆盖层，不包含投影方块渲染。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.name.tweakermore",
+                "TweakerMore",
+                "TweakerMore"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.comment.tweakermore",
+                "World overlays drawn by TweakerMore. Its other tweaks are not affected.",
+                "TweakerMore 绘制的世界覆盖层，不影响其他调整功能。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.name.masa_gadget_mod",
+                "MasaGadget",
+                "MasaGadget"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.comment.masa_gadget_mod",
+                "Villager bed and workstation tracers, and entity info such as restock time and zombie villager conversion countdown. Supported up to Minecraft 26.2.",
+                "村民床与工作站追踪，以及补货时间、转化倒计时等实体悬浮信息。支持至 Minecraft 26.2。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.name.worldeditcui",
+                "WorldEdit CUI",
+                "WorldEdit CUI"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.comment.worldeditcui",
+                "WorldEdit selection outlines and grids.",
+                "WorldEdit 选区线框和网格。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.name.carpet",
+                "Carpet",
+                "Carpet"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.comment.carpet",
+                "Scarpet shapes from Carpet and micro timing markers from Carpet TIS Addition. Both share Carpet's renderer, so this switch covers both.",
+                "Carpet 本体的 scarpet 图形和 Carpet TIS Addition 的微时序标记。两者共用 Carpet 渲染器，由此开关统一控制。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.name.malilib",
+                "MaLiLib",
+                "MaLiLib"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.comment.malilib",
+                "Other world overlays drawn through MaLiLib. Mods listed separately keep their own switch.",
+                "其他通过 MaLiLib 绘制的世界覆盖层；已单独列出的模组由各自的开关控制。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.name.minecraft",
+                "Minecraft",
+                "Minecraft"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.shader_bypass.comment.minecraft",
+                "Vanilla debug shapes and gizmos such as chunk borders. Normal world rendering is not affected.",
+                "区块边界等原版调试图形与 Gizmo，不影响正常的世界渲染。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config_gui.open_screen",
+                "Open original screen",
+                "打开原界面"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config_gui.modules",
+                "Modules",
+                "独立模块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config_gui.search",
+                "Search all settings",
+                "搜索全部设置"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config_gui.settings",
+                "Settings %s",
+                "设置 %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config_gui.settings_open",
+                "Settings ▲",
+                "设置 ▲"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config_gui.no_results",
+                "No matching features",
+                "没有匹配的功能"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config_gui.category.entities",
+                "Entities",
+                "实体与生物"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config_gui.category.bosses",
+                "Bosses",
+                "Boss 与破坏范围"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config_gui.category.redstone",
+                "Redstone & Tech",
+                "红石与技术"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config_gui.category.blocks",
+                "Blocks & World",
+                "方块与世界"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config_gui.category.navigation",
+                "Navigation",
+                "导航与传送"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config_gui.category.interface",
+                "Interface & Tools",
+                "界面与工具"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config_gui.category.unsorted",
+                "Unsorted",
+                "未分类"
+        );
         languageProviderManager.addTranslation("lucidity.config_gui.image_rendering","ImageRendering","图片渲染");
         // ===== Generic Configs =====
         languageProviderManager.addTranslation(
@@ -45,6 +398,36 @@ public class LucidityLanguageGenerator {
                 "lucidity.config.other.name.yacl_like_config",
                 "Use YACL-style Config Screen",
                 "使用 YACL 风格的配置界面"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.other.name.exportable_list",
+                "Export and Importable List",
+                "可导入导出列表"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.other.comment.exportable_list",
+                "Make ListConfigs can export and import content from clipboard",
+                "使列表可以通过剪贴板导入导出内容"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.other.name.config_sidebar_width",
+                "Config Sidebar Width",
+                "配置界面侧边栏宽度"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.other.comment.config_sidebar_width",
+                "Width of the navigation sidebar in the config screen, 0 for automatic",
+                "配置界面左侧导航栏的宽度，0 为自动"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.other.name.config_sidebar_selected_color",
+                "Sidebar Selection Color",
+                "侧边栏选中颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.other.comment.config_sidebar_selected_color",
+                "Highlight color of the current entry in the config screen sidebar",
+                "配置界面左侧导航栏中当前分类的高亮颜色"
         );
         languageProviderManager.addTranslation(
                 "lucidity.config.other.comment.yacl_like_config",
@@ -127,9 +510,39 @@ public class LucidityLanguageGenerator {
                 "选择魔杖"
         );
         languageProviderManager.addTranslation(
+                "lucidity.config.selective_rendering.import_success",
+                "Imported from clipboard!",
+                "已从剪贴板导入！"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.selective_rendering.import_fail",
+                "Cant parse content in clipboard!",
+                "无法解析剪贴板内容！"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.selective_rendering.export_success",
+                "Exported from clipboard!",
+                "已导出到剪贴板！"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.selective_rendering.import",
+                "Import",
+                "导入"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.selective_rendering.export",
+                "Export",
+                "导出"
+        );
+        languageProviderManager.addTranslation(
                 "lucidity.config.selective_rendering.comment.wand",
                 "Item used to select areas, blocks, entities, or particles",
                 "用于选择区域、方块、实体或粒子的物品"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.selective_rendering.comment.hidden_transparency",
+                "Transparency of hidden blocks.May not work with some shaders!",
+                "影藏方块的透明度，可能与部分光影冲突。"
         );
 
         languageProviderManager.addTranslation(
@@ -180,6 +593,11 @@ public class LucidityLanguageGenerator {
                 "lucidity.config.selective_rendering.name.selected_particles",
                 "Selected Particles",
                 "已选择的粒子"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.selective_rendering.name.hidden_transparency",
+                "Transparency",
+                "透明度覆盖"
         );
         languageProviderManager.addTranslation(
                 "lucidity.config.selective_rendering.comment.selected_particles",
@@ -292,6 +710,11 @@ public class LucidityLanguageGenerator {
                 "Switch wand mode",
                 "切换魔杖模式"
         );
+        languageProviderManager.addTranslation(
+                "lucidity.title.all_configs",
+                "All mods",
+                "所有模组"
+        );
 
         languageProviderManager.addTranslation(
                 "lucidity.info.wand.switchRenderingNext",
@@ -339,6 +762,11 @@ public class LucidityLanguageGenerator {
                 "lucidity.info.wand.selectP2",
                 "Select second position",
                 "选择第二个点"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.info.wand.clearSelection",
+                "Cancel(Shift + Left Click)",
+                "取消(Shift + 左键)"
         );
 
         // ===== Wand Apply Target =====
@@ -401,6 +829,86 @@ public class LucidityLanguageGenerator {
                 "lucidity.config.colors.name.y_rot_color",
                 "Y-axis Rotation Color",
                 "Y 轴旋转颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.block_event_color",
+                "BlockEvent Color",
+                "方块事件颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.sound_color",
+                "SoundEvent Color",
+                "声源颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.mob_trajectory_color",
+                "Mob Trajectory Color",
+                "生物轨迹颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.self_trajectory_color",
+                "Self Trajectory Color",
+                "自身轨迹颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.player_trajectory_color",
+                "Player Trajectory Color",
+                "玩家轨迹颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.liner_trajectory_color",
+                "Straight Projectile Trajectory Color",
+                "直线投射物轨迹颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.far_trajectory_color",
+                "Long Range Projectile Trajectory Color",
+                "远程投射物轨迹颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.near_trajectory_color",
+                "Thrown Projectile Trajectory Color",
+                "投掷物轨迹颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.block_event_color",
+                "Color for BlockEvent display",
+                "方块事件的颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.sound_color",
+                "Color for SoundEvent display",
+                "声源的颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.mob_trajectory_color",
+                "Trajectory color for mobs holding a projectile weapon",
+                "手持投射武器的生物的轨迹颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.self_trajectory_color",
+                "Trajectory color for your own held projectile weapon",
+                "自己手持投射武器的轨迹颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.player_trajectory_color",
+                "Trajectory color for other players",
+                "其他玩家的轨迹颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.liner_trajectory_color",
+                "Trajectory color for flying fireballs, wind charges, wither skulls and shulker bullets",
+                "飞行中的火球、风弹、凋灵之首和潜影弹的轨迹颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.far_trajectory_color",
+                "Trajectory color for flying arrows and tridents",
+                "飞行中的箭和三叉戟的轨迹颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.near_trajectory_color",
+                "Trajectory color for flying snowballs, eggs, ender pearls and potions",
+                "飞行中的雪球、鸡蛋、末影珍珠和药水的轨迹颜色"
         );
         languageProviderManager.addTranslation(
                 "lucidity.config.colors.comment.y_rot_color",
@@ -547,6 +1055,11 @@ public class LucidityLanguageGenerator {
                 "Removes visual obfuscation effects from & k text",
                 "移除& k乱码文本的视觉混淆效果"
         );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.arrow_camera",
+                "Arrow Camera",
+                "箭矢摄像机"
+        );
 
         languageProviderManager.addTranslation(
                 "lucidity.config.features.name.falling_block_preview",
@@ -565,9 +1078,19 @@ public class LucidityLanguageGenerator {
                 "声音可视化"
         );
         languageProviderManager.addTranslation(
+                "lucidity.config.features.name.trajectory",
+                "Projectile Trajectory",
+                "投掷物轨迹"
+        );
+        languageProviderManager.addTranslation(
                 "lucidity.config.features.comment.sound_visualize",
                 "Visualizes sound events in the world",
                 "将游戏中的声音事件以可视化方式显示"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.trajectory",
+                "Predict projectile paths and landing points for held projectile weapons and projectiles in flight",
+                "预测手持投射武器和飞行中投射物的轨迹与落点"
         );
 
         languageProviderManager.addTranslation(
@@ -857,6 +1380,11 @@ public class LucidityLanguageGenerator {
                 "采样点射线投射"
         );
         languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.arrow_camera",
+                "Hold the sprint key while shooting a projectile to follow it with your camera, press the sneak key to return.",
+                "射出抛射物时按住疾跑键可让视角跟随该抛射物，按潜行键退出"
+        );
+        languageProviderManager.addTranslation(
                 "lucidity.config.explosion_visualizer.comment.sample_point_ray_cast",
                 "Display ray casting from entity sample points to explosion",
                 "显示从实体采样点到爆炸的射线投射"
@@ -880,8 +1408,8 @@ public class LucidityLanguageGenerator {
         );
         languageProviderManager.addTranslation(
                 "lucidity.config.image_rendering.comment.images",
-                "List of images to be rendered \n(<image_source(Path/URL)>;<image_id>;<position(x,y,z)>;<rotation(x,y,z)>;<scale(x,y)>)",
-                "需要渲染的图像列表 \n例:(<image_source(Path/URL)>;<image_id>;<position(x,y,z)>;<rotation(x,y,z)>;<scale(x,y)>)"
+                "List of images to be rendered (\n <image_source(Path/URL)>; \n<image_id>; \n<position(x,y,z)>;\n<rotation(x,y,z,w)>;\n<scale(x,y)> )",
+                "需要渲染的图像列表 (\n <图像路径(Path/URL)>;\n<图像别名>;\n <位置(x,y,z)>;\n<旋转(x,y,z,w)>;\n<缩放(x,y)> \n)"
         );
 
         languageProviderManager.addTranslation(
@@ -1093,6 +1621,566 @@ public class LucidityLanguageGenerator {
                 "Opacity of the top and bottom border when you touch it (0.0 = invisible, 1.0 = same as the vanilla border)",
                 "贴近顶部或底部边界时的不透明度（0.0 为不可见，1.0 与原版边界相同）"
         );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.placement_preview",
+                "Placement Preview",
+                "放置预览"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.placement_preview",
+                "While holding a block, shows a translucent copy of what it will look like once placed where you are aiming: facing, slab half, stair shape, rail slopes, fence and wall connections, both halves of doors and beds, and what the placement sets off right away, such as tripwires hooking up, redstone dust carrying power, lamps and doors reacting, a sponge soaking up water or a golem being built",
+                "手持方块时，在准星指向的位置半透明地显示放下后的样子：朝向、半砖上下、楼梯形状、铁轨坡度、栅栏和墙的连接、门和床的两半，以及放下后立即引起的变化，例如拌线钩连上、红石线带上信号、灯和门响应信号、海绵吸水或者生成傀儡"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.fluid_flow_preview",
+                "Fluid Flow Preview",
+                "流体流向预览"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.fluid_flow_preview",
+                "While holding a bucket of water, lava or another fluid, shows translucent fluid where the poured fluid will end up and how high it will stand in each block. Computed on the client from the fluid spreading rules; different fluids meeting are not simulated",
+                "手持水桶、岩浆桶或其它装有流体的桶时，半透明地显示倒出的流体最终会流到哪里、每格有多高。在客户端按流体扩散规则计算，不模拟不同流体相遇"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.placement_preview_neighbors",
+                "Placement Preview Other Blocks",
+                "放置预览显示其它方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.placement_preview_neighbors",
+                "Also show other blocks that change or disappear when you place, such as a fence gaining a connection, a lamp lighting up or water soaked up by a sponge",
+                "同时显示放下后会变化或消失的其它方块，例如多出一个连接的栅栏、被点亮的灯或被海绵吸走的水"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.placement_preview_see_through",
+                "Placement Preview Through Walls",
+                "放置预览透视"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.placement_preview_see_through",
+                "Draw newly placed blocks of the preview on top of other blocks instead of letting them hide it. Changes to blocks that are already there are always drawn on top",
+                "新放下的方块画在其它方块之上，不被遮挡。已有方块的变化总是画在最上层"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.fluid_flow_preview_see_through",
+                "Fluid Flow Preview Through Walls",
+                "流体流向预览透视"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.fluid_flow_preview_see_through",
+                "Draw the fluid flow preview on top of other blocks instead of letting them hide it",
+                "流体流向预览画在其它方块之上，不被遮挡"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.fluid_flow_preview_max_blocks",
+                "Fluid Flow Preview Block Limit",
+                "流体流向预览格数上限"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.fluid_flow_preview_max_blocks",
+                "Largest number of blocks the fluid flow preview fills before it stops, so a big cave does not freeze the game",
+                "流体流向预览最多填充的格数，超过就停止，避免大空腔卡顿"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.fluid_flow_preview_radius",
+                "Fluid Flow Preview Radius",
+                "流体流向预览半径"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.fluid_flow_preview_radius",
+                "Furthest horizontal distance from where the fluid is poured that the preview follows it",
+                "预览跟随流体的最远水平距离（从倒出的位置算起）"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.placement_preview_color",
+                "Placement Preview Color",
+                "放置预览颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.placement_preview_color",
+                "Tint and opacity of the placement preview (white keeps the block's own colors)",
+                "放置预览的染色和不透明度（白色保留方块原本的颜色）"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.placement_preview_removal_color",
+                "Placement Preview Removal Color",
+                "放置预览消失方块颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.placement_preview_removal_color",
+                "Tint and opacity of blocks the placement will remove, such as water a sponge soaks up or the blocks that become a golem",
+                "放下后会消失的方块的染色和不透明度，例如被海绵吸走的水、组成傀儡的方块"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.fluid_flow_preview_color",
+                "Fluid Flow Preview Color",
+                "流体流向预览颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.fluid_flow_preview_color",
+                "Tint and opacity of the fluid flow preview (white keeps the fluid's own colors)",
+                "流体流向预览的染色和不透明度（白色保留流体原本的颜色）"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.advanced_advanced_tooltip",
+                "Advanced Advanced Tooltips",
+                "高级的高级工具提示"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.advanced_advanced_tooltip",
+                "Shows the properties of the corresponding block in the tooltip of block items. Which entries are shown is set by Block Tooltip Attributes in Generic.",
+                "在方块物品的提示中显示对应方块的属性。显示哪些条目由通用设置里的“方块提示属性”决定。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.malilib_message_toasts",
+                "Message Toasts",
+                "消息提示条"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.malilib_message_toasts",
+                "Shows messages from malilib mods (hotkey toggles, Litematica and the like, and the messages inside their config screens) as small toasts that slide in from a screen corner and stack, instead of the box in the middle of the screen and the action bar.\nTurn off to get malilib's own look back",
+                "把 malilib 系模组的消息（热键开关、投影等模组的提示，以及它们配置界面里的消息）改成从屏幕角落滑入、可堆叠的小提示条，代替屏幕中间的黑框和动作栏文字。\n关闭后恢复 malilib 原来的样子"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.message_toast_position",
+                "Message Toast Corner",
+                "消息提示条位置"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.message_toast_position",
+                "Which screen corner message toasts slide in from. They move out of the way of status effect icons, vanilla toasts, the selective rendering wand HUD and the key press display",
+                "提示条从屏幕哪个角弹出。会自动避开状态效果图标、原版弹窗、选择性渲染魔杖 HUD 和按键显示"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.message_toast_animation_ms",
+                "Message Toast Animation (ms)",
+                "消息提示条动画时长（毫秒）"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.message_toast_animation_ms",
+                "How long a message toast takes to slide in and to fade out; 0 turns the animation off",
+                "提示条滑入和淡出各用多长时间；0 表示不要动画"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.message_toast_actionbar",
+                "Toasts For Action Bar Messages",
+                "快捷栏上方的提示也用提示条"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.message_toast_actionbar",
+                "Also show the messages malilib mods print above the hotbar (such as \"Toggled ... ON\" from hotkeys) as toasts. Turn off to keep them above the hotbar",
+                "malilib 系模组显示在快捷栏上方的提示（例如热键切换时的“已开启/已关闭”）也改成提示条。关闭后这些提示仍显示在快捷栏上方"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.message_toasts.position.top_right",
+                "Top right",
+                "右上角"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.message_toasts.position.top_left",
+                "Top left",
+                "左上角"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.message_toasts.position.bottom_left",
+                "Bottom left",
+                "左下角"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.message_toasts.position.bottom_right",
+                "Bottom right",
+                "右下角"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.block_tooltip_attributes",
+                "Block Tooltip Attributes",
+                "方块提示属性"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.block_tooltip_attributes",
+                "Block properties shown by Advanced Advanced Tooltips, in order. Available: mapColorProvider, collidable, soundGroup, luminance, resistance, hardness, toolRequired, randomTicks, slipperiness, velocityMultiplier, jumpVelocityMultiplier, lootTableKey, opaque, isAir, burnable, forceSolid, forceNotSolid, pistonBehavior, blockBreakParticles, instrument, replaceable, solidBlockPredicate, dynamicBounds, offsetter",
+                "高级的高级工具提示按顺序显示的方块属性。可用：mapColorProvider, collidable, soundGroup, luminance, resistance, hardness, toolRequired, randomTicks, slipperiness, velocityMultiplier, jumpVelocityMultiplier, lootTableKey, opaque, isAir, burnable, forceSolid, forceNotSolid, pistonBehavior, blockBreakParticles, instrument, replaceable, solidBlockPredicate, dynamicBounds, offsetter"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.mapColorProvider",
+                "Map Color",
+                "地图颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.collidable",
+                "Collidable",
+                "可碰撞"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.soundGroup",
+                "Sound Group",
+                "声音组"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.luminance",
+                "Luminance",
+                "光亮度"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.resistance",
+                "Resistance",
+                "抗性"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.hardness",
+                "Hardness",
+                "硬度"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.toolRequired",
+                "Tool Required",
+                "需要工具"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.randomTicks",
+                "Random Ticks",
+                "随机刻"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.slipperiness",
+                "Slipperiness",
+                "滑溜度"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.velocityMultiplier",
+                "Velocity Multiplier",
+                "速度乘数"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.jumpVelocityMultiplier",
+                "Jump Velocity Multiplier",
+                "跳跃速度乘数"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.lootTableKey",
+                "Loot Table",
+                "掉落表"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.opaque",
+                "Opaque",
+                "不透明"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.isAir",
+                "Is Air",
+                "是否为空气"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.burnable",
+                "Burnable",
+                "可燃"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.forceSolid",
+                "Force Solid",
+                "强制实体"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.forceNotSolid",
+                "Force Not Solid",
+                "强制非实体"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.pistonBehavior",
+                "Piston Behavior",
+                "活塞行为"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.blockBreakParticles",
+                "Has Block Break Particles",
+                "破碎时产生粒子"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.instrument",
+                "Instrument",
+                "音符方块音色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.replaceable",
+                "Replaceable",
+                "可替换"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.solidBlockPredicate",
+                "Solid",
+                "实体"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.dynamicBounds",
+                "Dynamic Bounds",
+                "动态边界"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.offsetter",
+                "Random Offset",
+                "随机偏移"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.push_reaction.normal",
+                "normal",
+                "普通"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.push_reaction.destroy",
+                "destroy",
+                "破坏"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.push_reaction.block",
+                "block",
+                "阻止"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.push_reaction.ignore",
+                "ignore",
+                "忽略"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.push_reaction.push_only",
+                "push_only",
+                "仅推"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.push_reaction.push_pull",
+                "push_pull",
+                "普通"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.push_reaction.popped",
+                "popped",
+                "破坏"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.push_reaction.immoveable",
+                "immoveable",
+                "阻止"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.push_reaction.ignore_entity",
+                "ignore_entity",
+                "忽略"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.tooltip.block_attribute.push_reaction.push",
+                "push",
+                "仅推"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.undo_redo",
+                "Undo / Redo",
+                "撤销/重做"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.undo_redo",
+                "Records your own /setblock, /fill, /clone, /summon, /kill, block placements and spawned entities (spawn eggs and the like) so you can undo and redo them.\nChanges made by commands are restored with commands (needs OP / cheats); survival placements, and anything without command permission, are undone by sending break or place packets for that spot and checking the result.\nThe history is written to local files, not kept in memory",
+                "记录自己的 /setblock、/fill、/clone、/summon、/kill、放置方块和生成实体（刷怪蛋等），之后可以撤销和重做。\n指令造成的改动用指令还原（需要 OP / 作弊）；生存模式的放置和没有指令权限时，向那个位置发包破坏或放置，并核对结果。\n记录写在本地文件里，不占内存"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.undo_redo_undo",
+                "Undo",
+                "撤销"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.undo_redo_undo",
+                "Undo the latest recorded action",
+                "撤销最近一条记录"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.undo_redo_redo",
+                "Redo",
+                "重做"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.undo_redo_redo",
+                "Redo the latest undone action",
+                "重做最近撤销的一条记录"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.undo_redo_max_entries",
+                "Undo History Size",
+                "撤销记录上限"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.undo_redo_max_entries",
+                "How many undoable actions to keep; the oldest is dropped past this",
+                "最多保留多少条可撤销的记录，超出时丢弃最旧的"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.undo_redo_clear_on_leave",
+                "Clear Undo History On Leave",
+                "退出世界时清空撤销记录"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.undo_redo_clear_on_leave",
+                "When off, the history is kept per world/server in .minecraft/lucidity/undo_history and is still undoable the next time you join",
+                "关闭后，记录按世界/服务器保存在 .minecraft/lucidity/undo_history 里，下次进入同一个世界还能撤销"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.undone",
+                "Undone: %s",
+                "已撤销：%s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.redone",
+                "Redone: %s",
+                "已重做：%s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.undo_failed",
+                "Could not undo: %s; kept in the history",
+                "没能撤销：%s，记录已保留"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.redo_failed",
+                "Could not redo: %s; kept in the history",
+                "没能重做：%s，记录已保留"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.nothing_to_undo",
+                "Nothing to undo",
+                "没有可撤销的记录"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.nothing_to_redo",
+                "Nothing to redo",
+                "没有可重做的记录"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.busy",
+                "The previous undo/redo is still running",
+                "上一次撤销/重做还没完成"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.wrong_dimension",
+                "\"%s\" was recorded in %s; go back there first",
+                "「%s」记录在 %s，回到那个维度再操作"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.missing_file",
+                "The history file for \"%s\" is missing or broken and was dropped",
+                "「%s」的记录文件丢失或损坏，已移除"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.no_permission",
+                "\"%s\" needs command permission (OP / cheats); kept in the history",
+                "需要指令权限（OP / 作弊）才能处理「%s」，记录已保留"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.summary.command",
+                "%s (%s blocks)",
+                "%s（%s 个方块）"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.summary.placement",
+                "Place %s at %s",
+                "放置 %s @ %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.summary.spawn",
+                "Spawn %s at %s",
+                "生成 %s @ %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.summary.kill",
+                "%s (%s entities)",
+                "%s（%s 个实体）"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.too_large",
+                "The area has %s blocks, more than the %s that can be recorded; this command is not recorded",
+                "区域有 %s 个方块，超过记录上限 %s，这条指令不记录"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.other_dimension",
+                "The /clone destination is in another dimension the client cannot see; this command is not recorded",
+                "/clone 的目标在其他维度，客户端看不到，这条指令不记录"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.unloaded",
+                "%s blocks are in chunks the client has not loaded; that part cannot be undone",
+                "有 %s 个方块所在的区块客户端没有加载，这部分无法撤销"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.partial_nbt",
+                "%s block entities could not be read from the server; they are restored from client data, which may be incomplete",
+                "有 %s 个方块实体没能从服务器拿到 NBT，只能用客户端数据还原，内容可能不完整"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.mismatch",
+                "%s of %s blocks do not match what was expected",
+                "%s / %s 个方块和预期不一致"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.unverified",
+                "%s blocks are in unloaded chunks and could not be checked",
+                "%s 个方块所在区块未加载，无法核对"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.packet_unrestorable",
+                "%s blocks can only be restored with commands, which you lack permission for; skipped",
+                "%s 个方块只能用指令还原，没有指令权限，跳过"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.not_broken",
+                "%s was not broken; the server refused, probably out of reach",
+                "%s 没有被破坏，服务器拒绝了，可能超出交互距离"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.not_placed",
+                "%s was not placed; the server refused, probably out of reach",
+                "%s 没有放下，服务器拒绝了，可能超出交互距离"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.unbreakable",
+                "%s cannot be broken",
+                "%s 无法破坏"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.no_item",
+                "You are not holding %s, so the placement cannot be redone",
+                "手里没有 %s，无法重做这次放置"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.command_too_long",
+                "The data for %s is too long to fit in a command; skipped",
+                "%s 的数据太长，指令发不出去，跳过"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.command_errors",
+                "%s commands failed, e.g.: %s",
+                "%s 条指令报错，例如：%s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.entity_not_loaded",
+                "The entity is outside the client's loaded range; the result could not be checked",
+                "实体不在客户端加载范围内，无法核对结果"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.entity_still_alive",
+                "%s is still there",
+                "%s 仍然存在"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.entity_missing",
+                "%s did not appear",
+                "%s 没有出现"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.entity_no_nbt",
+                "%s killed entities had no NBT captured and cannot be undone",
+                "%s 个被杀死的实体没能拿到 NBT，无法撤销"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.undo_redo.entity_unseen",
+                "The server killed %s entities, %s of which were outside the client's range and cannot be undone",
+                "服务器杀死了 %s 个实体，其中 %s 个不在客户端范围内，无法撤销"
+        );
 
         languageProviderManager.addTranslation(
                 "lucidity.config.features.name.raid_visualize",
@@ -1186,8 +2274,8 @@ public class LucidityLanguageGenerator {
         );
         languageProviderManager.addTranslation(
                 "lucidity.raid_visualize.header",
-                "Raid #%s · %s",
-                "劫掠 #%s · %s"
+                "Raid #%s | %s",
+                "劫掠 #%s | %s"
         );
         languageProviderManager.addTranslation(
                 "lucidity.raid_visualize.status.ongoing",
@@ -1236,8 +2324,8 @@ public class LucidityLanguageGenerator {
         );
         languageProviderManager.addTranslation(
                 "lucidity.raid_visualize.raiders",
-                "Raiders %s · health %s / %s",
-                "袭击者 %s · 生命值 %s / %s"
+                "Raiders %s | health %s / %s",
+                "袭击者 %s | 生命值 %s / %s"
         );
         languageProviderManager.addTranslation(
                 "lucidity.raid_visualize.next_wave",
@@ -1393,8 +2481,8 @@ public class LucidityLanguageGenerator {
         );
         languageProviderManager.addTranslation(
                 "lucidity.spear_attack.jab",
-                "Jab · %s damage · reach %s",
-                "戳刺 · 伤害 %s · 范围 %s 格"
+                "Jab | %s damage | reach %s",
+                "戳刺 | 伤害 %s | 范围 %s 格"
         );
         languageProviderManager.addTranslation(
                 "lucidity.spear_attack.jab_charging",
@@ -1403,23 +2491,23 @@ public class LucidityLanguageGenerator {
         );
         languageProviderManager.addTranslation(
                 "lucidity.spear_attack.winding_up",
-                "Charge winding up · %ss",
-                "冲锋蓄势 · 还需 %s 秒"
+                "Charge winding up | %ss",
+                "冲锋蓄势 | 还需 %s 秒"
         );
         languageProviderManager.addTranslation(
                 "lucidity.spear_attack.charge",
-                "Charge %ss · speed %s b/s · reach %s",
-                "冲锋 %s 秒 · 速度 %s 格/秒 · 范围 %s 格"
+                "Charge %ss | speed %s b/s | reach %s",
+                "冲锋 %s 秒 | 速度 %s 格/秒 | 范围 %s 格"
         );
         languageProviderManager.addTranslation(
                 "lucidity.spear_attack.condition",
-                "%s: speed ≥ %s · %ss left",
-                "%s：速度 ≥ %s · 剩 %s 秒"
+                "%s: speed ≥ %s | %ss left",
+                "%s：速度 ≥ %s | 剩 %s 秒"
         );
         languageProviderManager.addTranslation(
                 "lucidity.spear_attack.condition_relative",
-                "%s: relative speed ≥ %s · %ss left",
-                "%s：相对速度 ≥ %s · 剩 %s 秒"
+                "%s: relative speed ≥ %s | %ss left",
+                "%s：相对速度 ≥ %s | 剩 %s 秒"
         );
         languageProviderManager.addTranslation(
                 "lucidity.spear_attack.condition_over",
