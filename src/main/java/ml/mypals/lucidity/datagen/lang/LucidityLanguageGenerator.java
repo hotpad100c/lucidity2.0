@@ -1094,6 +1094,203 @@ public class LucidityLanguageGenerator {
         );
 
         languageProviderManager.addTranslation(
+                "lucidity.config.features.name.raid_visualize",
+                "Raid Visualizer",
+                "劫掠可视化"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.raid_visualize",
+                "Shows every raid in your dimension: its center, the 96-block range in which players and villagers count as in the raid, the 112-block range past which raiders drop out, wave, Raid Omen level, status, raiders and health left, the countdown and spawn point of the next wave, each raider's wave and captain, the village sections around the center, and the path the center took each time it moved. The data is read from the integrated server, so this only works in singleplayer and shows nothing on a multiplayer server",
+                "显示当前维度中每个劫掠的信息：中心、玩家和村民被视为处于劫掠中的 96 格范围、袭击者超出后脱离劫掠的 112 格范围、波次、袭击之兆等级、状态、剩余袭击者和生命值、下一波的倒计时和生成点、每个袭击者所属波次和队长，中心附近的村庄区段，以及中心每次迁移的轨迹。数据从内置服务端读取，所以只在单人游戏中生效，在多人服务器上不显示任何内容"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.raid_visualize_ranges",
+                "Raid Ranges",
+                "劫掠范围"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.raid_visualize_ranges",
+                "Draw the 96-block raid range and the 112-block raider drop-out range as three circles each around the raid center (both are spheres in game)",
+                "以劫掠中心为圆心，各用三个圆画出 96 格劫掠范围和 112 格袭击者脱离范围（游戏中二者都是球形）"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.raid_visualize_raiders",
+                "Raid Raider Labels",
+                "劫掠袭击者标注"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.raid_visualize_raiders",
+                "Label each raider with its wave, mark the captains, and draw a line from each raider to the raid center",
+                "在每个袭击者头顶标出所属波次并标记队长，再从每个袭击者向劫掠中心画一条线"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.raid_visualize_village_sections",
+                "Raid Village Sections",
+                "劫掠村庄区段"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.raid_visualize_village_sections",
+                "Outline the sections within 2 sections of the raid center that count as part of a village. When the center is no longer in a village section, the raid moves its center to the nearest outlined one, or is lost if there is none",
+                "框出劫掠中心周围 2 个区段内被判定为村庄的区段。中心不在村庄区段内时，劫掠会把中心移到最近的框出区段，没有则判定失败"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.raid_range_color",
+                "Raid Range Color",
+                "劫掠范围颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.raid_range_color",
+                "Color of the raid center and the 96-block raid range",
+                "劫掠中心和 96 格劫掠范围的颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.raid_removal_range_color",
+                "Raider Drop-out Range Color",
+                "袭击者脱离范围颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.raid_removal_range_color",
+                "Color of the 112-block range past which raiders drop out of the raid",
+                "袭击者超出后脱离劫掠的 112 格范围的颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.raid_raider_color",
+                "Raider Color",
+                "袭击者标注颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.raid_raider_color",
+                "Color of the lines from raiders to the raid center and of their wave labels",
+                "袭击者到劫掠中心的连线及其波次标签的颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.raid_wave_spawn_color",
+                "Next Wave Spawn Color",
+                "下一波生成点颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.raid_wave_spawn_color",
+                "Color of the spot the next wave will spawn at, once the raid has picked it",
+                "劫掠选定后，下一波生成位置的颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.raid_village_section_color",
+                "Raid Village Section Color",
+                "劫掠村庄区段颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.raid_village_section_color",
+                "Color of the village section outlines around the raid center",
+                "劫掠中心周围村庄区段边框的颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.header",
+                "Raid #%s · %s",
+                "劫掠 #%s · %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.status.ongoing",
+                "Ongoing",
+                "进行中"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.status.victory",
+                "Victory",
+                "胜利"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.status.loss",
+                "Defeat",
+                "失败"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.status.stopped",
+                "Stopped",
+                "已停止"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.center",
+                "Center %s, %s, %s",
+                "中心 %s, %s, %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.inactive",
+                "Center chunk not loaded, raid paused",
+                "中心区块未加载，劫掠暂停"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.wave",
+                "Wave %s / %s",
+                "波次 %s / %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.wave_bonus",
+                "Wave %s / %s (+1 bonus)",
+                "波次 %s / %s（+1 额外波）"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.omen",
+                "Raid Omen level %s / %s",
+                "袭击之兆等级 %s / %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.raiders",
+                "Raiders %s · health %s / %s",
+                "袭击者 %s · 生命值 %s / %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.next_wave",
+                "Next wave in %ss",
+                "下一波 %s 秒后"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.celebration",
+                "Raid removed in %ss",
+                "%s 秒后移除劫掠"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.timeout",
+                "Times out in %s",
+                "超时倒计时 %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.not_village",
+                "Center is not in a village section",
+                "中心不在村庄区段内"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.wave_spawn",
+                "Next wave spawn",
+                "下一波生成点"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.raider",
+                "Wave %s",
+                "第 %s 波"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.raider_leader",
+                "Wave %s captain",
+                "第 %s 波 队长"
+        );
+
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.raid_center_trail_color",
+                "Raid Center Trail Color",
+                "劫掠中心迁移轨迹颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.raid_center_trail_color",
+                "Color of the path the raid center took each time it moved to a nearby village section, and of the earlier centers on it",
+                "劫掠中心每次迁移到附近村庄区段所经过的路径以及旧中心标记的颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.raid_visualize.center_moved",
+                "Center moved %s times",
+                "中心已迁移 %s 次"
+        );
+
+        languageProviderManager.addTranslation(
                 "lucidity.config.features.name.spear_attack_visualize",
                 "Spear Attack Visualizer",
                 "长矛攻击可视化"

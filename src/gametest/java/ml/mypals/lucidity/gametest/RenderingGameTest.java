@@ -16,6 +16,8 @@ import ml.mypals.lucidity.features.commandHelper.CommandHelperManager;
 import ml.mypals.lucidity.features.specialStructureDisplays.FeatureSimulator;
 import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceCalculator;
 import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceManager;
+import ml.mypals.lucidity.features.visualizers.raid.RaidSnapshot;
+import ml.mypals.lucidity.features.visualizers.raid.RaidVisualizerManager;
 import ml.mypals.lucidity.features.renderKeyPresses.KeyPressesManager;
 import ml.mypals.lucidity.features.arrowCamera.ArrowCameraManager;
 import ml.mypals.lucidity.features.shaderBypass.BypassTarget;
@@ -118,6 +120,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "config_screen", () -> configScreen(ctx));
 			scene(ctx, "config_all", () -> configAll(ctx));
 			scene(ctx, "undo_redo", () -> undoRedo(ctx, sp));
+			scene(ctx, "raid_visualize", () -> raidVisualize(ctx, sp));
 			scene(ctx, "spear_attack", () -> spearAttack(ctx, sp));
 		}
 
@@ -2861,6 +2864,217 @@ public class RenderingGameTest implements FabricClientGameTest {
 			}
 		}
 		return differ;
+	}
+
+	private static void raidVisualize(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 70000;
+		goTo(ctx, sp, x, 0);
+		server.runCommand("forceload add " + (x - 64) + " -64 " + (x + 128) + " 64");
+		server.runCommand("difficulty normal");
+		server.runCommand("kill @e[type=!player,x=" + x + ",y=" + Y + ",z=0,distance=..120]");
+		server.runCommand(fill(x - 45, Y, -45, x + 45, Y, -1, "grass_block"));
+		server.runCommand(fill(x - 45, Y, 0, x + 45, Y, 45, "grass_block"));
+		server.runCommand(fill(x - 45, Y + 1, -45, x + 45, Y + 3, -1, "air"));
+		server.runCommand(fill(x - 45, Y + 1, 0, x + 45, Y + 3, 45, "air"));
+		for (int dx = -4; dx <= 4; dx += 4) {
+			server.runCommand(setblock(x + dx, Y + 1, 0, "red_bed[facing=south,part=foot]"));
+			server.runCommand(setblock(x + dx, Y + 1, 1, "red_bed[facing=south,part=head]"));
+		}
+		server.runCommand(setblock(x, Y + 1, 4, "bell[attachment=floor]"));
+		for (int i = 0; i < 3; i++) {
+			server.runCommand("summon minecraft:villager " + (x - 2 + i * 2 + 0.5) + " " + (Y + 1) + " 3.5");
+		}
+		checkBuilt(sp, ctx, new BlockPos(x, Y + 1, 1));
+		long pois = server.computeOnServer(s -> s.overworld().getPoiManager()
+			.getInRange(type -> type.is(net.minecraft.tags.PoiTypeTags.VILLAGE), new BlockPos(x, Y + 1, 0), 16,
+				net.minecraft.world.entity.ai.village.poi.PoiManager.Occupancy.ANY).count());
+		boolean village = server.computeOnServer(s -> s.overworld().isVillage(new BlockPos(x, Y + 1, 0)));
+		LOGGER.info("[raid] village built: villagePois={} isVillage={}", pois, village);
+
+		server.runCommand("gamemode creative @p");
+		server.runCommand("tp @p " + (x + 0.5) + " " + (Y + 1) + " -2.5 0 30");
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.RAID_VISUALIZE, true));
+		server.runCommand("effect give @p minecraft:bad_omen 600 1");
+		ctx.waitFor(mc -> mc.player.hasEffect(net.minecraft.world.effect.MobEffects.RAID_OMEN), 100);
+		LOGGER.info("[raid] bad omen turned into raid omen, waiting for the raid to start");
+		ctx.waitFor(mc -> !RaidVisualizerManager.raids(mc.level.dimension()).isEmpty(), 800);
+		logRaid(ctx, "created");
+		ctx.waitFor(mc -> RaidVisualizerManager.raids(mc.level.dimension()).stream()
+			.anyMatch(raid -> raid.waveSpawnPos() != null || raid.wavesSpawned() > 0), 400);
+		logRaid(ctx, "spawn_pos_picked");
+		raidView(ctx, server, x, Y + 14, -16, 35);
+		shot(ctx, "raid_visualize_cooldown");
+
+		ctx.waitFor(mc -> RaidVisualizerManager.raids(mc.level.dimension()).stream()
+			.anyMatch(raid -> raid.wavesSpawned() > 0 && !raid.raiders().isEmpty()), 400);
+		ctx.waitTicks(40);
+		logRaid(ctx, "wave_1");
+		raidView(ctx, server, x, Y + 14, -16, 35);
+		shot(ctx, "raid_visualize_wave_1");
+		raidView(ctx, server, x, Y + 90, -70, 50);
+		shot(ctx, "raid_visualize_wave_1_overview");
+
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.RAID_VISUALIZE, false));
+		ctx.waitTicks(2);
+		LOGGER.info("[raid] toggled off: shapes={} (expected 0)", (int) ctx.computeOnClient(mc -> countAllShapes("raid_visualize/")));
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.RAID_VISUALIZE, true));
+		ctx.waitTicks(5);
+		LOGGER.info("[raid] toggled on again: shapes={}", (int) ctx.computeOnClient(mc -> countAllShapes("raid_visualize/")));
+
+		placeClaimedBed(ctx, server, x + 48);
+		for (int dx = -4; dx <= 4; dx += 4) {
+			server.runCommand(fill(x + dx, Y + 1, 0, x + dx, Y + 1, 1, "air"));
+		}
+		server.runCommand(setblock(x, Y + 1, 4, "air"));
+		waitForCenterMoves(ctx, server, 1);
+		logRaid(ctx, "center_moved_1");
+		placeClaimedBed(ctx, server, x + 80);
+		server.runCommand(fill(x + 48, Y + 1, 0, x + 48, Y + 1, 1, "air"));
+		waitForCenterMoves(ctx, server, 2);
+		logRaid(ctx, "center_moved_2");
+		raidView(ctx, server, x + 36, Y + 25, -32, 35);
+		shot(ctx, "raid_visualize_center_moved");
+
+		server.runCommand(fill(x + 80, Y + 1, 0, x + 80, Y + 1, 1, "air"));
+		ctx.waitFor(mc -> RaidVisualizerManager.raids(mc.level.dimension()).stream()
+			.anyMatch(raid -> raid.status() != RaidSnapshot.Status.ONGOING), 200);
+		ctx.waitTicks(5);
+		logRaid(ctx, "village_removed");
+		raidView(ctx, server, x, Y + 14, -16, 35);
+		shot(ctx, "raid_visualize_lost");
+
+		ctx.waitFor(mc -> RaidVisualizerManager.raids(mc.level.dimension()).isEmpty(), 900);
+		ctx.waitTicks(2);
+		boolean serverEmpty = server.computeOnServer(s -> ((ml.mypals.lucidity.mixin.features.visualizers.raid.RaidsAccessor) s.overworld().getRaids())
+			.lucidity$getRaidMap().isEmpty());
+		LOGGER.info("[raid] raid over: serverRaidsEmpty={} shapes={} (expected 0)", serverEmpty, ctx.computeOnClient(mc -> countAllShapes("raid_visualize/")));
+		shot(ctx, "raid_visualize_over");
+
+		ctx.runOnClient(mc -> setToggle(FeatureToggle.RAID_VISUALIZE, false));
+		server.runCommand("kill @e[type=!player,x=" + x + ",y=" + Y + ",z=0,distance=..200]");
+		server.runCommand("effect clear @p");
+		server.runCommand("gamemode spectator @p");
+		server.runCommand("forceload remove " + (x - 64) + " -64 " + (x + 128) + " 64");
+	}
+
+	private static void placeClaimedBed(ClientGameTestContext ctx, TestServerContext server, int bedX) {
+		server.runCommand(fill(bedX, Y, 0, bedX, Y, 1, "stone"));
+		server.runCommand(setblock(bedX, Y + 1, 0, "red_bed[facing=south,part=foot]"));
+		server.runCommand(setblock(bedX, Y + 1, 1, "red_bed[facing=south,part=head]"));
+		ctx.waitTicks(2);
+		BlockPos head = new BlockPos(bedX, Y + 1, 1);
+		boolean claimed = server.computeOnServer(s -> s.overworld().getPoiManager()
+			.take(type -> type.is(net.minecraft.world.entity.ai.village.poi.PoiTypes.HOME), (type, pos) -> pos.equals(head), head, 1).isPresent());
+		LOGGER.info("[raid] bed at {} claimed={}", head.toShortString(), claimed);
+	}
+
+	private static void waitForCenterMoves(ClientGameTestContext ctx, TestServerContext server, int moves) {
+		try {
+			ctx.waitFor(mc -> RaidVisualizerManager.raids(mc.level.dimension()).stream()
+				.anyMatch(raid -> raid.previousCenters().size() >= moves), 200);
+		} finally {
+			ctx.waitTicks(5);
+			String distances = server.computeOnServer(s -> {
+				StringBuilder out = new StringBuilder();
+				for (int sx = 4374; sx <= 4381; sx++) {
+					out.append(sx).append('=').append(s.overworld().sectionsToVillage(net.minecraft.core.SectionPos.of(sx, 12, 0))).append(' ');
+				}
+				return out.toString();
+			});
+			LOGGER.info("[raid] sectionsToVillage along x (y=12, z=0): {}", distances);
+		}
+	}
+
+	private static void raidView(ClientGameTestContext ctx, TestServerContext server, int x, int y, int z, float pitch) {
+		look(ctx, server, x, y, z, 0, pitch);
+		ctx.runOnClient(mc -> mc.player.getAbilities().flying = true);
+		settle(ctx);
+	}
+
+	private static void logRaid(ClientGameTestContext ctx, String label) {
+		ctx.runOnClient(mc -> {
+			List<RaidSnapshot> raids = RaidVisualizerManager.raids(mc.level.dimension());
+			for (RaidSnapshot raid : raids) {
+				int onClient = 0;
+				int leaders = 0;
+				for (RaidSnapshot.RaiderInfo raider : raid.raiders()) {
+					if (mc.level.getEntity(raider.entityId()) != null) {
+						onClient++;
+					}
+					if (raider.leader()) {
+						leaders++;
+					}
+				}
+				LOGGER.info("[raid] {} #{} center={} status={} active={} wave={}/{} bonus={} moreWaves={} omen={}/{} raiders={} (on client {}, leaders {}) health={}/{} cooldown={} celebration={} ticksActive={} centerInVillage={} waveSpawnPos={} villageSections={} previousCenters={}",
+					label, raid.id(), raid.center().toShortString(), raid.status(), raid.active(), raid.wavesSpawned(), raid.totalWaves(), raid.bonusWave(),
+					raid.moreWaves(), raid.omenLevel(), raid.maxOmenLevel(), raid.raiders().size(), onClient, leaders, raid.health(), raid.totalHealth(),
+					raid.cooldownTicks(), raid.celebrationTicks(), raid.ticksActive(), raid.centerInVillage(),
+					raid.waveSpawnPos() == null ? "none" : raid.waveSpawnPos().toShortString(), raid.villageSections().size(),
+					raid.previousCenters().stream().map(BlockPos::toShortString).toList());
+				for (RaidSnapshot.RaiderInfo raider : raid.raiders()) {
+					Entity entity = mc.level.getEntity(raider.entityId());
+					LOGGER.info("[raid] {}   raider id={} wave={} leader={} client={}", label, raider.entityId(), raider.wave(), raider.leader(),
+						entity == null ? "missing" : entity.getType().toShortString() + " @ " + entity.blockPosition().toShortString());
+				}
+			}
+			int[] kinds = new int[6];
+			for (var manager : ShapeManagers.managers) {
+				for (var group : List.of(manager.immediateShapeGroup, manager.batchShapeGroup)) {
+					for (var map : List.of(group.normalShapeMap, group.seeThroughShapeMap)) {
+						for (Identifier id : map.keySet()) {
+							String path = id.getPath();
+							if (!path.startsWith("raid_visualize/")) {
+								continue;
+							}
+							if (path.contains("/range_") || path.contains("/removal_")) {
+								kinds[0]++;
+							} else if (path.contains("/village_")) {
+								kinds[1]++;
+							} else if (path.endsWith("_line")) {
+								kinds[2]++;
+							} else if (path.contains("/wave_spawn")) {
+								kinds[3]++;
+							} else if (path.contains("/center_trail") || path.contains("/previous_center_")) {
+								kinds[5]++;
+							}
+						}
+					}
+				}
+			}
+			for (var manager : ShapeManagers.emptyManagers) {
+				for (Identifier id : manager.shapeGroup.shapeMap.keySet()) {
+					if (id.getPath().startsWith("raid_visualize/")) {
+						kinds[4]++;
+					}
+				}
+			}
+			LOGGER.info("[raid] {} raids={} shapes: rangeCircles={} villageBoxes={} raiderLines={} waveSpawnBox={} centerTrail={} texts={} total={}", label, raids.size(),
+				kinds[0], kinds[1], kinds[2], kinds[3], kinds[5], kinds[4], countAllShapes("raid_visualize/"));
+		});
+	}
+
+	private static int countAllShapes(String prefix) {
+		int count = 0;
+		for (var manager : ShapeManagers.managers) {
+			for (var group : List.of(manager.immediateShapeGroup, manager.batchShapeGroup, manager.bufferedShapeGroup)) {
+				for (var map : List.of(group.normalShapeMap, group.seeThroughShapeMap)) {
+					for (Identifier id : map.keySet()) {
+						if (id.getPath().startsWith(prefix)) {
+							count++;
+						}
+					}
+				}
+			}
+		}
+		for (var manager : ShapeManagers.emptyManagers) {
+			for (Identifier id : manager.shapeGroup.shapeMap.keySet()) {
+				if (id.getPath().startsWith(prefix)) {
+					count++;
+				}
+			}
+		}
+		return count;
 	}
 
 	private static int spearMismatches;

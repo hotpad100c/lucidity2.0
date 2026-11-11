@@ -63,6 +63,7 @@ public enum FeatureToggle implements IHotkeyTogglable, IConfigNotifiable<IConfig
     PLACEMENT_PREVIEW("placement_preview",false),
     FLUID_FLOW_PREVIEW("fluid_flow_preview",false),
     UNDO_REDO("undo_redo",false),
+    RAID_VISUALIZE("raid_visualize",false,true),
     SPEAR_ATTACK_VISUALIZE("spear_attack_visualize",false);
 
 

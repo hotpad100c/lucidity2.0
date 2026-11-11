@@ -99,7 +99,10 @@
     "features.enhancedWorldBorder.WorldBorderRendererMixin",
     "features.undoRedo.ClientLevelMixin",
     "features.undoRedo.ClientPacketListenerMixin",
-    "features.undoRedo.MultiPlayerGameModeMixin"
+    "features.undoRedo.MultiPlayerGameModeMixin",
+    "features.visualizers.raid.RaidAccessor",
+    "features.visualizers.raid.RaidMixin",
+    "features.visualizers.raid.RaidsAccessor"
   ],
   "injectors": {
     "defaultRequire": 0

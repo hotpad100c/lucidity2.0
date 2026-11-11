@@ -190,6 +190,18 @@ public class LucidityConfigs implements IConfigHandler
                 "undo_redo_clear_on_leave",
                 true
         ).apply(GENERIC_KEY);
+        public static final ConfigBoolean RAID_VISUALIZE_RANGES = new ConfigBoolean(
+                "raid_visualize_ranges",
+                true
+        ).apply(GENERIC_KEY);
+        public static final ConfigBoolean RAID_VISUALIZE_RAIDERS = new ConfigBoolean(
+                "raid_visualize_raiders",
+                true
+        ).apply(GENERIC_KEY);
+        public static final ConfigBoolean RAID_VISUALIZE_VILLAGE_SECTIONS = new ConfigBoolean(
+                "raid_visualize_village_sections",
+                true
+        ).apply(GENERIC_KEY);
         public static final ConfigBoolean SPEAR_ATTACK_TARGETS = new ConfigBoolean(
                 "spear_attack_targets",
                 true
@@ -228,6 +240,9 @@ public class LucidityConfigs implements IConfigHandler
                 UNDO_REDO_REDO,
                 UNDO_REDO_MAX_ENTRIES,
                 UNDO_REDO_CLEAR_ON_LEAVE,
+                RAID_VISUALIZE_RANGES,
+                RAID_VISUALIZE_RAIDERS,
+                RAID_VISUALIZE_VILLAGE_SECTIONS,
                 SPEAR_ATTACK_TARGETS,
                 SPEAR_ATTACK_READOUT,
                 SPEAR_ATTACK_MOBS

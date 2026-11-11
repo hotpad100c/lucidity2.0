@@ -82,6 +82,19 @@ public class VisualizerColors{
     public static final ConfigColor FLUID_FLOW_PREVIEW_COLOR =
             register("fluid_flow_preview_color",new Color(255, 255, 255, 150));
 
+    public static final ConfigColor RAID_RANGE_COLOR =
+            register("raid_range_color",new Color(255, 170, 0, 255));
+    public static final ConfigColor RAID_CENTER_TRAIL_COLOR =
+            register("raid_center_trail_color",new Color(80, 200, 255, 255));
+    public static final ConfigColor RAID_REMOVAL_RANGE_COLOR =
+            register("raid_removal_range_color",new Color(220, 40, 40, 255));
+    public static final ConfigColor RAID_RAIDER_COLOR =
+            register("raid_raider_color",new Color(255, 90, 90, 200));
+    public static final ConfigColor RAID_WAVE_SPAWN_COLOR =
+            register("raid_wave_spawn_color",new Color(180, 90, 255, 255));
+    public static final ConfigColor RAID_VILLAGE_SECTION_COLOR =
+            register("raid_village_section_color",new Color(80, 220, 120, 160));
+
     public static final ConfigColor SPEAR_ATTACK_RANGE_COLOR =
             register("spear_attack_range_color",new Color(255, 255, 255, 220));
     public static final ConfigColor SPEAR_ATTACK_CHARGE_COLOR =
