@@ -2559,6 +2559,116 @@ public class LucidityLanguageGenerator {
                 "Charge winding up",
                 "冲锋蓄势中"
         );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.name.litematica_map_boxes",
+                "Litematica Boxes On Xaero's Maps",
+                "Xaero 地图显示投影框"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.litematica_map_boxes",
+                "Draws Litematica placement boxes and the current area selection on Xaero's Minimap and World Map. Needs Litematica plus Xaero's Minimap and/or World Map",
+                "在 Xaero 小地图和世界地图上画出 Litematica 投影的边界框和当前选区。需要安装 Litematica 以及 Xaero 小地图或世界地图"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.litematica_map_enclosing_boxes",
+                "Map: Placement Enclosing Boxes",
+                "地图：投影整体包围盒"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.litematica_map_enclosing_boxes",
+                "Draw the box enclosing every sub-region of each enabled placement (skipped when it is the same as the only sub-region box)",
+                "画出每个启用的投影包住所有子区域的整体框（只有一个子区域且已显示子区域框时不重复画）"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.litematica_map_sub_region_boxes",
+                "Map: Sub-Region Boxes",
+                "地图：投影子区域框"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.litematica_map_sub_region_boxes",
+                "Draw a box for each enabled sub-region of each enabled placement",
+                "为每个启用投影的每个启用子区域各画一个框"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.litematica_map_selection_boxes",
+                "Map: Area Selection Boxes",
+                "地图：当前选区框"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.litematica_map_selection_boxes",
+                "Draw the boxes of Litematica's current area selection",
+                "画出 Litematica 当前选区的各个框"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.litematica_map_world_map",
+                "Map: Also On World Map",
+                "地图：世界地图也显示"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.litematica_map_world_map",
+                "Also draw the boxes on Xaero's World Map screen, not only on the minimap",
+                "除小地图外，也在 Xaero 世界地图界面上画出这些框"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.litematica_map_use_placement_color",
+                "Map: Use Placement Colors",
+                "地图：使用投影自身颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.litematica_map_use_placement_color",
+                "Use each placement's own Litematica box color. When off, every placement uses the Litematica Map Placement Color",
+                "使用每个投影在 Litematica 里的框颜色。关闭时所有投影都用「地图投影框颜色」"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.litematica_map_fill",
+                "Map: Fill Boxes",
+                "地图：填充框内部"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.litematica_map_fill",
+                "Fill the inside of the boxes with a translucent version of their color",
+                "用半透明的同色填充框的内部"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.litematica_map_fill_alpha",
+                "Map: Fill Opacity",
+                "地图：填充不透明度"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.litematica_map_fill_alpha",
+                "Opacity of the fill relative to the outline color (0.0 = no fill, 1.0 = as opaque as the outline)",
+                "填充相对边框颜色的不透明度（0.0 为不填充，1.0 与边框一样不透明）"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.name.litematica_map_line_width",
+                "Map: Outline Width",
+                "地图：边框宽度"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.generic.comment.litematica_map_line_width",
+                "Outline width in map pixels on the minimap and in GUI pixels on the World Map",
+                "边框宽度：小地图上按地图像素计，世界地图上按界面像素计"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.litematica_map_placement_color",
+                "Litematica Map Placement Color",
+                "地图投影框颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.litematica_map_placement_color",
+                "Box color for placements on Xaero's maps when Use Placement Colors is off",
+                "关闭「使用投影自身颜色」时，Xaero 地图上投影框的颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.name.litematica_map_selection_color",
+                "Litematica Map Selection Color",
+                "地图选区框颜色"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.colors.comment.litematica_map_selection_color",
+                "Box color for Litematica's area selection on Xaero's maps",
+                "Xaero 地图上 Litematica 当前选区框的颜色"
+        );
 
         //======SUBMIT========
         languageProviderManager.submit(pack);

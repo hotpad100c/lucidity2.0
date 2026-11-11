@@ -26,6 +26,10 @@
     {
       "config": "lucidity-selective-rendering.mixins.json",
       "environment": "client"
+    },
+    {
+      "config": "lucidity-litematica-map.mixins.json",
+      "environment": "client"
     }
   ],
   "accessWidener": "accesswideners/${aw_file}",
@@ -40,6 +44,9 @@
     "selective_rendering": "*"
   },
   "suggests": {
-    "flashback": "*"
+    "flashback": "*",
+    "litematica": "*",
+    "xaerominimap": "*",
+    "xaeroworldmap": "*"
   }
 }

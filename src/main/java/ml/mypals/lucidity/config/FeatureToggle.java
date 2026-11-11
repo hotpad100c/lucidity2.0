@@ -66,7 +66,8 @@ public enum FeatureToggle implements IHotkeyTogglable, IConfigNotifiable<IConfig
     UNDO_REDO("undo_redo",false),
     RAID_VISUALIZE("raid_visualize",false,true),
     SPEAR_ATTACK_VISUALIZE("spear_attack_visualize",false),
-    BLOCK_STATE_ITEM_MODEL("block_state_item_model",false);
+    BLOCK_STATE_ITEM_MODEL("block_state_item_model",false),
+    LITEMATICA_MAP_BOXES("litematica_map_boxes",false);
 
 
     public static final ImmutableList<@NotNull FeatureToggle> VALUES = ImmutableList.copyOf(values());

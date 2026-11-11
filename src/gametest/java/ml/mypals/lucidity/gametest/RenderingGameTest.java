@@ -132,6 +132,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "message_toasts", () -> messageToasts(ctx, sp));
 			scene(ctx, "block_glow", () -> blockGlow(ctx, sp));
 			scene(ctx, "block_state_items", () -> blockStateItems(ctx, sp));
+			scene(ctx, "litematica_map", () -> litematicaMap(ctx, sp));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
@@ -1412,6 +1413,48 @@ public class RenderingGameTest implements FabricClientGameTest {
 			server.runCommand("worldborder center 0 0");
 			server.runCommand("execute in minecraft:overworld run tp @p " + (x + 0.5) + " " + (Y + 10) + " 0.5");
 			ctx.waitFor(mc -> mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD, 600);
+		}
+	}
+
+	private static void litematicaMap(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		net.fabricmc.loader.api.FabricLoader loader = net.fabricmc.loader.api.FabricLoader.getInstance();
+		if (!loader.isModLoaded("litematica") || !loader.isModLoaded("xaerominimap")) {
+			LOGGER.warn("[litematica_map] needs Litematica and Xaero's Minimap (-PgametestLitematicaXaero), skipped");
+			return;
+		}
+		TestServerContext server = sp.getServer();
+		int x = 80000;
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 40, Y - 1, -40, x + 40, Y - 1, 40, "grass_block"));
+		server.runCommand(fill(x - 15, Y, -12, x - 4, Y + 3, -5, "stone_bricks"));
+		ctx.runOnClient(mc -> LitematicaMapScene.setUp(new BlockPos(x - 15, Y, -12), new BlockPos(x + 6, Y, 6)));
+		try {
+			look(ctx, server, x, Y + 10, 0, 0, 90);
+			ctx.waitTicks(100);
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.LITEMATICA_MAP_BOXES, false));
+			ctx.waitTicks(5);
+			shot(ctx, "litematica_map_minimap_off");
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.LITEMATICA_MAP_BOXES, true));
+			ctx.waitTicks(5);
+			ctx.runOnClient(mc -> LitematicaMapScene.log(mc, "minimap_yaw0", false));
+			shot(ctx, "litematica_map_minimap");
+			look(ctx, server, x, Y + 10, 0, 45, 90);
+			ctx.waitTicks(10);
+			ctx.runOnClient(mc -> LitematicaMapScene.log(mc, "minimap_yaw45", false));
+			shot(ctx, "litematica_map_minimap_yaw45");
+			if (loader.isModLoaded("xaeroworldmap")) {
+				ctx.runOnClient(LitematicaMapScene::openWorldMap);
+				ctx.waitTicks(60);
+				ctx.runOnClient(mc -> LitematicaMapScene.log(mc, "world_map", true));
+				shot(ctx, "litematica_map_world_map");
+				ctx.runOnClient(mc -> Platform.setScreen(mc, null));
+				ctx.waitTicks(5);
+			}
+		} finally {
+			ctx.runOnClient(mc -> {
+				setToggle(FeatureToggle.LITEMATICA_MAP_BOXES, false);
+				LitematicaMapScene.tearDown();
+			});
 		}
 	}
 

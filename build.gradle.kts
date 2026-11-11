@@ -52,10 +52,18 @@ dependencies {
     implementation("maven.modrinth:sodium:${property("deps.sodium_version")}")
     if (project.hasProperty("deps.iris_version")) implementation("maven.modrinth:iris:${property("deps.iris_version")}")
     compileOnly("maven.modrinth:flashback:${property("deps.flashback_version")}")
+    compileOnly("maven.modrinth:litematica:${property("deps.litematica_version")}")
+    compileOnly("maven.modrinth:xaeros-minimap:${property("deps.xaero_minimap_version")}")
+    compileOnly("maven.modrinth:xaeros-world-map:${property("deps.xaero_worldmap_version")}")
     implementation("maven.modrinth:malilib:${property("deps.malilib_version")}")
     implementation("com.github.Shader-Escape.emergency-exit:emergency_exit-fabric:${property("deps.exit_version")}") { isTransitive = false }
     include("com.github.Shader-Escape.emergency-exit:emergency_exit-fabric:${property("deps.exit_version")}")
     if (project.hasProperty("mixinAudit")) runtimeOnly("maven.modrinth:sodium:${property("deps.sodium_version")}")
+    if (project.hasProperty("litematicaXaero")) {
+        runtimeOnly("maven.modrinth:litematica:${property("deps.litematica_version")}")
+        runtimeOnly("maven.modrinth:xaeros-minimap:${property("deps.xaero_minimap_version")}")
+        runtimeOnly("maven.modrinth:xaeros-world-map:${property("deps.xaero_worldmap_version")}")
+    }
 }
 val accesswidener = when {
     stonecutter.eval(minecraft, ">=26.3") -> "26.3.accesswidener"
@@ -101,6 +109,11 @@ dependencies {
     if (project.hasProperty("gametestMasaMods")) {
         "gametestRuntimeOnly"("maven.modrinth:tweakeroo:${property("deps.tweakeroo_version")}")
         "gametestRuntimeOnly"("maven.modrinth:minihud:${property("deps.minihud_version")}")
+    }
+    if (project.hasProperty("gametestLitematicaXaero")) {
+        "gametestRuntimeOnly"("maven.modrinth:litematica:${property("deps.litematica_version")}")
+        "gametestRuntimeOnly"("maven.modrinth:xaeros-minimap:${property("deps.xaero_minimap_version")}")
+        "gametestRuntimeOnly"("maven.modrinth:xaeros-world-map:${property("deps.xaero_worldmap_version")}")
     }
 }
 java {
@@ -189,6 +202,15 @@ publishMods {
         // 可选联动：装了才注册选择性渲染的透明度关键帧，没装也照常跑
         optional {
             id = "4das1Fjq" // Flashback
+        }
+        optional {
+            id = "bEpr0Arc" // Litematica
+        }
+        optional {
+            id = "1bokaNcj" // Xaero's Minimap
+        }
+        optional {
+            id = "NcUtCpym" // Xaero's World Map
         }
     }
 }

@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "ml.mypals.lucidity.mixin.compat.litematicaMap",
+  "compatibilityLevel": "${java}",
+  "plugin": "ml.mypals.lucidity.mixin.compat.litematicaMap.LitematicaMapMixinPlugin",
+  "client": [
+    "GuiMapMixin",
+    "MinimapFBORendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

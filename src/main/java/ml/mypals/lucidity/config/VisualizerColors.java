@@ -106,6 +106,11 @@ public class VisualizerColors{
     public static final ConfigColor SPEAR_ATTACK_MOB_COLOR =
             register("spear_attack_mob_color",new Color(190, 90, 255, 220));
 
+    public static final ConfigColor LITEMATICA_MAP_PLACEMENT_COLOR =
+            register("litematica_map_placement_color",new Color(0, 200, 255, 255));
+    public static final ConfigColor LITEMATICA_MAP_SELECTION_COLOR =
+            register("litematica_map_selection_color",new Color(255, 255, 255, 255));
+
     public static ConfigColor register(String name, Color defaultValue) {
         return register(new ConfigColor(name, toHexRGBA(defaultValue)).apply(COLORS_KEY));
     }

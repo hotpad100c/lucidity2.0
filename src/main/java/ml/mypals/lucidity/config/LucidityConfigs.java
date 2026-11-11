@@ -230,6 +230,43 @@ public class LucidityConfigs implements IConfigHandler
                 true
         ).apply(GENERIC_KEY);
 
+        public static final ConfigBoolean LITEMATICA_MAP_ENCLOSING_BOXES = new ConfigBoolean(
+                "litematica_map_enclosing_boxes",
+                true
+        ).apply(GENERIC_KEY);
+        public static final ConfigBoolean LITEMATICA_MAP_SUB_REGION_BOXES = new ConfigBoolean(
+                "litematica_map_sub_region_boxes",
+                true
+        ).apply(GENERIC_KEY);
+        public static final ConfigBoolean LITEMATICA_MAP_SELECTION_BOXES = new ConfigBoolean(
+                "litematica_map_selection_boxes",
+                true
+        ).apply(GENERIC_KEY);
+        public static final ConfigBoolean LITEMATICA_MAP_WORLD_MAP = new ConfigBoolean(
+                "litematica_map_world_map",
+                true
+        ).apply(GENERIC_KEY);
+        public static final ConfigBoolean LITEMATICA_MAP_USE_PLACEMENT_COLOR = new ConfigBoolean(
+                "litematica_map_use_placement_color",
+                true
+        ).apply(GENERIC_KEY);
+        public static final ConfigBoolean LITEMATICA_MAP_FILL = new ConfigBoolean(
+                "litematica_map_fill",
+                true
+        ).apply(GENERIC_KEY);
+        public static final ConfigFloat LITEMATICA_MAP_FILL_ALPHA = new ConfigFloat(
+                "litematica_map_fill_alpha",
+                0.25f,
+                0f,
+                1f
+        ).apply(GENERIC_KEY);
+        public static final ConfigInteger LITEMATICA_MAP_LINE_WIDTH = new ConfigInteger(
+                "litematica_map_line_width",
+                1,
+                1,
+                8
+        ).apply(GENERIC_KEY);
+
         public static final ImmutableList<IConfigBase> OPTIONS = ImmutableList.of(
                 OPEN_CONFIG_GUI,
                 SCULK_DETECT_RANGE,
@@ -263,7 +300,15 @@ public class LucidityConfigs implements IConfigHandler
                 RAID_VISUALIZE_VILLAGE_SECTIONS,
                 SPEAR_ATTACK_TARGETS,
                 SPEAR_ATTACK_READOUT,
-                SPEAR_ATTACK_MOBS
+                SPEAR_ATTACK_MOBS,
+                LITEMATICA_MAP_ENCLOSING_BOXES,
+                LITEMATICA_MAP_SUB_REGION_BOXES,
+                LITEMATICA_MAP_SELECTION_BOXES,
+                LITEMATICA_MAP_WORLD_MAP,
+                LITEMATICA_MAP_USE_PLACEMENT_COLOR,
+                LITEMATICA_MAP_FILL,
+                LITEMATICA_MAP_FILL_ALPHA,
+                LITEMATICA_MAP_LINE_WIDTH
         );
         public static final List<IHotkey> HOTKEY_LIST = ImmutableList.of(
                 OPEN_CONFIG_GUI,
