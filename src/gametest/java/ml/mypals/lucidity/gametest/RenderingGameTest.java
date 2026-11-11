@@ -131,6 +131,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "spear_attack", () -> spearAttack(ctx, sp));
 			scene(ctx, "message_toasts", () -> messageToasts(ctx, sp));
 			scene(ctx, "block_glow", () -> blockGlow(ctx, sp));
+			scene(ctx, "block_state_items", () -> blockStateItems(ctx, sp));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
@@ -915,6 +916,70 @@ public class RenderingGameTest implements FabricClientGameTest {
 		logKeyPresses(ctx, "released all");
 		shot(ctx, "key_presses_released");
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.RENDER_KEY_PRESSES, false));
+	}
+
+	private static void blockStateItems(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 106000;
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 3, Y, -3, x + 3, Y, 5, "stone"));
+		server.runCommand("kill @e[type=minecraft:item,x=" + (x - 3) + ",y=" + Y + ",z=-3,dx=7,dy=5,dz=9]");
+		server.runCommand("gamemode survival @p");
+		server.runCommand("effect give @p minecraft:resistance infinite 255 true");
+		server.runCommand("clear @p");
+		look(ctx, server, x, Y + 1, 0, 0, 25);
+		String[][] items = {
+			{"stone_stairs", "waterlogged:\"true\""},
+			{"oak_trapdoor", "open:\"true\""},
+			{"stone_slab", "type:\"top\""},
+			{"stone_stairs", "facing:\"east\",shape:\"outer_left\""},
+			{"oak_stairs", "facing:\"south\",half:\"top\""},
+			{"oak_door", "open:\"true\""},
+			{"oak_trapdoor", "open:\"true\",half:\"top\",waterlogged:\"true\""},
+			{"oak_fence", "north:\"true\",south:\"true\""},
+			{"stone_slab", "waterlogged:\"true\""}
+		};
+		for (int i = 0; i < items.length; i++) {
+			server.runCommand("item replace entity @p container." + (9 + i) + " with " + items[i][0]);
+			server.runCommand("item replace entity @p container." + (18 + i) + " with " + items[i][0] + "[block_state={" + items[i][1] + "}]");
+			server.runCommand("item replace entity @p container." + i + " with " + items[i][0] + "[block_state={" + items[i][1] + "}]");
+		}
+		server.runCommand("summon item " + (x + 0.5) + " " + (Y + 1) + " 2.5 {PickupDelay:32767,Item:{id:\"minecraft:stone_stairs\",count:1,components:{\"minecraft:block_state\":{waterlogged:\"true\"}}}}");
+		server.runCommand("summon item " + (x + 1.5) + " " + (Y + 1) + " 2.5 {PickupDelay:32767,Item:{id:\"minecraft:oak_trapdoor\",count:1,components:{\"minecraft:block_state\":{open:\"true\"}}}}");
+		server.runCommand("summon item " + (x - 0.5) + " " + (Y + 1) + " 2.5 {PickupDelay:32767,Item:{id:\"minecraft:stone_stairs\",count:1}}");
+		settle(ctx);
+		try {
+			ctx.runOnClient(mc -> {
+				setToggle(FeatureToggle.BLOCK_STATE_ITEM_MODEL, true);
+				var inventory = mc.player.getInventory();
+				for (int i = 0; i < items.length; i++) {
+					var plain = inventory.getItem(9 + i);
+					var stated = inventory.getItem(18 + i);
+					var base = mc.getModelManager().getItemModel(stated.get(net.minecraft.core.component.DataComponents.ITEM_MODEL));
+					boolean swapped = ml.mypals.lucidity.features.blockStateItemModel.BlockStateItemModels.resolve(mc.getModelManager(), base, stated) != base;
+					boolean plainSwapped = ml.mypals.lucidity.features.blockStateItemModel.BlockStateItemModels.resolve(mc.getModelManager(), base, plain) != base;
+					boolean expected = !items[i][0].equals("oak_door");
+					check(swapped == expected && !plainSwapped, items[i][0] + "[" + items[i][1] + "] uses the block state model: " + swapped);
+				}
+				setToggle(FeatureToggle.BLOCK_STATE_ITEM_MODEL, false);
+			});
+			for (boolean on : new boolean[]{false, true}) {
+				String suffix = on ? "on" : "off";
+				ctx.runOnClient(mc -> setToggle(FeatureToggle.BLOCK_STATE_ITEM_MODEL, on));
+				ctx.waitTicks(3);
+				shot(ctx, "block_state_items_world_" + suffix);
+				ctx.runOnClient(mc -> Platform.setScreen(mc, new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+				ctx.waitTicks(5);
+				shot(ctx, "block_state_items_inventory_" + suffix);
+				ctx.runOnClient(mc -> Platform.setScreen(mc, null));
+			}
+		} finally {
+			ctx.runOnClient(mc -> setToggle(FeatureToggle.BLOCK_STATE_ITEM_MODEL, false));
+			server.runCommand("kill @e[type=minecraft:item,x=" + (x - 3) + ",y=" + Y + ",z=-3,dx=7,dy=5,dz=9]");
+			server.runCommand("clear @p");
+			server.runCommand("effect clear @p");
+			server.runCommand("gamemode spectator @p");
+		}
 	}
 
 	private static void messageToasts(ClientGameTestContext ctx, TestSingleplayerContext sp) {

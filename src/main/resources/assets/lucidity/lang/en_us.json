@@ -491,6 +491,8 @@
   "lucidity.raid_visualize.center_moved": "Center moved %s times",
   "lucidity.config.features.name.spear_attack_visualize": "Spear Attack Visualizer",
   "lucidity.config.features.comment.spear_attack_visualize": "While you hold a spear, draws the line its jab and charge check for hits: along your view from the minimum to the maximum reach, extended by how far you moved forward in the last tick and cut short by blocks. While charging, the line turns red when your current speed can still dismount, knock back or damage. Predictions are made on the client with the same rules the server uses; damage leaves out enchantments, armor and other damage reduction",
+  "lucidity.config.features.name.block_state_item_model": "Block State Item Models",
+  "lucidity.config.features.comment.block_state_item_model": "Items carrying a block_state component displays it's corresponding model.",
   "lucidity.config.generic.name.spear_attack_targets": "Spear Target Prediction",
   "lucidity.config.generic.comment.spear_attack_targets": "Outline every entity your spear would hit (its hitbox grown by the spear's hitbox margin) and label it with the predicted damage, knockback and dismount, or with the contact cooldown left once a charge has touched it",
   "lucidity.config.generic.name.spear_attack_readout": "Spear Speed Readout",

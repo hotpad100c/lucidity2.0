@@ -112,7 +112,9 @@
     "features.undoRedo.MultiPlayerGameModeMixin",
     "features.visualizers.raid.RaidAccessor",
     "features.visualizers.raid.RaidMixin",
-    "features.visualizers.raid.RaidsAccessor"
+    "features.visualizers.raid.RaidsAccessor",
+    "features.blockStateItemModel.CuboidItemModelWrapperAccessor",
+    "features.blockStateItemModel.ItemModelResolverMixin"
   ],
   "injectors": {
     "defaultRequire": 0

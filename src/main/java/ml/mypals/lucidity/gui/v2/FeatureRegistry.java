@@ -79,7 +79,8 @@ public final class FeatureRegistry {
             entry(INTERFACE, RENDER_KEY_PRESSES),
             entry(INTERFACE, ADVANCED_ADVANCED_TOOLTIP, Generic.BLOCK_TOOLTIP_ATTRIBUTES),
             entry(INTERFACE, MALILIB_MESSAGE_TOASTS, Generic.MESSAGE_TOAST_POSITION, Generic.MESSAGE_TOAST_ANIMATION_MS, Generic.MESSAGE_TOAST_ACTIONBAR),
-            entry(INTERFACE, ZALGO_TEXT_DEOBF)
+            entry(INTERFACE, ZALGO_TEXT_DEOBF),
+            entry(INTERFACE, BLOCK_STATE_ITEM_MODEL)
     );
 
     public static final List<IConfigBase> EXPLOSION_VISUALIZER = concat(ExplosionVisualizerConfigs.VALUES, List.of(

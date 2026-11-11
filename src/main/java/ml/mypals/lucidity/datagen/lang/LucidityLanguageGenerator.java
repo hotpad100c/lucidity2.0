@@ -1302,6 +1302,16 @@ public class LucidityLanguageGenerator {
                 "手持长矛时画出戳刺和冲锋检测命中的线段：沿视线从最小攻击距离到最大攻击距离，末端再延长上一刻向前移动的距离，被方块挡住时截短。冲锋时如果按当前速度还能让目标下马、击退或受到伤害，线段变红。预测在客户端按服务端的同一套规则计算；伤害不含附魔、护甲及其他减伤"
         );
         languageProviderManager.addTranslation(
+                "lucidity.config.features.name.block_state_item_model",
+                "Block State Item Models",
+                "方块状态物品模型"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.config.features.comment.block_state_item_model",
+                "Items carrying a block_state component displays it's corresponding model.",
+                "带 block_state 组件的物品按状态显示模型"
+        );
+        languageProviderManager.addTranslation(
                 "lucidity.config.generic.name.spear_attack_targets",
                 "Spear Target Prediction",
                 "长矛目标预测"
