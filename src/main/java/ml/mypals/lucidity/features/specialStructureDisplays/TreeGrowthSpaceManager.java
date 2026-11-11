@@ -63,6 +63,7 @@ public class TreeGrowthSpaceManager {
             lastBlockerColor = blockerColor;
         }
 
+        FeatureSimulator.startScan();
         Map<BlockPos, Prediction> found = new HashMap<>();
         for (BlockPos pos : findGrowables(level, mc.player.blockPosition(), TREE_GROWTH_SPACE_RANGE.getIntegerValue())) {
             Prediction prediction = TreeGrowthSpaceCalculator.predict(level, pos, level.getBlockState(pos));
@@ -91,6 +92,7 @@ public class TreeGrowthSpaceManager {
     }
 
     private static void clear() {
+        FeatureSimulator.clearCache();
         if (!SHOWN.isEmpty()) {
             ShapeManagers.removeShapes(Identifier.fromNamespaceAndPath(MOD_ID, ROOT));
             SHOWN.clear();
@@ -141,6 +143,15 @@ public class TreeGrowthSpaceManager {
             ShapeManagers.addShape(id(origin, "space_" + i), ShapeGenerator.generateBoxFace()
                     .aabb(box.getMinPosition(), box.getMaxPosition())
                     .color(spaceColor)
+                    .seeThrough(false)
+                    .build(Shape.RenderingType.BATCH));
+        }
+        Color canopyColor = new Color(spaceColor.getRed(), spaceColor.getGreen(), spaceColor.getBlue(), Math.max(16, spaceColor.getAlpha() / 2));
+        for (int i = 0; i < prediction.canopy().size(); i++) {
+            AABB box = prediction.canopy().get(i);
+            ShapeManagers.addShape(id(origin, "canopy_" + i), ShapeGenerator.generateBoxFace()
+                    .aabb(box.getMinPosition(), box.getMaxPosition())
+                    .color(canopyColor)
                     .seeThrough(false)
                     .build(Shape.RenderingType.BATCH));
         }

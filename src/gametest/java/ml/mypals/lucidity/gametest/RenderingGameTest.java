@@ -13,6 +13,7 @@ import ml.mypals.lucidity.gui.v2.FeatureListEntry;
 import ml.mypals.lucidity.gui.v2.FeatureListState;
 import ml.mypals.lucidity.gui.v2.MalilibMods;
 import ml.mypals.lucidity.features.commandHelper.CommandHelperManager;
+import ml.mypals.lucidity.features.specialStructureDisplays.FeatureSimulator;
 import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceCalculator;
 import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceManager;
 import ml.mypals.lucidity.features.renderKeyPresses.KeyPressesManager;
@@ -557,8 +558,8 @@ public class RenderingGameTest implements FabricClientGameTest {
 		TestServerContext server = sp.getServer();
 		int x = 11000;
 		goTo(ctx, sp, x + 15, 0);
-		server.runCommand(fill(x - 3, Y, -4, x + 33, Y, 4, "grass_block"));
-		server.runCommand(fill(x - 3, Y + 1, -4, x + 33, Y + 20, 4, "air"));
+		server.runCommand(fill(x - 3, Y, -4, x + 63, Y, 4, "grass_block"));
+		server.runCommand(fill(x - 3, Y + 1, -4, x + 63, Y + 30, 4, "air"));
 		server.runCommand(setblock(x, Y + 1, 0, "oak_sapling"));
 		server.runCommand(setblock(x + 6, Y + 1, 0, "oak_sapling"));
 		server.runCommand(setblock(x + 7, Y + 4, 0, "stone"));
@@ -575,7 +576,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			LucidityConfigs.Generic.TREE_GROWTH_SPACE_RANGE.setIntegerValue(32);
 			setToggle(FeatureToggle.TREE_GROWTH_SPACE_VISUALIZE, true);
 		});
-		ctx.waitTicks(25);
+		ctx.waitTicks(45);
 		Map<BlockPos, Object[]> expected = Map.of(
 			new BlockPos(x, Y + 1, 0), new Object[]{"clear", 1.0},
 			new BlockPos(x + 6, Y + 1, 0), new Object[]{"side stone at layer 3, only fancy oak fits", 0.1},
@@ -595,11 +596,58 @@ public class RenderingGameTest implements FabricClientGameTest {
 			}
 			LOGGER.info("[tree] {} {} ({}): expected={} got={}", ok ? "PASS" : "FAIL", entry.getKey().toShortString(), entry.getValue()[0], want,
 				p == null ? "none" : p.treeName() + (p.mega() ? " 2x2" : "") + " h" + p.minHeight() + "-" + p.maxHeight() + " chance=" + p.chance()
-					+ " problem=" + p.problem() + " spaceBoxes=" + p.space().size() + " blockers=" + p.blockers());
+					+ " problem=" + p.problem() + " spaceBoxes=" + p.space().size() + " canopyBoxes=" + p.canopy().size() + " blockers=" + p.blockers());
 		}
 		int shapes = ctx.computeOnClient(mc -> countShapes("tree_growth_space/"));
 		LOGGER.info("[tree] predictions={} expectedPassed={}/{} shapes={}", shown.size(), pass, expected.size(), shapes);
 		shot(ctx, "tree_growth_space_on");
+
+		for (BlockPos sapling : List.of(new BlockPos(x, Y + 1, 0), new BlockPos(x + 24, Y + 1, 0))) {
+			double ms = ctx.computeOnClient(mc -> {
+				FeatureSimulator.clearCache();
+				FeatureSimulator.startScan();
+				long start = System.nanoTime();
+				TreeGrowthSpaceCalculator.predict(mc.level, sapling, mc.level.getBlockState(sapling));
+				return (System.nanoTime() - start) / 1e6;
+			});
+			LOGGER.info("[tree] canopy simulation at {} took {} ms", sapling.toShortString(), ms);
+		}
+
+		server.runCommand(setblock(x + 40, Y, 0, "crimson_nylium"));
+		server.runCommand(setblock(x + 40, Y + 1, 0, "crimson_fungus"));
+		server.runCommand(setblock(x + 44, Y + 1, 0, "warped_fungus"));
+		server.runCommand(fill(x + 48, Y, 0, x + 58, Y, 0, "mycelium"));
+		server.runCommand(setblock(x + 48, Y + 1, 0, "red_mushroom"));
+		server.runCommand(setblock(x + 54, Y + 1, 0, "brown_mushroom"));
+		server.runCommand(setblock(x + 54, Y + 4, 0, "stone"));
+		server.runCommand(setblock(x + 58, Y, 0, "stone"));
+		server.runCommand(setblock(x + 58, Y + 1, 0, "brown_mushroom"));
+		look(ctx, server, x + 49, Y + 12, -18, 0, 25);
+		ctx.waitTicks(45);
+		Map<BlockPos, Object[]> fungi = Map.of(
+			new BlockPos(x + 40, Y + 1, 0), new Object[]{"crimson fungus on nylium", 1.0, null},
+			new BlockPos(x + 44, Y + 1, 0), new Object[]{"warped fungus on grass", 0.0, "needs warped_nylium"},
+			new BlockPos(x + 48, Y + 1, 0), new Object[]{"red mushroom in the open", 1.0, null},
+			new BlockPos(x + 54, Y + 1, 0), new Object[]{"brown mushroom under stone", 0.0, "no room"},
+			new BlockPos(x + 58, Y + 1, 0), new Object[]{"brown mushroom on stone in daylight", 0.0, "light 15 > 12"}
+		);
+		Map<BlockPos, TreeGrowthSpaceCalculator.Prediction> shownFungi = ctx.computeOnClient(mc -> TreeGrowthSpaceManager.shown());
+		int fungiPass = 0;
+		for (Map.Entry<BlockPos, Object[]> entry : fungi.entrySet()) {
+			TreeGrowthSpaceCalculator.Prediction p = shownFungi.get(entry.getKey());
+			double want = (double) entry.getValue()[1];
+			Object problem = entry.getValue()[2];
+			boolean ok = p != null && java.util.Objects.equals(problem, p.problem())
+				&& (problem != null || Math.abs(p.chance() - want) < 1e-6 && !p.canopy().isEmpty());
+			if (ok) {
+				fungiPass++;
+			}
+			LOGGER.info("[tree] {} {} ({}): expected={}/{} got={}", ok ? "PASS" : "FAIL", entry.getKey().toShortString(), entry.getValue()[0], want, problem,
+				p == null ? "none" : p.treeName() + " h" + p.minHeight() + "-" + p.maxHeight() + " chance=" + p.chance()
+					+ " problem=" + p.problem() + " canopyBoxes=" + p.canopy().size());
+		}
+		LOGGER.info("[tree] fungi and mushrooms passed={}/{}", fungiPass, fungi.size());
+		shot(ctx, "tree_growth_fungi_on");
 
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.TREE_GROWTH_SPACE_VISUALIZE, false));
 		ctx.waitTicks(2);

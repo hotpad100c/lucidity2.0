@@ -2,6 +2,8 @@ package ml.mypals.lucidity.features.specialStructureDisplays;
 
 import ml.mypals.lucidity.Lucidity;
 import ml.mypals.lucidity.mixin.features.specialStructureDisplays.MangroveRootPlacerAccessor;
+import ml.mypals.lucidity.mixin.features.specialStructureDisplays.MushroomBlockAccessor;
+import ml.mypals.lucidity.mixin.features.specialStructureDisplays.NetherFungusBlockAccessor;
 import ml.mypals.lucidity.mixin.features.specialStructureDisplays.RootPlacerAccessor;
 import ml.mypals.lucidity.mixin.features.specialStructureDisplays.SaplingBlockAccessor;
 import ml.mypals.lucidity.mixin.features.specialStructureDisplays.TreeGrowerAccessor;
@@ -11,6 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.ResourceKey;
@@ -22,6 +25,8 @@ import net.minecraft.world.level.block.AzaleaBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.MangrovePropaguleBlock;
+import net.minecraft.world.level.block.MushroomBlock;
+import net.minecraft.world.level.block.NetherFungusBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.state.BlockState;
@@ -55,11 +60,12 @@ import net.minecraft.world.level.levelgen.feature.TreeFeature;
 
 public class TreeGrowthSpaceCalculator {
     public static final int MIN_GROWTH_LIGHT = 9;
+    public static final int MAX_MUSHROOM_LIGHT = 12;
     private static final int MAX_BLOCKERS = 128;
     private static @Nullable CompletableFuture<HolderLookup.@Nullable Provider> vanillaRegistries;
 
     public record Prediction(BlockPos origin, String treeName, boolean mega, int minHeight, int maxHeight, double chance,
-                             List<AABB> space, List<BlockPos> blockers, @Nullable String problem) {
+                             List<AABB> space, List<AABB> canopy, List<BlockPos> blockers, @Nullable String problem) {
     }
 
     private record Candidate(@Nullable ResourceKey<?> key, double weight) {
@@ -73,19 +79,38 @@ public class TreeGrowthSpaceCalculator {
 
     public static boolean isGrowable(BlockState state) {
         Block block = state.getBlock();
-        return block instanceof SaplingBlock || block instanceof AzaleaBlock;
+        return block instanceof SaplingBlock || block instanceof AzaleaBlock || block instanceof NetherFungusBlock || block instanceof MushroomBlock;
     }
 
     public static @Nullable Prediction predict(Level level, BlockPos pos, BlockState state) {
+        HolderLookup.Provider registries = registries();
+        if (registries == null) {
+            return null;
+        }
+        Block block = state.getBlock();
+        String blockName = BuiltInRegistries.BLOCK.getKey(block).getPath();
+        if (block instanceof NetherFungusBlock fungus) {
+            NetherFungusBlockAccessor accessor = (NetherFungusBlockAccessor) fungus;
+            Block required = accessor.getRequiredBlock();
+            if (!level.getBlockState(pos.below()).is(required)) {
+                return new Prediction(pos, blockName, false, 0, 0, 0, List.of(), List.of(), List.of(),
+                        "needs " + BuiltInRegistries.BLOCK.getKey(required).getPath());
+            }
+            return simulated(level, registries, pos, blockName, accessor.getFeature(), Set.of(), null);
+        }
+        if (block instanceof MushroomBlock mushroom) {
+            String problem = null;
+            int light = level.getRawBrightness(pos, 0);
+            if (!level.getBlockState(pos.below()).is(BlockTags.OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT) && light > MAX_MUSHROOM_LIGHT) {
+                problem = "light " + light + " > " + MAX_MUSHROOM_LIGHT;
+            }
+            return simulated(level, registries, pos, blockName, ((MushroomBlockAccessor) mushroom).getFeature(), Set.of(pos), problem);
+        }
         TreeGrower grower = treeGrower(state);
         if (grower == null) {
             return null;
         }
-        if (state.getBlock() instanceof MangrovePropaguleBlock && state.getValue(BlockStateProperties.HANGING)) {
-            return null;
-        }
-        HolderLookup.Provider registries = registries();
-        if (registries == null) {
+        if (block instanceof MangrovePropaguleBlock && state.getValue(BlockStateProperties.HANGING)) {
             return null;
         }
         TreeGrowerAccessor accessor = (TreeGrowerAccessor) (Object) grower;
@@ -100,12 +125,13 @@ public class TreeGrowthSpaceCalculator {
                 : Set.of(pos);
         List<Candidate> candidates = mega ? megaCandidates : normalCandidates(accessor, hasFlowers(level, pos));
         if (candidates.isEmpty()) {
-            return new Prediction(origin, name, false, 0, 0, 0, List.of(), List.of(), megaCandidates.isEmpty() ? "no tree" : "needs 2x2");
+            return new Prediction(origin, name, false, 0, 0, 0, List.of(), List.of(), List.of(), megaCandidates.isEmpty() ? "no tree" : "needs 2x2");
         }
 
         double totalWeight = 0;
         double chance = 0;
         Evaluation shown = null;
+        ResourceKey<?> shownKey = null;
         double shownWeight = -1;
         for (Candidate candidate : candidates) {
             totalWeight += candidate.weight();
@@ -117,22 +143,37 @@ public class TreeGrowthSpaceCalculator {
             chance += candidate.weight() * evaluation.chance();
             if (candidate.weight() > shownWeight) {
                 shown = evaluation;
+                shownKey = candidate.key();
                 shownWeight = candidate.weight();
             }
         }
         if (shown == null || totalWeight <= 0) {
-            return new Prediction(origin, name, mega, 0, 0, 0, List.of(), List.of(), "unknown tree");
+            return new Prediction(origin, name, mega, 0, 0, 0, List.of(), List.of(), List.of(), "unknown tree");
         }
 
         String problem = null;
-        if (state.getBlock() instanceof SaplingBlock && !(state.getBlock() instanceof MangrovePropaguleBlock)) {
+        if (block instanceof SaplingBlock && !(block instanceof MangrovePropaguleBlock)) {
             int light = level.getMaxLocalRawBrightness(pos.above());
             if (light < MIN_GROWTH_LIGHT) {
                 problem = "light " + light + " < " + MIN_GROWTH_LIGHT;
             }
         }
+        FeatureSimulator.Simulation canopy = FeatureSimulator.simulate(level, registries, shownKey, origin, saplingCells);
         return new Prediction(origin, name, mega, shown.minHeight(), shown.maxHeight(), chance / totalWeight,
-                shown.space(), shown.blockers(), problem);
+                shown.space(), canopy == null ? List.of() : canopy.shape(), shown.blockers(), problem);
+    }
+
+    private static @Nullable Prediction simulated(Level level, HolderLookup.Provider registries, BlockPos pos, String name,
+                                                  ResourceKey<?> feature, Set<BlockPos> removed, @Nullable String problem) {
+        FeatureSimulator.Simulation simulation = FeatureSimulator.simulate(level, registries, feature, pos, removed);
+        if (simulation == null) {
+            return null;
+        }
+        if (problem == null && simulation.successes() == 0) {
+            problem = "no room";
+        }
+        return new Prediction(pos, name, false, simulation.minHeight(), simulation.maxHeight(), simulation.chance(),
+                List.of(), simulation.shape(), List.of(), problem);
     }
 
     private static Evaluation evaluate(Level level, BlockPos origin, Set<BlockPos> saplingCells, TreeSpec spec) {

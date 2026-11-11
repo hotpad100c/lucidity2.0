@@ -86,6 +86,8 @@
     "features.blockPreview.FlowingFluidInvoker",
     "features.blockPreview.WitherSkullBlockInvoker",
     "features.specialStructureDisplays.MangroveRootPlacerAccessor",
+    "features.specialStructureDisplays.MushroomBlockAccessor",
+    "features.specialStructureDisplays.NetherFungusBlockAccessor",
     "features.specialStructureDisplays.RootPlacerAccessor",
     "features.specialStructureDisplays.SaplingBlockAccessor",
     "features.specialStructureDisplays.TreeGrowerAccessor",
