@@ -13,6 +13,7 @@ import fi.dy.masa.malilib.util.FileUtils;
 import fi.dy.masa.malilib.util.JsonUtils;
 import ml.mypals.lucidity.Lucidity;
 import ml.mypals.lucidity.LucidityModInfo;
+import ml.mypals.lucidity.features.messageToasts.MessageToastPosition;
 import ml.mypals.lucidity.features.shaderBypass.BypassTarget;
 import ml.mypals.lucidity.gui.LucidityGuiConfigs;
 
@@ -169,6 +170,16 @@ public class LucidityConfigs implements IConfigHandler
                 1,
                 128
         ).apply(GENERIC_KEY);
+        public static final ConfigOptionList MESSAGE_TOAST_POSITION = new ConfigOptionList(
+                "message_toast_position",
+                MessageToastPosition.TOP_RIGHT
+        ).apply(GENERIC_KEY);
+        public static final ConfigInteger MESSAGE_TOAST_ANIMATION_MS = new ConfigInteger(
+                "message_toast_animation_ms",
+                250,
+                0,
+                2000
+        ).apply(GENERIC_KEY);
 
         public static final ConfigHotkey UNDO_REDO_UNDO = new ConfigHotkey(
                 "undo_redo_undo",
@@ -236,6 +247,8 @@ public class LucidityConfigs implements IConfigHandler
                 FLUID_FLOW_PREVIEW_SEE_THROUGH,
                 FLUID_FLOW_PREVIEW_MAX_BLOCKS,
                 FLUID_FLOW_PREVIEW_RADIUS,
+                MESSAGE_TOAST_POSITION,
+                MESSAGE_TOAST_ANIMATION_MS,
                 UNDO_REDO_UNDO,
                 UNDO_REDO_REDO,
                 UNDO_REDO_MAX_ENTRIES,

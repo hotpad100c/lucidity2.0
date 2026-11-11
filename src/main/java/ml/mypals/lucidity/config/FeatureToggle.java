@@ -59,6 +59,7 @@ public enum FeatureToggle implements IHotkeyTogglable, IConfigNotifiable<IConfig
     TREE_GROWTH_SPACE_VISUALIZE("tree_growth_space_visualize",false),
     RENDER_KEY_PRESSES("render_key_presses",false),
     ADVANCED_ADVANCED_TOOLTIP("advanced_advanced_tooltip",false),
+    MALILIB_MESSAGE_TOASTS("malilib_message_toasts",true),
     ENHANCED_WORLD_BORDER("enhanced_world_border",false),
     PLACEMENT_PREVIEW("placement_preview",false),
     FLUID_FLOW_PREVIEW("fluid_flow_preview",false),
@@ -79,6 +80,7 @@ public enum FeatureToggle implements IHotkeyTogglable, IConfigNotifiable<IConfig
     private IValueChangeCallback<IConfigBoolean> callback;
 
     private boolean enabled = false;
+    private final boolean defaultEnabled;
 
     private boolean dirty = false;
 
@@ -99,6 +101,7 @@ public enum FeatureToggle implements IHotkeyTogglable, IConfigNotifiable<IConfig
     FeatureToggle(String name, boolean enabled, boolean singlePlayerOnly, String defaultHotKey, @Nullable IValueChangeCallback<IConfigBoolean> iValueChangeCallback)
     {
         this.enabled = enabled;
+        this.defaultEnabled = enabled;
         this.name = buildTranslateName("name."+name);
         this.description = buildTranslateName("comment."+name);
         this.singlePlayerOnly = singlePlayerOnly;
@@ -234,7 +237,7 @@ public enum FeatureToggle implements IHotkeyTogglable, IConfigNotifiable<IConfig
 
     @Override
     public boolean getDefaultBooleanValue() {
-        return false;
+        return defaultEnabled;
     }
 
     @Override

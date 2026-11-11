@@ -43,7 +43,13 @@ public final class WandHudRenderer {
 	private static final Identifier MOUSE_MIDDLE = texture("mouse_middle");
 	private static final Identifier MOUSE_RIGHT = texture("mouse_right");
 
+	private static int lastHeight;
+
 	private WandHudRenderer() {
+	}
+
+	public static int lastHeight() {
+		return lastHeight;
 	}
 
 	private record Hint(List<Identifier> icons, Component text) {
@@ -59,6 +65,7 @@ public final class WandHudRenderer {
         BlockListMessage.render(graphics, font);
 
 		if (!SelectiveRendering.isWandHeld()) {
+			lastHeight = 0;
 			return;
 		}
 
@@ -70,6 +77,7 @@ public final class WandHudRenderer {
 			+ (selected == null ? 0 : SELECTED_ROW + LINE_GAP)
 			+ status.size() * (font.lineHeight + LINE_GAP)
 			+ hints.size() * ROW;
+		lastHeight = height + MARGIN;
 
 		int x = MARGIN;
 		int y = graphics.guiHeight() - height - MARGIN;

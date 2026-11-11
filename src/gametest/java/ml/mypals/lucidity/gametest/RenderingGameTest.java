@@ -2,6 +2,11 @@ package ml.mypals.lucidity.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import fi.dy.masa.malilib.config.options.ConfigFloat;
+import fi.dy.masa.malilib.gui.Message;
+import fi.dy.masa.malilib.util.InfoUtils;
+import ml.mypals.lucidity.features.messageToasts.MessageToastPosition;
+import ml.mypals.lucidity.features.messageToasts.MessageToasts;
+import ml.mypals.lucidity.selectiverendering.render.information.WandHudRenderer;
 import ml.mypals.lucidity.config.FeatureToggle;
 import ml.mypals.lucidity.config.LucidityConfigs;
 import ml.mypals.lucidity.gui.AllModsGuiConfigs;
@@ -122,6 +127,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "undo_redo", () -> undoRedo(ctx, sp));
 			scene(ctx, "raid_visualize", () -> raidVisualize(ctx, sp));
 			scene(ctx, "spear_attack", () -> spearAttack(ctx, sp));
+			scene(ctx, "message_toasts", () -> messageToasts(ctx, sp));
 		}
 
 		if (REQUESTED_SCENES != null && !REQUESTED_SCENES.isEmpty()) {
@@ -809,6 +815,133 @@ public class RenderingGameTest implements FabricClientGameTest {
 		logKeyPresses(ctx, "released all");
 		shot(ctx, "key_presses_released");
 		ctx.runOnClient(mc -> setToggle(FeatureToggle.RENDER_KEY_PRESSES, false));
+	}
+
+	private static void messageToasts(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 95000;
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 2, Y, -2, x + 2, Y, 2, "stone"));
+		look(ctx, server, x, Y + 2, -4, 0, 20);
+
+		ctx.runOnClient(mc -> {
+			setToggle(FeatureToggle.MALILIB_MESSAGE_TOASTS, false);
+			InfoUtils.showInGameMessage(Message.MessageType.WARNING, 2000L, "malilib's own in-game message box");
+			InfoUtils.printBooleanConfigToggleMessage("Some Feature", true);
+		});
+		ctx.waitTicks(4);
+		shot(ctx, "message_toasts_malilib_original");
+		ctx.waitTicks(50);
+
+		ctx.runOnClient(mc -> {
+			MessageToasts.clear();
+			setToggle(FeatureToggle.MALILIB_MESSAGE_TOASTS, true);
+			LucidityConfigs.Generic.MESSAGE_TOAST_POSITION.setOptionListValue(MessageToastPosition.TOP_RIGHT);
+			LucidityConfigs.Generic.MESSAGE_TOAST_ANIMATION_MS.setIntegerValue(250);
+			fireHotkey(FeatureToggle.ZALGO_TEXT_DEOBF.getKeybind(), fi.dy.masa.malilib.hotkeys.KeyAction.PRESS);
+		});
+		ctx.waitTicks(3);
+		ctx.runOnClient(mc -> InfoUtils.showInGameMessage(Message.MessageType.SUCCESS, 4000L, "Saved schematic 'farm'"));
+		ctx.waitTicks(3);
+		ctx.runOnClient(mc -> InfoUtils.showInGameMessage(Message.MessageType.WARNING, 4000L, "Placement is out of sync with the world"));
+		ctx.waitTicks(3);
+		ctx.runOnClient(mc -> {
+			InfoUtils.showInGameMessage(Message.MessageType.ERROR, 4000L, "Could not load the schematic: the file is missing or broken, and a message this long wraps onto more lines");
+			InfoUtils.showInGameMessage(Message.MessageType.WARNING, 4000L, "Placement is out of sync with the world");
+		});
+		ctx.waitTicks(1);
+		logToasts(ctx, "sliding in");
+		shot(ctx, "message_toasts_sliding_in");
+		ctx.waitTicks(10);
+		logToasts(ctx, "settled");
+		shot(ctx, "message_toasts_settled");
+		waitForExit(ctx, "INFO");
+		logToasts(ctx, "first leaving");
+		shot(ctx, "message_toasts_first_leaving");
+		waitForExit(ctx, "SUCCESS");
+		logToasts(ctx, "older leaving");
+		shot(ctx, "message_toasts_older_leaving");
+		ctx.waitFor(mc -> MessageToasts.describe().isEmpty(), 400);
+		logToasts(ctx, "all gone");
+
+		server.runCommand("recipe take @p *");
+		server.runCommand("recipe give @p *");
+		ctx.waitTicks(3);
+		ctx.runOnClient(mc -> InfoUtils.showInGameMessage(Message.MessageType.INFO, 3000L, "Below the vanilla toast"));
+		ctx.waitTicks(15);
+		logToasts(ctx, "top right under a vanilla toast");
+		shot(ctx, "message_toasts_vanilla_toast");
+		ctx.waitTicks(120);
+
+		server.runCommand("effect give @p minecraft:speed 30 0");
+		server.runCommand("effect give @p minecraft:poison 30 0");
+		ctx.waitTicks(3);
+		ctx.runOnClient(mc -> {
+			InfoUtils.showInGameMessage(Message.MessageType.INFO, 3000L, "Below the effect icons");
+			InfoUtils.showInGameMessage(Message.MessageType.SUCCESS, 3000L, "Second one");
+		});
+		ctx.waitTicks(10);
+		logToasts(ctx, "top right with effects");
+		shot(ctx, "message_toasts_effects");
+		server.runCommand("effect clear @p");
+		ctx.waitTicks(70);
+
+		holdItem(server, "breeze_rod");
+		ctx.runOnClient(mc -> LucidityConfigs.Generic.MESSAGE_TOAST_POSITION.setOptionListValue(MessageToastPosition.BOTTOM_LEFT));
+		ctx.waitTicks(3);
+		ctx.runOnClient(mc -> {
+			InfoUtils.showInGameMessage(Message.MessageType.INFO, 3000L, "Above the wand HUD");
+			InfoUtils.showInGameMessage(Message.MessageType.ERROR, 3000L, "Newest sits lowest");
+		});
+		ctx.waitTicks(10);
+		int wandHeight = ctx.computeOnClient(mc -> WandHudRenderer.lastHeight());
+		LOGGER.info("[message_toasts] wand HUD height {}", wandHeight);
+		logToasts(ctx, "bottom left above wand HUD");
+		shot(ctx, "message_toasts_bottom_left");
+		server.runCommand("item replace entity @p weapon.mainhand with air");
+		ctx.waitTicks(70);
+
+		ctx.runOnClient(mc -> {
+			LucidityConfigs.Generic.MESSAGE_TOAST_POSITION.setOptionListValue(MessageToastPosition.TOP_RIGHT);
+			LucidityGuiConfigs.tab = LucidityGuiTab.FEATURES;
+			Platform.setScreen(mc, new LucidityGuiConfigs());
+		});
+		ctx.waitTicks(5);
+		ctx.runOnClient(mc -> InfoUtils.showGuiMessage(Message.MessageType.SUCCESS, 3000, "Shown over the config screen"));
+		ctx.waitTicks(10);
+		logToasts(ctx, "config screen");
+		shot(ctx, "message_toasts_config_screen");
+		ctx.runOnClient(mc -> Platform.setScreen(mc, null));
+		ctx.waitTicks(70);
+
+		ctx.runOnClient(mc -> {
+			LucidityConfigs.Generic.MESSAGE_TOAST_ANIMATION_MS.setIntegerValue(0);
+			InfoUtils.showInGameMessage(Message.MessageType.INFO, 2000L, "No animation");
+		});
+		ctx.waitTicks(1);
+		logToasts(ctx, "no animation");
+		ctx.waitTicks(45);
+		logToasts(ctx, "no animation expired");
+
+		ctx.runOnClient(mc -> {
+			LucidityConfigs.Generic.MESSAGE_TOAST_ANIMATION_MS.setIntegerValue(250);
+			setToggle(FeatureToggle.ZALGO_TEXT_DEOBF, false);
+			MessageToasts.clear();
+		});
+	}
+
+	private static void waitForExit(ClientGameTestContext ctx, String type) {
+		java.util.regex.Pattern exit = java.util.regex.Pattern.compile("exit=([0-9.]+)$");
+		ctx.waitFor(mc -> MessageToasts.describe().stream().anyMatch(line -> {
+			java.util.regex.Matcher matcher = exit.matcher(line);
+			return line.startsWith(type) && matcher.find() && Float.parseFloat(matcher.group(1)) >= 0.3f;
+		}), 400);
+	}
+
+	private static void logToasts(ClientGameTestContext ctx, String label) {
+		List<String> toasts = ctx.computeOnClient(mc -> MessageToasts.describe());
+		LOGGER.info("[message_toasts] {}: {} toast(s)", label, toasts.size());
+		toasts.forEach(line -> LOGGER.info("[message_toasts]   {}", line));
 	}
 
 	private static void placementPreview(ClientGameTestContext ctx, TestSingleplayerContext sp) {
