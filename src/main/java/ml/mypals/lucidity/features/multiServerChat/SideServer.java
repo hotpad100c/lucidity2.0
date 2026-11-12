@@ -65,6 +65,16 @@ public final class SideServer {
         return this.session != null;
     }
 
+    public @Nullable String version() {
+        SideSession session = this.session;
+        return session != null ? session.serverVersion() : null;
+    }
+
+    public boolean translated() {
+        SideSession session = this.session;
+        return session != null && session.translated();
+    }
+
     public @Nullable Component lastDisconnect() {
         return this.lastDisconnect;
     }
@@ -139,6 +149,12 @@ public final class SideServer {
     void receive(SideSession from, Component message, boolean player) {
         if (this.session == from) {
             MultiServerChat.receive(this, message, player);
+        }
+    }
+
+    void warnTranslated(SideSession from, String version) {
+        if (this.session == from) {
+            MultiServerChat.warnTranslated(this, version);
         }
     }
 

@@ -147,6 +147,26 @@ public class LucidityLanguageGenerator {
                 "这个服务器有行为准则，请先正常进入一次并接受。"
         );
         languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.version_mismatch",
+                "The server runs %s, a different version. Install ViaFabricPlus to join it",
+                "服务器版本为 %s，与客户端不同。安装 ViaFabricPlus 后才能连接"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.unsupported_version",
+                "The server runs %s, which ViaFabricPlus can't translate",
+                "服务器版本为 %s，ViaFabricPlus 不支持该版本"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.via_warning",
+                "Connecting to a %s server through ViaFabricPlus; this may be unstable",
+                "通过 ViaFabricPlus 连接 %s 服务器，可能不稳定"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.via_toast",
+                "%s: connecting to a %s server through ViaFabricPlus; this may be unstable",
+                "%s：通过 ViaFabricPlus 连接 %s 服务器，可能不稳定"
+        );
+        languageProviderManager.addTranslation(
                 "lucidity.multi_server_chat.gui.status.offline",
                 "Offline",
                 "离线"
@@ -175,6 +195,16 @@ public class LucidityLanguageGenerator {
                 "lucidity.multi_server_chat.gui.online_for",
                 "for %s",
                 "已在线 %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.version",
+                "Server %s",
+                "服务器 %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.version_via",
+                "Server %s (ViaFabricPlus)",
+                "服务器 %s（ViaFabricPlus）"
         );
         languageProviderManager.addTranslation(
                 "lucidity.multi_server_chat.gui.connect",

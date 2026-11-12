@@ -12,6 +12,7 @@ import io.netty.channel.ChannelPipeline;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import ml.mypals.lucidity.Lucidity;
+import net.minecraft.SharedConstants;
 import net.minecraft.client.ClientBrandRetriever;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
@@ -90,6 +91,10 @@ import net.minecraft.network.protocol.login.ServerboundCustomQueryAnswerPacket;
 import net.minecraft.network.protocol.login.ServerboundHelloPacket;
 import net.minecraft.network.protocol.login.ServerboundKeyPacket;
 import net.minecraft.network.protocol.login.ServerboundLoginAcknowledgedPacket;
+import net.minecraft.network.protocol.status.ClientStatusPacketListener;
+import net.minecraft.network.protocol.status.ClientboundStatusResponsePacket;
+import net.minecraft.network.protocol.status.ServerStatus;
+import net.minecraft.network.protocol.status.ServerboundStatusRequestPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.network.EventLoopGroupHolder;
@@ -115,12 +120,14 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 final class SideSession implements InvocationHandler {
     enum Phase {CONNECTING, LOGIN, CONFIGURATION, PLAY}
 
     private static final int MIN_VIEW_DISTANCE = 2;
     private static final int ACK_THRESHOLD = 64;
+    private static final int PING_TIMEOUT_SECONDS = 10;
     private static final Object COMMAND_SOURCE = new Object();
     private static final Set<PacketType<?>> PLAY_PACKETS = Set.of(
             CommonPacketTypes.CLIENTBOUND_KEEP_ALIVE,
@@ -180,6 +187,8 @@ final class SideSession implements InvocationHandler {
     private volatile boolean closing;
     private volatile boolean transferring;
     private volatile boolean encrypted;
+    private volatile @Nullable String serverVersion;
+    private volatile boolean translated;
     private volatile CommandDispatcher<Object> commands = new CommandDispatcher<>();
     private @Nullable GameProfile profile;
     private SideRegistries registryData = new SideRegistries();
@@ -230,12 +239,33 @@ final class SideSession implements InvocationHandler {
                 return;
             }
             InetSocketAddress target = resolved.get();
+            ServerStatus.@Nullable Version reported = this.ping(target);
+            ViaFabricPlusBridge.@Nullable Version translation = null;
+            if (reported != null) {
+                if (reported.protocol() != SharedConstants.getProtocolVersion()) {
+                    translation = ViaFabricPlusBridge.version(reported.protocol());
+                    if (translation == null) {
+                        this.fail(Component.translatable(ViaFabricPlusBridge.installed()
+                                ? "lucidity.multi_server_chat.unsupported_version"
+                                : "lucidity.multi_server_chat.version_mismatch", reported.name()));
+                        return;
+                    }
+                    String name = translation.name();
+                    this.minecraft.execute(() -> this.server.warnTranslated(this, name));
+                }
+                this.translated = translation != null;
+                this.serverVersion = translation != null ? translation.name() : reported.name();
+            }
+            if (this.closing) {
+                return;
+            }
             Connection connection = new Connection(PacketFlow.CLIENTBOUND);
+            ViaFabricPlusBridge.target(connection, translation);
             ChannelFuture future = Connection.connect(target, EventLoopGroupHolder.remote(this.minecraft.options.useNativeTransport()), connection);
             future.syncUninterruptibly();
             ChannelPipeline pipeline = future.channel().pipeline();
             pipeline.addFirst("lucidity_traffic", this.traffic);
-            pipeline.addAfter("splitter", "lucidity_filter", this.filter);
+            pipeline.addBefore("inbound_config", "lucidity_filter", this.filter);
             this.connection = connection;
             if (this.closing) {
                 connection.disconnect(Component.translatable("lucidity.multi_server_chat.closed"));
@@ -251,6 +281,50 @@ final class SideSession implements InvocationHandler {
             Throwable cause = e.getCause() != null ? e.getCause() : e;
             this.fail(Component.translatable("disconnect.genericReason", String.valueOf(cause.getMessage())));
         }
+    }
+
+    private ServerStatus.@Nullable Version ping(InetSocketAddress target) {
+        CompletableFuture<ServerStatus> status = new CompletableFuture<>();
+        Connection connection = new Connection(PacketFlow.CLIENTBOUND);
+        ViaFabricPlusBridge.target(connection, null);
+        Connection.connect(target, EventLoopGroupHolder.remote(this.minecraft.options.useNativeTransport()), connection).syncUninterruptibly();
+        try {
+            connection.initiateServerboundStatusConnection(target.getHostName(), target.getPort(), statusListener(status));
+            connection.send(ServerboundStatusRequestPacket.INSTANCE);
+            return status.get(PING_TIMEOUT_SECONDS, TimeUnit.SECONDS).version().orElse(null);
+        } catch (Exception e) {
+            Lucidity.LOGGER.warn("Couldn't read the version of side chat server {}", this.address, e);
+            return null;
+        } finally {
+            connection.disconnect(Component.empty());
+        }
+    }
+
+    private static ClientStatusPacketListener statusListener(CompletableFuture<ServerStatus> status) {
+        return (ClientStatusPacketListener) Proxy.newProxyInstance(ClientStatusPacketListener.class.getClassLoader(),
+                new Class<?>[]{ClientStatusPacketListener.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "handleStatusResponse" -> {
+                        status.complete(((ClientboundStatusResponsePacket) args[0]).status());
+                        yield null;
+                    }
+                    case "isAcceptingMessages" -> true;
+                    case "onDisconnect", "onPacketError" -> {
+                        status.completeExceptionally(new IllegalStateException("Status ping ended without a response"));
+                        yield null;
+                    }
+                    case "hashCode" -> System.identityHashCode(proxy);
+                    case "equals" -> proxy == args[0];
+                    case "toString" -> "LucidityStatusListener";
+                    default -> method.isDefault() ? InvocationHandler.invokeDefault(proxy, method, args) : null;
+                });
+    }
+
+    @Nullable String serverVersion() {
+        return this.serverVersion;
+    }
+
+    boolean translated() {
+        return this.translated;
     }
 
     private void fail(Component reason) {

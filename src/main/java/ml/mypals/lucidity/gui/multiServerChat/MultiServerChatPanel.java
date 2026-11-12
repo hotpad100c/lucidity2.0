@@ -282,6 +282,10 @@ public final class MultiServerChatPanel {
         if (status == SideServer.Status.ONLINE) {
             state += "  " + text("online_for", duration(server.onlineMillis()));
         }
+        String version = server.version();
+        if (version != null) {
+            state += "  " + text(server.translated() ? "version_via" : "version", version);
+        }
         int stateWidth = this.screen.getStringWidth(state);
         int statusY = this.y + BUTTON_HEIGHT + 4;
         this.screen.drawString(ctx, this.fit(state, this.width), this.x, statusY, statusColor(status));

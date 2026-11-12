@@ -8,6 +8,7 @@ import fi.dy.masa.malilib.util.InfoUtils;
 import ml.mypals.lucidity.LucidityModInfo;
 import ml.mypals.lucidity.config.LucidityConfigs;
 import ml.mypals.lucidity.mixin.features.multiServerChat.ChatComponentAccessor;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
@@ -154,18 +155,7 @@ public final class MultiServerChat {
     }
 
     static void receive(SideServer server, Component message, boolean player) {
-        GuiMessageTag tag = new GuiMessageTag(TAG_COLOR, null, Component.literal(server.name()), "Lucidity " + server.name());
-        if (viewing == server) {
-            delivering = true;
-            try {
-                chat().addPlayerMessage(message, null, tag);
-            } finally {
-                delivering = false;
-            }
-            return;
-        }
-        push(server.messages, new GuiMessage(guiTicks(), message, null, player ? GuiMessageSource.PLAYER : GuiMessageSource.SYSTEM_SERVER, tag));
-        if (server == openInPanel) {
+        if (!append(server, message, player) || server == openInPanel) {
             return;
         }
         server.addUnread();
@@ -174,6 +164,26 @@ public final class MultiServerChat {
             text = text.substring(0, TOAST_TEXT_LENGTH) + "…";
         }
         InfoUtils.showInGameMessage(Message.MessageType.INFO, TOAST_MILLIS, "lucidity.multi_server_chat.toast", server.name(), text);
+    }
+
+    private static boolean append(SideServer server, Component message, boolean player) {
+        GuiMessageTag tag = new GuiMessageTag(TAG_COLOR, null, Component.literal(server.name()), "Lucidity " + server.name());
+        if (viewing == server) {
+            delivering = true;
+            try {
+                chat().addPlayerMessage(message, null, tag);
+            } finally {
+                delivering = false;
+            }
+            return false;
+        }
+        push(server.messages, new GuiMessage(guiTicks(), message, null, player ? GuiMessageSource.PLAYER : GuiMessageSource.SYSTEM_SERVER, tag));
+        return true;
+    }
+
+    static void warnTranslated(SideServer server, String version) {
+        append(server, Component.translatable("lucidity.multi_server_chat.via_warning", version).withStyle(ChatFormatting.GOLD), false);
+        InfoUtils.showInGameMessage(Message.MessageType.WARNING, TOAST_MILLIS, "lucidity.multi_server_chat.via_toast", server.name(), version);
     }
 
     static void onSessionEnded(SideServer server, Component reason) {

@@ -66,6 +66,7 @@ dependencies {
         runtimeOnly("maven.modrinth:xaeros-world-map:${property("deps.xaero_worldmap_version")}")
     }
     if (project.hasProperty("devAuth")) runtimeOnly("me.djtheredstoner:DevAuth-fabric:1.2.2")
+    if (project.hasProperty("viaFabricPlus") && stonecutter.eval(minecraft, ">=26.3")) runtimeOnly("maven.modrinth:viafabricplus:5.1.3")
 }
 val accesswidener = when {
     stonecutter.eval(minecraft, ">=26.3") -> "26.3.accesswidener"
