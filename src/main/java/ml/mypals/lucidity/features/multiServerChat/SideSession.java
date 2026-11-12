@@ -396,6 +396,10 @@ final class SideSession implements InvocationHandler {
         this.send(new ServerboundMovePlayerPacket.PosRot(position.x, position.y, position.z, yaw, pitch, onGround, horizontalCollision));
     }
 
+    void sendPacket(Packet<?> packet) {
+        this.send(packet);
+    }
+
     void input(Input input) {
         this.send(new ServerboundPlayerInputPacket(input));
     }

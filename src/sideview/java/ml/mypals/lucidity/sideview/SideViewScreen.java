@@ -3,6 +3,9 @@ package ml.mypals.lucidity.sideview;
 import ml.mypals.lucidity.features.multiServerChat.SideInventory;
 import ml.mypals.lucidity.features.multiServerChat.SideServer;
 import ml.mypals.lucidity.features.multiServerChat.SideWorld;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.Window;
+import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -11,6 +14,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.item.ItemStack;
@@ -35,6 +39,8 @@ final class SideViewScreen extends Screen {
     private static final int PLAYER_LABEL = 0xFFFFD040;
     private static final int SLOT_BACKGROUND = 0x80000000;
     private static final int SELECTED_SLOT = 0xFFFFD040;
+    private static final int PROGRESS = 0xFF8EC28B;
+    private static final int PROGRESS_WIDTH = 80;
 
     private final @Nullable Screen parent;
     private final SideServer server;
@@ -42,13 +48,22 @@ final class SideViewScreen extends Screen {
     private float pitch;
     private boolean aimed;
     private final SideMovement movement;
+    private final SideInteraction interaction;
     private final Set<KeyMapping> held = new HashSet<>();
+    private boolean captured;
+    private double lastMouseX = Double.NaN;
+    private double lastMouseY = Double.NaN;
+    private int viewX0;
+    private int viewY0;
+    private int viewX1;
+    private int viewY1;
 
     SideViewScreen(@Nullable Screen parent, SideServer server) {
         super(Component.translatable("lucidity.side_view.title", server.name()));
         this.parent = parent;
         this.server = server;
         this.movement = new SideMovement(server);
+        this.interaction = new SideInteraction(server);
     }
 
     @Override
@@ -64,6 +79,110 @@ final class SideViewScreen extends Screen {
             this.aimed = true;
         }
         this.movement.tick(world, this.yaw, this.pitch, this.input());
+        this.interaction.tick(world, this.yaw, this.pitch, this.movement.onGround());
+    }
+
+    private void capture() {
+        Window window = this.minecraft.getWindow();
+        InputConstants.grabMouse(window, window.getScreenWidth() / 2.0, window.getScreenHeight() / 2.0);
+        this.captured = true;
+        this.lastMouseX = Double.NaN;
+        this.lastMouseY = Double.NaN;
+    }
+
+    private void release() {
+        if (!this.captured) {
+            return;
+        }
+        Window window = this.minecraft.getWindow();
+        InputConstants.releaseMouse(window, window.getScreenWidth() / 2.0, window.getScreenHeight() / 2.0);
+        this.captured = false;
+        this.interaction.release();
+    }
+
+    @Override
+    public void mouseMoved(double mouseX, double mouseY) {
+        if (!this.captured) {
+            return;
+        }
+        if (!Double.isNaN(this.lastMouseX)) {
+            double scale = this.minecraft.getWindow().getGuiScale();
+            double sensitivity = this.minecraft.options.sensitivity().get() * 0.6 + 0.2;
+            double factor = sensitivity * sensitivity * sensitivity * 8.0 * 0.15 * scale;
+            this.turn((float) ((mouseX - this.lastMouseX) * factor), (float) ((mouseY - this.lastMouseY) * factor));
+        }
+        this.lastMouseX = mouseX;
+        this.lastMouseY = mouseY;
+    }
+
+    private void turn(float yawDelta, float pitchDelta) {
+        this.yaw = Mth.wrapDegrees(this.yaw + yawDelta);
+        this.pitch = Mth.clamp(this.pitch + pitchDelta, -90.0F, 90.0F);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        SideWorld world = this.server.world();
+        if (!this.captured) {
+            if (world != null && event.x() >= this.viewX0 && event.x() < this.viewX1 && event.y() >= this.viewY0 && event.y() < this.viewY1) {
+                this.capture();
+                return true;
+            }
+            return super.mouseClicked(event, doubleClick);
+        }
+        if (world == null) {
+            return true;
+        }
+        if (event.button() == Platform.MOUSE_LEFT) {
+            this.interaction.attack(world, this.yaw, this.pitch);
+        } else if (event.button() == Platform.MOUSE_RIGHT) {
+            this.interaction.use(world, this.yaw, this.pitch, this.held.contains(this.minecraft.options.keyShift));
+        }
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (this.captured && event.button() == Platform.MOUSE_LEFT) {
+            this.interaction.release();
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        SideWorld world = this.server.world();
+        if (!this.captured || world == null || scrollY == 0) {
+            return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        }
+        SideInventory inventory = world.inventory();
+        inventory.select(Math.floorMod(inventory.selected() - (int) Math.signum(scrollY), 9));
+        return true;
+    }
+
+    private boolean inventoryKey(KeyEvent event) {
+        SideWorld world = this.server.world();
+        if (world == null) {
+            return false;
+        }
+        Options options = this.minecraft.options;
+        SideInventory inventory = world.inventory();
+        for (int slot = 0; slot < options.keyHotbarSlots.length; slot++) {
+            if (options.keyHotbarSlots[slot].matches(event)) {
+                inventory.select(slot);
+                return true;
+            }
+        }
+        if (options.keyDrop.matches(event)) {
+            inventory.drop(event.hasControlDown());
+            return true;
+        }
+        if (options.keySwapOffhand.matches(event)) {
+            inventory.swapHands();
+            return true;
+        }
+        return false;
     }
 
     private Input input() {
@@ -86,9 +205,16 @@ final class SideViewScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (this.captured && event.key() == InputConstants.KEY_ESCAPE) {
+            this.release();
+            return true;
+        }
         KeyMapping key = this.movementKey(event);
         if (key != null) {
             this.held.add(key);
+            return true;
+        }
+        if (this.inventoryKey(event)) {
             return true;
         }
         return super.keyPressed(event);
@@ -106,6 +232,7 @@ final class SideViewScreen extends Screen {
 
     @Override
     public void removed() {
+        this.release();
         this.held.clear();
         SideWorld world = this.server.world();
         if (world != null) {
@@ -115,8 +242,9 @@ final class SideViewScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        this.yaw = Mth.wrapDegrees(this.yaw + (float) dragX * SENSITIVITY);
-        this.pitch = Mth.clamp(this.pitch + (float) dragY * SENSITIVITY, -90.0F, 90.0F);
+        if (!this.captured) {
+            this.turn((float) dragX * SENSITIVITY, (float) dragY * SENSITIVITY);
+        }
         return true;
     }
 
@@ -131,6 +259,10 @@ final class SideViewScreen extends Screen {
         int y0 = TOP;
         int x1 = this.width - MARGIN;
         int y1 = this.height - HUD_HEIGHT;
+        this.viewX0 = x0;
+        this.viewY0 = y0;
+        this.viewX1 = x1;
+        this.viewY1 = y1;
         graphics.text(this.font, this.title, MARGIN, 5, TEXT);
         Component hint = Component.translatable("lucidity.side_view.hint");
         graphics.text(this.font, hint, this.width - MARGIN - this.font.width(hint), 5, MUTED);
@@ -149,6 +281,7 @@ final class SideViewScreen extends Screen {
         graphics.fill(centerX - 4, centerY, centerX + 5, centerY + 1, TEXT);
         graphics.fill(centerX, centerY - 4, centerX + 1, centerY + 5, TEXT);
         this.drawLabels(graphics, world, x0, y0, x1, y1);
+        this.drawTarget(graphics, world, centerX, y1);
         this.drawHud(graphics, world, y1);
         super.extractRenderState(graphics, mouseX, mouseY, a);
     }
@@ -182,6 +315,28 @@ final class SideViewScreen extends Screen {
             int labelWidth = this.font.width(label);
             graphics.fill(screenX - labelWidth / 2 - 2, screenY - 1, screenX + labelWidth / 2 + 2, screenY + 9, 0x80000000);
             graphics.text(this.font, label, screenX - labelWidth / 2, screenY, PLAYER_LABEL);
+        }
+    }
+
+    private void drawTarget(GuiGraphicsExtractor graphics, SideWorld world, int centerX, int bottom) {
+        SideInteraction.Target target = SideInteraction.target(world, this.yaw, this.pitch);
+        Component label = null;
+        if (target.entity() != null) {
+            String name = world.name(target.entity());
+            label = name != null ? Component.literal(name) : target.entity().type().getDescription();
+        } else if (target.block() != null) {
+            BlockPos pos = target.block().getBlockPos();
+            label = world.terrain().blockState(pos.getX(), pos.getY(), pos.getZ()).getBlock().getName();
+        }
+        int y = bottom - 22;
+        if (label != null) {
+            graphics.text(this.font, label, centerX - this.font.width(label) / 2, y, TEXT);
+        }
+        float progress = this.interaction.progress();
+        if (progress > 0) {
+            int left = centerX - PROGRESS_WIDTH / 2;
+            graphics.fill(left, y + 11, left + PROGRESS_WIDTH, y + 14, SLOT_BACKGROUND);
+            graphics.fill(left, y + 11, left + Math.round(PROGRESS_WIDTH * Math.min(1, progress)), y + 14, PROGRESS);
         }
     }
 

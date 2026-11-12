@@ -9,6 +9,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.network.protocol.game.ClientboundLoginPacket;
 import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
@@ -24,6 +25,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.PositionMoveRotation;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -42,6 +44,7 @@ import java.util.stream.Stream;
 public final class SideWorld {
     private static final Set<PacketType<?>> WORLD_PACKETS = Set.of(
             GamePacketTypes.CLIENTBOUND_SET_HEALTH,
+            GamePacketTypes.CLIENTBOUND_GAME_EVENT,
             GamePacketTypes.CLIENTBOUND_PLAYER_COMBAT_KILL,
             GamePacketTypes.CLIENTBOUND_RESPAWN,
             GamePacketTypes.CLIENTBOUND_PLAYER_INFO_UPDATE,
@@ -76,6 +79,10 @@ public final class SideWorld {
             this.position = position;
         }
 
+        public int id() {
+            return this.id;
+        }
+
         public EntityType<?> type() {
             return this.type;
         }
@@ -108,6 +115,7 @@ public final class SideWorld {
     private volatile boolean dead;
     private volatile @Nullable Component deathMessage;
     private volatile @Nullable ResourceKey<Level> dimension;
+    private volatile GameType gameType = GameType.SURVIVAL;
     private volatile Vec3 self = Vec3.ZERO;
     private volatile float yaw;
     private volatile float pitch;
@@ -144,6 +152,10 @@ public final class SideWorld {
         return this.deathMessage;
     }
 
+    public GameType gameType() {
+        return this.gameType;
+    }
+
     public @Nullable ResourceKey<Level> dimension() {
         return this.dimension;
     }
@@ -164,6 +176,7 @@ public final class SideWorld {
         this.terrain.reset(packet.commonPlayerSpawnInfo().dimensionType().value(), registries);
         this.playerId = packet.playerId();
         this.dimension = packet.commonPlayerSpawnInfo().dimension();
+        this.gameType = packet.commonPlayerSpawnInfo().gameType();
         this.entities.clear();
         this.dead = false;
     }
@@ -198,6 +211,11 @@ public final class SideWorld {
     void handle(Packet<?> packet) {
         switch (packet) {
             case ClientboundSetHealthPacket p -> this.setHealth(p.getHealth(), p.getFood());
+            case ClientboundGameEventPacket p -> {
+                if (p.getEvent() == ClientboundGameEventPacket.CHANGE_GAME_MODE) {
+                    this.gameType = GameType.byId((int) p.getParam());
+                }
+            }
             case ClientboundPlayerCombatKillPacket p -> {
                 if (p.playerId() == this.playerId) {
                     this.dead = true;
@@ -207,6 +225,7 @@ public final class SideWorld {
             }
             case ClientboundRespawnPacket p -> {
                 this.dimension = p.commonPlayerSpawnInfo().dimension();
+                this.gameType = p.commonPlayerSpawnInfo().gameType();
                 this.terrain.reset(p.commonPlayerSpawnInfo().dimensionType().value(), null);
                 this.entities.clear();
                 this.dead = false;

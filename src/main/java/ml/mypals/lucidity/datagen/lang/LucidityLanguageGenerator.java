@@ -358,8 +358,8 @@ public class LucidityLanguageGenerator {
         );
         languageProviderManager.addTranslation(
                 "lucidity.side_view.hint",
-                "Drag to look · WASD/Space/Shift/Ctrl to move · Esc to close",
-                "拖动鼠标转视角 · WASD/空格/Shift/Ctrl 移动 · Esc 关闭"
+                "Click the view to take control · Esc releases the mouse · WASD move · left click attack/mine · right click use",
+                "点击画面接管鼠标 · Esc 释放 · WASD 移动 · 左键攻击/挖掘 · 右键使用"
         );
         languageProviderManager.addTranslation(
                 "lucidity.side_view.offline",

@@ -5,6 +5,7 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -86,6 +87,13 @@ public final class SideServer {
         SideSession session = this.session;
         if (session != null && session.online()) {
             session.move(position, yaw, pitch, onGround, horizontalCollision);
+        }
+    }
+
+    public void send(Packet<?> packet) {
+        SideSession session = this.session;
+        if (session != null && session.online()) {
+            session.sendPacket(packet);
         }
     }
 

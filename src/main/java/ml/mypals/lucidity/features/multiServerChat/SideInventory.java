@@ -137,13 +137,13 @@ public final class SideInventory {
                 new Int2ObjectOpenHashMap<>(), HashedStack.EMPTY));
     }
 
+    public synchronized int nextSequence() {
+        return ++this.sequence;
+    }
+
     public void use(InteractionHand hand) {
-        int next;
-        synchronized (this) {
-            next = ++this.sequence;
-        }
         float[] rotation = this.rotation.get();
-        this.sender.accept(new ServerboundUseItemPacket(hand, next, rotation[0], rotation[1]));
+        this.sender.accept(new ServerboundUseItemPacket(hand, this.nextSequence(), rotation[0], rotation[1]));
     }
 
     public void swapHands() {

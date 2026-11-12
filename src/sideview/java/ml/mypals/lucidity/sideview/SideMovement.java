@@ -55,6 +55,10 @@ final class SideMovement {
         this.server = server;
     }
 
+    boolean onGround() {
+        return this.onGround;
+    }
+
     void tick(SideWorld world, float yaw, float pitch, Input input) {
         if (world.corrections() != this.corrections) {
             this.corrections = world.corrections();
