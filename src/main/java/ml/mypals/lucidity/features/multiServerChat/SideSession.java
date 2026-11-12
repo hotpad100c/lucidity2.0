@@ -81,6 +81,8 @@ import net.minecraft.network.protocol.game.ServerboundChatPacket;
 import net.minecraft.network.protocol.game.ServerboundChatSessionUpdatePacket;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
+import net.minecraft.world.entity.player.Input;
 import net.minecraft.network.protocol.game.ServerboundConfigurationAcknowledgedPacket;
 import net.minecraft.network.protocol.login.ClientLoginPacketListener;
 import net.minecraft.network.protocol.login.ClientboundCustomQueryPacket;
@@ -387,10 +389,15 @@ final class SideSession implements InvocationHandler {
         this.send(new ServerboundChatSessionUpdatePacket(this.chatSession.asRemote().asData()));
     }
 
-    void look(float yaw, float pitch) {
-        this.position = new PositionMoveRotation(this.position.position(), this.position.deltaMovement(), yaw, pitch);
+    void move(Vec3 position, float yaw, float pitch, boolean onGround, boolean horizontalCollision) {
+        this.position = new PositionMoveRotation(position, Vec3.ZERO, yaw, pitch);
+        this.world.moveSelf(position);
         this.world.rotate(yaw, pitch);
-        this.send(new ServerboundMovePlayerPacket.Rot(yaw, pitch, true, false));
+        this.send(new ServerboundMovePlayerPacket.PosRot(position.x, position.y, position.z, yaw, pitch, onGround, horizontalCollision));
+    }
+
+    void input(Input input) {
+        this.send(new ServerboundPlayerInputPacket(input));
     }
 
     void respawn() {
@@ -678,8 +685,7 @@ final class SideSession implements InvocationHandler {
 
     private void handleTeleport(ClientboundPlayerPositionPacket packet) {
         this.position = PositionMoveRotation.calculateAbsolute(this.position, packet.change(), packet.relatives());
-        this.world.moveSelf(this.position.position());
-        this.world.rotate(this.position.yRot(), this.position.xRot());
+        this.world.teleported(this.position.position(), this.position.yRot(), this.position.xRot());
         //? if >=26.3 {
         /*Vec3 at = this.position.position();
         this.send(new ServerboundAcceptTeleportationPacket(packet.id(), at.x, at.y, at.z, this.position.yRot(), this.position.xRot()));

@@ -3,19 +3,25 @@ package ml.mypals.lucidity.sideview;
 import ml.mypals.lucidity.features.multiServerChat.SideInventory;
 import ml.mypals.lucidity.features.multiServerChat.SideServer;
 import ml.mypals.lucidity.features.multiServerChat.SideWorld;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 
 final class SideViewScreen extends Screen {
     private static final int MARGIN = 6;
@@ -35,13 +41,14 @@ final class SideViewScreen extends Screen {
     private float yaw;
     private float pitch;
     private boolean aimed;
-    private float sentYaw = Float.NaN;
-    private float sentPitch = Float.NaN;
+    private final SideMovement movement;
+    private final Set<KeyMapping> held = new HashSet<>();
 
     SideViewScreen(@Nullable Screen parent, SideServer server) {
         super(Component.translatable("lucidity.side_view.title", server.name()));
         this.parent = parent;
         this.server = server;
+        this.movement = new SideMovement(server);
     }
 
     @Override
@@ -56,10 +63,53 @@ final class SideViewScreen extends Screen {
             this.pitch = world.pitch();
             this.aimed = true;
         }
-        if (this.yaw != this.sentYaw || this.pitch != this.sentPitch) {
-            this.server.look(this.yaw, this.pitch);
-            this.sentYaw = this.yaw;
-            this.sentPitch = this.pitch;
+        this.movement.tick(world, this.yaw, this.pitch, this.input());
+    }
+
+    private Input input() {
+        Options options = this.minecraft.options;
+        return new Input(this.held.contains(options.keyUp), this.held.contains(options.keyDown), this.held.contains(options.keyLeft),
+                this.held.contains(options.keyRight), this.held.contains(options.keyJump), this.held.contains(options.keyShift),
+                this.held.contains(options.keySprint));
+    }
+
+    private @Nullable KeyMapping movementKey(KeyEvent event) {
+        Options options = this.minecraft.options;
+        for (KeyMapping key : new KeyMapping[]{options.keyUp, options.keyDown, options.keyLeft, options.keyRight, options.keyJump,
+                options.keyShift, options.keySprint}) {
+            if (key.matches(event)) {
+                return key;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        KeyMapping key = this.movementKey(event);
+        if (key != null) {
+            this.held.add(key);
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean keyReleased(KeyEvent event) {
+        KeyMapping key = this.movementKey(event);
+        if (key != null) {
+            this.held.remove(key);
+            return true;
+        }
+        return super.keyReleased(event);
+    }
+
+    @Override
+    public void removed() {
+        this.held.clear();
+        SideWorld world = this.server.world();
+        if (world != null) {
+            this.movement.tick(world, this.yaw, this.pitch, this.input());
         }
     }
 

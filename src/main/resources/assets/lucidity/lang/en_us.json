@@ -274,7 +274,7 @@
   "lucidity.multi_server_chat.gui.view_3d": "3D view",
   "lucidity.multi_server_chat.gui.view_3d_hint": "Open a first-person view of this server. Drag with the mouse to look around; the server sees the same direction.",
   "lucidity.side_view.title": "%s — 3D view",
-  "lucidity.side_view.hint": "Drag to look around · Esc to close",
+  "lucidity.side_view.hint": "Drag to look · WASD/Space/Shift/Ctrl to move · Esc to close",
   "lucidity.side_view.offline": "Not in game on this server",
   "lucidity.side_view.health": "Health %s | Food %s",
   "lucidity.side_view.dead": "Dead",

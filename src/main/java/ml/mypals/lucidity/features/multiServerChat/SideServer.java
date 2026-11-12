@@ -5,6 +5,8 @@ import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -80,10 +82,17 @@ public final class SideServer {
         return session != null && session.phase() == SideSession.Phase.PLAY ? session.world : null;
     }
 
-    public void look(float yaw, float pitch) {
+    public void move(Vec3 position, float yaw, float pitch, boolean onGround, boolean horizontalCollision) {
         SideSession session = this.session;
         if (session != null && session.online()) {
-            session.look(yaw, pitch);
+            session.move(position, yaw, pitch, onGround, horizontalCollision);
+        }
+    }
+
+    public void input(Input input) {
+        SideSession session = this.session;
+        if (session != null && session.online()) {
+            session.input(input);
         }
     }
 

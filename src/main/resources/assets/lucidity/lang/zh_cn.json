@@ -274,7 +274,7 @@
   "lucidity.multi_server_chat.gui.view_3d": "3D 视窗",
   "lucidity.multi_server_chat.gui.view_3d_hint": "打开这个服务器的第一人称视窗。按住鼠标拖动转视角，服务器那边的朝向会同步。",
   "lucidity.side_view.title": "%s — 3D 视窗",
-  "lucidity.side_view.hint": "拖动鼠标转视角 · Esc 关闭",
+  "lucidity.side_view.hint": "拖动鼠标转视角 · WASD/空格/Shift/Ctrl 移动 · Esc 关闭",
   "lucidity.side_view.offline": "不在这个服务器的游戏中",
   "lucidity.side_view.health": "生命 %s | 饥饿 %s",
   "lucidity.side_view.dead": "已死亡",

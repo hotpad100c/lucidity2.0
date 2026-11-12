@@ -83,6 +83,10 @@ public final class SideTerrain {
         return this.chunks.isEmpty();
     }
 
+    public boolean loaded(int x, int z) {
+        return this.chunks.containsKey(ChunkPos.pack(x >> 4, z >> 4));
+    }
+
     public int minY() {
         return this.minY;
     }

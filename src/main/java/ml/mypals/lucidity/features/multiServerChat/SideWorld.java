@@ -111,6 +111,7 @@ public final class SideWorld {
     private volatile Vec3 self = Vec3.ZERO;
     private volatile float yaw;
     private volatile float pitch;
+    private volatile int corrections;
     private long lastDamageAlert;
 
     SideWorld(SideServer server, Consumer<Packet<?>> sender, Supplier<float[]> rotation) {
@@ -169,6 +170,16 @@ public final class SideWorld {
 
     void moveSelf(Vec3 position) {
         this.self = position;
+    }
+
+    void teleported(Vec3 position, float yaw, float pitch) {
+        this.self = position;
+        this.rotate(yaw, pitch);
+        this.corrections++;
+    }
+
+    public int corrections() {
+        return this.corrections;
     }
 
     void rotate(float yaw, float pitch) {
