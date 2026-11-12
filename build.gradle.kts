@@ -28,6 +28,7 @@ repositories {
     strictMaven("https://masa.dy.fi/maven", "masa", "masa.dy.fi")
     strictMaven("https://jitpack.io", "jitpack", "com.github.sakura-ryoko")
     strictMaven( "https://maven.fallenbreath.me/releases","me.fallenbreath" )
+    strictMaven("https://pkgs.dev.azure.com/djtheredstoner/DevAuth/_packaging/public/maven/v1", "DevAuth", "me.djtheredstoner")
     // 26.1 的 EXIT 只有本地构建：emergency-exit 的 port/26.1.2 分支下执行 gradlew :fabric:publishToMavenLocal -Pversion=0.1.5+26.1
     mavenLocal { content { includeGroup("com.github.Shader-Escape.emergency-exit") } }
     maven("https://jitpack.io") {
@@ -64,6 +65,7 @@ dependencies {
         runtimeOnly("maven.modrinth:xaeros-minimap:${property("deps.xaero_minimap_version")}")
         runtimeOnly("maven.modrinth:xaeros-world-map:${property("deps.xaero_worldmap_version")}")
     }
+    if (project.hasProperty("devAuth")) runtimeOnly("me.djtheredstoner:DevAuth-fabric:1.2.2")
 }
 val accesswidener = when {
     stonecutter.eval(minecraft, ">=26.3") -> "26.3.accesswidener"
@@ -85,6 +87,7 @@ loom {
         ideConfigGenerated(true)
         vmArgs("-Dmixin.debug.export=true") // Exports transformed classes for debugging
         if (project.hasProperty("mixinAudit")) vmArgs("-Dlucidity.mixinAudit=true")
+        if (project.hasProperty("devAuth")) vmArgs("-Ddevauth.enabled=true")
         if (project.hasProperty("gametestScenes")) vmArgs("-Dlucidity.gametest.scenes=${project.property("gametestScenes")}")
         if (project.hasProperty("gametestShaderPack")) vmArgs("-Dlucidity.gametest.shaderPack=${project.property("gametestShaderPack")}")
         runDir = if (name == "clientGameTest") "../../run/gametest/${stonecutter.current.version}" else "../../run/${stonecutter.current.version}"
