@@ -7,6 +7,9 @@ import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.Suggestions;
 import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelPipeline;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
@@ -21,6 +24,8 @@ import net.minecraft.client.multiplayer.resolver.ResolvedServerAddress;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.multiplayer.resolver.ServerNameResolver;
 import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.synchronization.SuggestionProviders;
 import net.minecraft.commands.arguments.ArgumentSignatures;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.Connection;
@@ -64,6 +69,7 @@ import net.minecraft.network.protocol.cookie.ClientboundCookieRequestPacket;
 import net.minecraft.network.protocol.cookie.CookiePacketTypes;
 import net.minecraft.network.protocol.cookie.ServerboundCookieResponsePacket;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket;
 import net.minecraft.network.protocol.game.ClientboundCommandsPacket;
 import net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket;
 import net.minecraft.network.protocol.game.ClientboundLoginPacket;
@@ -81,6 +87,7 @@ import net.minecraft.network.protocol.game.ServerboundChatPacket;
 import net.minecraft.network.protocol.game.ServerboundChatSessionUpdatePacket;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
+import net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
@@ -148,29 +155,11 @@ final class SideSession implements InvocationHandler {
             GamePacketTypes.CLIENTBOUND_PLAYER_CHAT,
             GamePacketTypes.CLIENTBOUND_DISGUISED_CHAT,
             GamePacketTypes.CLIENTBOUND_COMMANDS,
+            GamePacketTypes.CLIENTBOUND_COMMAND_SUGGESTIONS,
             GamePacketTypes.CLIENTBOUND_PLAYER_POSITION,
             GamePacketTypes.CLIENTBOUND_START_CONFIGURATION
     );
     private static final IntSet PLAY_PACKET_IDS = playPacketIds();
-    private static final ClientboundCommandsPacket.NodeBuilder<Object> NODE_BUILDER = new ClientboundCommandsPacket.NodeBuilder<>() {
-        @Override
-        public ArgumentBuilder<Object, ?> createLiteral(String id) {
-            return LiteralArgumentBuilder.literal(id);
-        }
-
-        @Override
-        public ArgumentBuilder<Object, ?> createArgument(String id, ArgumentType<?> type, @Nullable Identifier suggestionId) {
-            return RequiredArgumentBuilder.argument(id, type);
-        }
-
-        @Override
-        public ArgumentBuilder<Object, ?> configure(ArgumentBuilder<Object, ?> builder, boolean executable, boolean restricted) {
-            if (executable) {
-                builder.executes(context -> 0);
-            }
-            return builder;
-        }
-    };
     private static final GameProtocols.Context PROTOCOL_CONTEXT = new GameProtocols.Context() {
         @Override
         public boolean hasInfiniteMaterials() {
@@ -198,6 +187,35 @@ final class SideSession implements InvocationHandler {
     private volatile @Nullable String serverVersion;
     private volatile boolean translated;
     private volatile CommandDispatcher<Object> commands = new CommandDispatcher<>();
+    private int suggestionsId = -1;
+    private @Nullable CompletableFuture<Suggestions> pendingSuggestions;
+    private final ClientboundCommandsPacket.NodeBuilder<Object> nodeBuilder = new ClientboundCommandsPacket.NodeBuilder<>() {
+        @Override
+        public ArgumentBuilder<Object, ?> createLiteral(String id) {
+            return LiteralArgumentBuilder.literal(id);
+        }
+
+        @Override
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        public ArgumentBuilder<Object, ?> createArgument(String id, ArgumentType<?> type, @Nullable Identifier suggestionId) {
+            RequiredArgumentBuilder<Object, ?> argument = RequiredArgumentBuilder.argument(id, type);
+            if (suggestionId != null) {
+                SuggestionProvider<SharedSuggestionProvider> provider = SuggestionProviders.getProvider(suggestionId);
+                argument.suggests(provider == SuggestionProviders.ASK_SERVER
+                        ? (context, builder) -> SideSession.this.askServer(context)
+                        : (SuggestionProvider) provider);
+            }
+            return argument;
+        }
+
+        @Override
+        public ArgumentBuilder<Object, ?> configure(ArgumentBuilder<Object, ?> builder, boolean executable, boolean restricted) {
+            if (executable) {
+                builder.executes(context -> 0);
+            }
+            return builder;
+        }
+    };
     private @Nullable GameProfile profile;
     private SideRegistries registryData = new SideRegistries();
     private FeatureFlagSet enabledFeatures = FeatureFlags.DEFAULT_FLAGS;
@@ -410,6 +428,30 @@ final class SideSession implements InvocationHandler {
         this.send(new ServerboundPlayerInputPacket(input));
     }
 
+    CommandDispatcher<Object> commands() {
+        return this.commands;
+    }
+
+    private CompletableFuture<Suggestions> askServer(CommandContext<Object> context) {
+        if (this.pendingSuggestions != null) {
+            this.pendingSuggestions.cancel(false);
+        }
+        CompletableFuture<Suggestions> future = new CompletableFuture<>();
+        this.pendingSuggestions = future;
+        this.send(new ServerboundCommandSuggestionPacket(++this.suggestionsId, context.getInput()));
+        return future;
+    }
+
+    private void completeSuggestions(ClientboundCommandSuggestionsPacket packet) {
+        Suggestions suggestions = packet.toSuggestions();
+        this.minecraft.execute(() -> {
+            if (packet.id() == this.suggestionsId && this.pendingSuggestions != null) {
+                this.pendingSuggestions.complete(suggestions);
+                this.pendingSuggestions = null;
+            }
+        });
+    }
+
     void respawn() {
         this.send(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
     }
@@ -535,6 +577,7 @@ final class SideSession implements InvocationHandler {
             case ClientboundPlayerChatPacket p -> this.handlePlayerChat(p);
             case ClientboundDisguisedChatPacket p -> this.deliver(p.chatType().decorate(p.message()), true);
             case ClientboundCommandsPacket p -> this.handleCommands(p);
+            case ClientboundCommandSuggestionsPacket p -> this.completeSuggestions(p);
             case ClientboundPlayerPositionPacket p -> this.handleTeleport(p);
             case ClientboundStartConfigurationPacket p -> this.startConfiguration();
             default -> {
@@ -693,7 +736,7 @@ final class SideSession implements InvocationHandler {
             return;
         }
         try {
-            this.commands = new CommandDispatcher<>(packet.getRoot(CommandBuildContext.simple(registries, this.enabledFeatures), NODE_BUILDER));
+            this.commands = new CommandDispatcher<>(packet.getRoot(CommandBuildContext.simple(registries, this.enabledFeatures), this.nodeBuilder));
         } catch (RuntimeException e) {
             Lucidity.LOGGER.warn("Side chat {} sent a command tree that couldn't be read", this.address, e);
         }

@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
+import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.world.entity.player.Input;
@@ -88,6 +89,11 @@ public final class SideServer {
         if (session != null && session.online()) {
             session.move(position, yaw, pitch, onGround, horizontalCollision);
         }
+    }
+
+    public @Nullable CommandDispatcher<Object> commands() {
+        SideSession session = this.session;
+        return session != null && session.online() ? session.commands() : null;
     }
 
     public void send(Packet<?> packet) {
