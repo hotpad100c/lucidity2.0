@@ -22,6 +22,8 @@ import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -30,6 +32,7 @@ import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fStack;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -55,6 +58,8 @@ final class SideViewRenderer extends PictureInPictureRenderer<SideViewState> {
     private @Nullable GpuTexture depth;
     private @Nullable GpuTextureView depthView;
     private @Nullable SideMesher mesher;
+    private final SideScene scene = new SideScene();
+    private final SubmitNodeStorage storage = new SubmitNodeStorage();
 
     static Matrix4f view(float yaw, float pitch) {
         Quaternionf rotation = new Quaternionf().rotationYXZ((float) Math.PI - yaw * (float) (Math.PI / 180.0), -pitch * (float) (Math.PI / 180.0), 0);
@@ -75,7 +80,7 @@ final class SideViewRenderer extends PictureInPictureRenderer<SideViewState> {
 
         SideWorld world = state.server().world();
         if (world != null) {
-            this.draw(world, state.yaw(), state.pitch(), width, height);
+            this.draw(world, state.yaw(), state.pitch(), width, height, featureRenderDispatcher);
         }
 
         guiRenderState.addBlitToCurrentLayer(new BlitRenderState(
@@ -102,7 +107,7 @@ final class SideViewRenderer extends PictureInPictureRenderer<SideViewState> {
     private record Placed(GpuBuffer buffer, int quads, GpuBufferSlice transform, double distance) {
     }
 
-    private void draw(SideWorld world, float yaw, float pitch, int width, int height) {
+    private void draw(SideWorld world, float yaw, float pitch, int width, int height, FeatureRenderDispatcher featureRenderDispatcher) {
         SideTerrain terrain = world.terrain();
         PreparedRenderType cutoutType = RenderTypes.cutoutMovingBlock().prepare();
         PreparedRenderType translucentType = RenderTypes.translucentMovingBlock().prepare();
@@ -141,20 +146,30 @@ final class SideViewRenderer extends PictureInPictureRenderer<SideViewState> {
             }
         }
         translucent.sort(Comparator.comparingDouble(Placed::distance).reversed());
-        if (largest == 0) {
-            return;
-        }
 
         RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
-        indices.getBuffer(largest * 6);
-        try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Lucidity side view",
-                this.colorView, Optional.empty(), this.depthView, OptionalDouble.empty())) {
+        if (largest > 0) {
+            indices.getBuffer(largest * 6);
+        }
+
+        CameraRenderState camera = SideScene.camera(eye, yaw, pitch);
+        this.scene.submit(world, eye, camera, this.storage, (System.currentTimeMillis() % 3_600_000L) / 50.0F);
+        Matrix4fStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.mul(view);
+        try (FeatureRenderDispatcher.PreparedFrame frame = featureRenderDispatcher.prepareFrame(this.storage);
+             RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Lucidity side view",
+                     this.colorView, Optional.empty(), this.depthView, OptionalDouble.empty())) {
             for (Placed placed : opaque) {
                 this.drawPlaced(cutoutType, placed, indices, pass);
             }
+            RenderSystem.bindDefaultUniforms(pass);
+            FeatureRenderDispatcher.renderAllFeatures(pass, frame);
             for (Placed placed : translucent) {
                 this.drawPlaced(translucentType, placed, indices, pass);
             }
+        } finally {
+            modelView.popMatrix();
         }
     }
 

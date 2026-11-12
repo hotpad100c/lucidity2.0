@@ -54,7 +54,8 @@ public final class SideWorld {
             GamePacketTypes.CLIENTBOUND_TELEPORT_ENTITY,
             GamePacketTypes.CLIENTBOUND_ENTITY_POSITION_SYNC,
             GamePacketTypes.CLIENTBOUND_MOVE_ENTITY_POS,
-            GamePacketTypes.CLIENTBOUND_MOVE_ENTITY_POS_ROT
+            GamePacketTypes.CLIENTBOUND_MOVE_ENTITY_POS_ROT,
+            GamePacketTypes.CLIENTBOUND_MOVE_ENTITY_ROT
     );
     static final Set<PacketType<?>> PACKETS = Stream.of(WORLD_PACKETS, SideInventory.PACKETS, SideTerrain.PACKETS)
             .flatMap(Set::stream).collect(Collectors.toUnmodifiableSet());
@@ -66,12 +67,29 @@ public final class SideWorld {
         private final EntityType<?> type;
         private final VecDeltaCodec codec = new VecDeltaCodec();
         private volatile Vec3 position;
+        private volatile float yaw;
+        private volatile float pitch;
 
-        private Tracked(int id, @Nullable UUID uuid, EntityType<?> type, Vec3 position) {
+        private Tracked(int id, @Nullable UUID uuid, EntityType<?> type, Vec3 position, float yaw, float pitch) {
             this.id = id;
             this.uuid = uuid;
             this.type = type;
+            this.yaw = yaw;
+            this.pitch = pitch;
             this.move(position);
+        }
+
+        private void rotate(float yaw, float pitch) {
+            this.yaw = yaw;
+            this.pitch = pitch;
+        }
+
+        public float yaw() {
+            return this.yaw;
+        }
+
+        public float pitch() {
+            return this.pitch;
         }
 
         private void move(Vec3 position) {
@@ -249,8 +267,10 @@ public final class SideWorld {
             case ClientboundTeleportEntityPacket p -> {
                 Tracked tracked = this.entities.get(p.id());
                 if (tracked != null) {
-                    PositionMoveRotation current = new PositionMoveRotation(tracked.position, Vec3.ZERO, 0, 0);
-                    tracked.move(PositionMoveRotation.calculateAbsolute(current, p.change(), p.relatives()).position());
+                    PositionMoveRotation current = new PositionMoveRotation(tracked.position, Vec3.ZERO, tracked.yaw, tracked.pitch);
+                    PositionMoveRotation moved = PositionMoveRotation.calculateAbsolute(current, p.change(), p.relatives());
+                    tracked.move(moved.position());
+                    tracked.rotate(moved.yRot(), moved.xRot());
                 }
             }
             case ClientboundEntityPositionSyncPacket p -> {
@@ -265,6 +285,9 @@ public final class SideWorld {
             }
             case ClientboundMoveEntityPacket p -> {
                 Tracked tracked = this.entities.get(((ClientboundMoveEntityPacketAccessor) p).lucidity$entityId());
+                if (tracked != null && p.hasRotation()) {
+                    tracked.rotate(p.getYRot(), p.getXRot());
+                }
                 if (tracked != null && p.hasPosition()) {
                     //? if >=26.3 {
                     /*tracked.move(p.getPositionDelta().decode(tracked.codec).endPosition());
@@ -300,7 +323,7 @@ public final class SideWorld {
             return;
         }
         Vec3 position = new Vec3(packet.getX(), packet.getY(), packet.getZ());
-        Tracked tracked = new Tracked(packet.getId(), packet.getUUID(), packet.getType(), position);
+        Tracked tracked = new Tracked(packet.getId(), packet.getUUID(), packet.getType(), position, packet.getYRot(), packet.getXRot());
         this.entities.put(packet.getId(), tracked);
         if (tracked.player()) {
             String name = this.playerNames.getOrDefault(packet.getUUID(), packet.getUUID().toString());

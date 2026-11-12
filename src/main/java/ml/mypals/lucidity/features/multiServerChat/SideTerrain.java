@@ -7,6 +7,8 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundChunkBatchFinishedPacket;
 import net.minecraft.network.protocol.game.ClientboundForgetLevelChunkPacket;
@@ -18,6 +20,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainerFactory;
@@ -25,6 +28,7 @@ import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.material.MapColor;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -37,7 +41,8 @@ public final class SideTerrain {
             GamePacketTypes.CLIENTBOUND_FORGET_LEVEL_CHUNK,
             GamePacketTypes.CLIENTBOUND_BLOCK_UPDATE,
             GamePacketTypes.CLIENTBOUND_SECTION_BLOCKS_UPDATE,
-            GamePacketTypes.CLIENTBOUND_CHUNK_BATCH_FINISHED
+            GamePacketTypes.CLIENTBOUND_CHUNK_BATCH_FINISHED,
+            GamePacketTypes.CLIENTBOUND_BLOCK_ENTITY_DATA
     );
     private static final float DESIRED_CHUNKS_PER_TICK = 5;
     private static final int UNKNOWN_HEIGHT = Integer.MIN_VALUE;
@@ -54,6 +59,9 @@ public final class SideTerrain {
         }
     }
 
+    public record BlockEntityData(BlockPos pos, @Nullable BlockEntityType<?> type, @Nullable CompoundTag tag, int revision) {
+    }
+
     @FunctionalInterface
     public interface SectionVisitor {
         void visit(int chunkX, int sectionY, int chunkZ, int revision);
@@ -65,6 +73,8 @@ public final class SideTerrain {
     private int minY;
     private int sectionCount;
     private final AtomicInteger revision = new AtomicInteger();
+    private final Map<Long, BlockEntityData> blockEntities = new ConcurrentHashMap<>();
+    private @Nullable RegistryAccess registries;
 
     SideTerrain(Consumer<Packet<?>> sender) {
         this.sender = sender;
@@ -74,13 +84,31 @@ public final class SideTerrain {
         this.chunks.clear();
         this.minY = dimension.minY();
         this.sectionCount = dimension.height() >> 4;
+        this.blockEntities.clear();
         if (registries != null) {
             this.factory = PalettedContainerFactory.create(registries);
+            this.registries = registries;
         }
     }
 
     public boolean empty() {
         return this.chunks.isEmpty();
+    }
+
+    public @Nullable RegistryAccess registries() {
+        return this.registries;
+    }
+
+    public Collection<BlockEntityData> blockEntities() {
+        return this.blockEntities.values();
+    }
+
+    private void putBlockEntity(BlockPos pos, @Nullable BlockEntityType<?> type, @Nullable CompoundTag tag) {
+        this.blockEntities.put(pos.asLong(), new BlockEntityData(pos.immutable(), type, tag, this.revision.incrementAndGet()));
+    }
+
+    private void forgetBlockEntities(int chunkX, int chunkZ) {
+        this.blockEntities.values().removeIf(data -> data.pos().getX() >> 4 == chunkX && data.pos().getZ() >> 4 == chunkZ);
     }
 
     public boolean loaded(int x, int z) {
@@ -139,7 +167,9 @@ public final class SideTerrain {
     boolean handle(Packet<?> packet) {
         switch (packet) {
             case ClientboundLevelChunkWithLightPacket p -> this.load(p);
+            case ClientboundBlockEntityDataPacket p -> this.putBlockEntity(p.getPos(), p.getType(), p.getTag());
             case ClientboundForgetLevelChunkPacket p -> {
+                this.forgetBlockEntities(p.pos().x(), p.pos().z());
                 this.chunks.remove(p.pos().pack());
                 this.touchNeighbours(p.pos().x(), p.pos().z());
             }
@@ -183,6 +213,12 @@ public final class SideTerrain {
         }
         java.util.Arrays.fill(chunk.revisions, this.revision.incrementAndGet());
         this.chunks.put(ChunkPos.pack(chunkX, chunkZ), chunk);
+        this.forgetBlockEntities(chunkX, chunkZ);
+        //? if >=26.3 {
+        /*packet.chunkData().forEachBlockEntityTag(chunkX, chunkZ, this::putBlockEntity);
+        *///?} else {
+        packet.getChunkData().getBlockEntitiesTagsConsumer(chunkX, chunkZ).accept(this::putBlockEntity);
+        //?}
         this.touchNeighbours(chunkX, chunkZ);
     }
 
@@ -193,6 +229,14 @@ public final class SideTerrain {
             return;
         }
         chunk.sections[section].setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state, false);
+        BlockEntityData existing = this.blockEntities.get(pos.asLong());
+        if (!state.hasBlockEntity()) {
+            if (existing != null) {
+                this.blockEntities.remove(pos.asLong());
+            }
+        } else if (existing == null || existing.type() != null && !existing.type().isValid(state)) {
+            this.putBlockEntity(pos, null, null);
+        }
         this.updateColumn(chunk, pos.getX() & 15, pos.getZ() & 15);
         int chunkX = pos.getX() >> 4;
         int chunkZ = pos.getZ() >> 4;
