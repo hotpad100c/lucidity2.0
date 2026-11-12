@@ -2,6 +2,7 @@ package ml.mypals.lucidity.features.multiServerChat;
 
 import ml.mypals.lucidity.Lucidity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
@@ -15,6 +16,8 @@ import net.minecraft.network.protocol.game.GamePacketTypes;
 import net.minecraft.network.protocol.game.ServerboundChunkBatchReceivedPacket;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.PalettedContainerFactory;
@@ -25,6 +28,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 public final class SideTerrain {
@@ -40,12 +44,19 @@ public final class SideTerrain {
 
     private static final class Chunk {
         private final LevelChunkSection[] sections;
+        private final int[] revisions;
         private final MapColor[] colors = new MapColor[256];
         private final int[] heights = new int[256];
 
         private Chunk(LevelChunkSection[] sections) {
             this.sections = sections;
+            this.revisions = new int[sections.length];
         }
+    }
+
+    @FunctionalInterface
+    public interface SectionVisitor {
+        void visit(int chunkX, int sectionY, int chunkZ, int revision);
     }
 
     private final Consumer<Packet<?>> sender;
@@ -53,6 +64,7 @@ public final class SideTerrain {
     private @Nullable PalettedContainerFactory factory;
     private int minY;
     private int sectionCount;
+    private final AtomicInteger revision = new AtomicInteger();
 
     SideTerrain(Consumer<Packet<?>> sender) {
         this.sender = sender;
@@ -71,10 +83,62 @@ public final class SideTerrain {
         return this.chunks.isEmpty();
     }
 
+    public int minY() {
+        return this.minY;
+    }
+
+    public void forEachSection(SectionVisitor visitor) {
+        for (Map.Entry<Long, Chunk> entry : this.chunks.entrySet()) {
+            int chunkX = ChunkPos.getX(entry.getKey());
+            int chunkZ = ChunkPos.getZ(entry.getKey());
+            Chunk chunk = entry.getValue();
+            for (int index = 0; index < chunk.sections.length; index++) {
+                if (!chunk.sections[index].hasOnlyAir()) {
+                    visitor.visit(chunkX, (this.minY >> 4) + index, chunkZ, chunk.revisions[index]);
+                }
+            }
+        }
+    }
+
+    public BlockState blockState(int x, int y, int z) {
+        LevelChunkSection section = this.section(x, y, z);
+        return section == null ? Blocks.AIR.defaultBlockState() : section.getBlockState(x & 15, y & 15, z & 15);
+    }
+
+    public @Nullable Holder<Biome> biome(int x, int y, int z) {
+        LevelChunkSection section = this.section(x, y, z);
+        return section == null ? null : section.getNoiseBiome((x & 15) >> 2, (y & 15) >> 2, (z & 15) >> 2);
+    }
+
+    private @Nullable LevelChunkSection section(int x, int y, int z) {
+        Chunk chunk = this.chunks.get(ChunkPos.pack(x >> 4, z >> 4));
+        int index = (y >> 4) - (this.minY >> 4);
+        return chunk == null || index < 0 || index >= chunk.sections.length ? null : chunk.sections[index];
+    }
+
+    private void touch(int chunkX, int sectionIndex, int chunkZ) {
+        Chunk chunk = this.chunks.get(ChunkPos.pack(chunkX, chunkZ));
+        if (chunk != null && sectionIndex >= 0 && sectionIndex < chunk.revisions.length) {
+            chunk.revisions[sectionIndex] = this.revision.incrementAndGet();
+        }
+    }
+
+    private void touchNeighbours(int chunkX, int chunkZ) {
+        for (int index = 0; index < this.sectionCount; index++) {
+            this.touch(chunkX - 1, index, chunkZ);
+            this.touch(chunkX + 1, index, chunkZ);
+            this.touch(chunkX, index, chunkZ - 1);
+            this.touch(chunkX, index, chunkZ + 1);
+        }
+    }
+
     boolean handle(Packet<?> packet) {
         switch (packet) {
             case ClientboundLevelChunkWithLightPacket p -> this.load(p);
-            case ClientboundForgetLevelChunkPacket p -> this.chunks.remove(p.pos().pack());
+            case ClientboundForgetLevelChunkPacket p -> {
+                this.chunks.remove(p.pos().pack());
+                this.touchNeighbours(p.pos().x(), p.pos().z());
+            }
             case ClientboundBlockUpdatePacket p -> this.setBlock(p.getPos(), p.getBlockState());
             case ClientboundSectionBlocksUpdatePacket p -> p.runUpdates(this::setBlock);
             case ClientboundChunkBatchFinishedPacket p -> this.sender.accept(new ServerboundChunkBatchReceivedPacket(DESIRED_CHUNKS_PER_TICK));
@@ -113,7 +177,9 @@ public final class SideTerrain {
         for (int column = 0; column < 256; column++) {
             this.updateColumn(chunk, column & 15, column >> 4);
         }
+        java.util.Arrays.fill(chunk.revisions, this.revision.incrementAndGet());
         this.chunks.put(ChunkPos.pack(chunkX, chunkZ), chunk);
+        this.touchNeighbours(chunkX, chunkZ);
     }
 
     private void setBlock(BlockPos pos, BlockState state) {
@@ -124,6 +190,18 @@ public final class SideTerrain {
         }
         chunk.sections[section].setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state, false);
         this.updateColumn(chunk, pos.getX() & 15, pos.getZ() & 15);
+        int chunkX = pos.getX() >> 4;
+        int chunkZ = pos.getZ() >> 4;
+        int localX = pos.getX() & 15;
+        int localY = pos.getY() & 15;
+        int localZ = pos.getZ() & 15;
+        this.touch(chunkX, section, chunkZ);
+        if (localX == 0) this.touch(chunkX - 1, section, chunkZ);
+        if (localX == 15) this.touch(chunkX + 1, section, chunkZ);
+        if (localZ == 0) this.touch(chunkX, section, chunkZ - 1);
+        if (localZ == 15) this.touch(chunkX, section, chunkZ + 1);
+        if (localY == 0) this.touch(chunkX, section - 1, chunkZ);
+        if (localY == 15) this.touch(chunkX, section + 1, chunkZ);
     }
 
     private void updateColumn(Chunk chunk, int x, int z) {

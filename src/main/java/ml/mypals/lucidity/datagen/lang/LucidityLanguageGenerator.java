@@ -342,6 +342,41 @@ public class LucidityLanguageGenerator {
                 "丢出快捷栏选中的整组物品。"
         );
         languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.view_3d",
+                "3D view",
+                "3D 视窗"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.view_3d_hint",
+                "Open a first-person view of this server. Drag with the mouse to look around; the server sees the same direction.",
+                "打开这个服务器的第一人称视窗。按住鼠标拖动转视角，服务器那边的朝向会同步。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.side_view.title",
+                "%s — 3D view",
+                "%s — 3D 视窗"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.side_view.hint",
+                "Drag to look around · Esc to close",
+                "拖动鼠标转视角 · Esc 关闭"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.side_view.offline",
+                "Not in game on this server",
+                "不在这个服务器的游戏中"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.side_view.health",
+                "Health %s | Food %s",
+                "生命 %s | 饥饿 %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.side_view.dead",
+                "Dead",
+                "已死亡"
+        );
+        languageProviderManager.addTranslation(
                 "lucidity.multi_server_chat.gui.last_disconnect",
                 "Last disconnect: %s",
                 "上次断开：%s"

@@ -126,6 +126,9 @@ dependencies {
         "gametestRuntimeOnly"("maven.modrinth:xaeros-world-map:${property("deps.xaero_worldmap_version")}")
     }
 }
+if (stonecutter.eval(minecraft, ">=26.3")) {
+    sourceSets.main { java.srcDir(rootProject.file("src/sideview/java")) }
+}
 java {
     withSourcesJar()
     targetCompatibility = requiredJava

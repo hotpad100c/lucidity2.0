@@ -80,6 +80,13 @@ public final class SideServer {
         return session != null && session.phase() == SideSession.Phase.PLAY ? session.world : null;
     }
 
+    public void look(float yaw, float pitch) {
+        SideSession session = this.session;
+        if (session != null && session.online()) {
+            session.look(yaw, pitch);
+        }
+    }
+
     public void respawn() {
         SideSession session = this.session;
         if (session != null && session.online()) {

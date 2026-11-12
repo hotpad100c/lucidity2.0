@@ -1,0 +1,171 @@
+package ml.mypals.lucidity.sideview;
+
+import ml.mypals.lucidity.features.multiServerChat.SideInventory;
+import ml.mypals.lucidity.features.multiServerChat.SideServer;
+import ml.mypals.lucidity.features.multiServerChat.SideWorld;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.Projection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
+
+import java.util.Locale;
+
+final class SideViewScreen extends Screen {
+    private static final int MARGIN = 6;
+    private static final int TOP = 18;
+    private static final int HUD_HEIGHT = 30;
+    private static final float SENSITIVITY = 0.4F;
+    private static final int SLOT = 20;
+    private static final int TEXT = 0xFFFFFFFF;
+    private static final int MUTED = 0xFFA0A0A0;
+    private static final int LOW_HEALTH = 0xFFE07070;
+    private static final int PLAYER_LABEL = 0xFFFFD040;
+    private static final int SLOT_BACKGROUND = 0x80000000;
+    private static final int SELECTED_SLOT = 0xFFFFD040;
+
+    private final @Nullable Screen parent;
+    private final SideServer server;
+    private float yaw;
+    private float pitch;
+    private boolean aimed;
+    private float sentYaw = Float.NaN;
+    private float sentPitch = Float.NaN;
+
+    SideViewScreen(@Nullable Screen parent, SideServer server) {
+        super(Component.translatable("lucidity.side_view.title", server.name()));
+        this.parent = parent;
+        this.server = server;
+    }
+
+    @Override
+    public void tick() {
+        SideWorld world = this.server.world();
+        if (world == null) {
+            this.aimed = false;
+            return;
+        }
+        if (!this.aimed) {
+            this.yaw = world.yaw();
+            this.pitch = world.pitch();
+            this.aimed = true;
+        }
+        if (this.yaw != this.sentYaw || this.pitch != this.sentPitch) {
+            this.server.look(this.yaw, this.pitch);
+            this.sentYaw = this.yaw;
+            this.sentPitch = this.pitch;
+        }
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        this.yaw = Mth.wrapDegrees(this.yaw + (float) dragX * SENSITIVITY);
+        this.pitch = Mth.clamp(this.pitch + (float) dragY * SENSITIVITY, -90.0F, 90.0F);
+        return true;
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        graphics.fill(0, 0, this.width, this.height, 0xFF101216);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        int x0 = MARGIN;
+        int y0 = TOP;
+        int x1 = this.width - MARGIN;
+        int y1 = this.height - HUD_HEIGHT;
+        graphics.text(this.font, this.title, MARGIN, 5, TEXT);
+        Component hint = Component.translatable("lucidity.side_view.hint");
+        graphics.text(this.font, hint, this.width - MARGIN - this.font.width(hint), 5, MUTED);
+
+        SideWorld world = this.server.world();
+        if (world == null) {
+            Component offline = Component.translatable("lucidity.side_view.offline");
+            graphics.text(this.font, offline, (this.width - this.font.width(offline)) / 2, this.height / 2, MUTED);
+            super.extractRenderState(graphics, mouseX, mouseY, a);
+            return;
+        }
+
+        graphics.guiRenderState.addPicturesInPictureState(new SideViewState(this.server, this.yaw, this.pitch, x0, y0, x1, y1, null));
+        int centerX = (x0 + x1) / 2;
+        int centerY = (y0 + y1) / 2;
+        graphics.fill(centerX - 4, centerY, centerX + 5, centerY + 1, TEXT);
+        graphics.fill(centerX, centerY - 4, centerX + 1, centerY + 5, TEXT);
+        this.drawLabels(graphics, world, x0, y0, x1, y1);
+        this.drawHud(graphics, world, y1);
+        super.extractRenderState(graphics, mouseX, mouseY, a);
+    }
+
+    private void drawLabels(GuiGraphicsExtractor graphics, SideWorld world, int x0, int y0, int x1, int y1) {
+        Projection projection = new Projection();
+        projection.setupPerspective(SideViewRenderer.NEAR, SideViewRenderer.FAR, SideViewRenderer.FOV, x1 - x0, y1 - y0);
+        Matrix4f transform = projection.getMatrix(new Matrix4f()).mul(SideViewRenderer.view(this.yaw, this.pitch));
+        Vec3 eye = SideViewRenderer.eye(world);
+        for (SideWorld.Tracked tracked : world.entities()) {
+            if (!tracked.player()) {
+                continue;
+            }
+            String name = world.name(tracked);
+            if (name == null) {
+                continue;
+            }
+            Vec3 at = tracked.position();
+            Vector4f clip = transform.transform(new Vector4f((float) (at.x - eye.x), (float) (at.y + 2.1 - eye.y), (float) (at.z - eye.z), 1.0F));
+            if (clip.w <= 0) {
+                continue;
+            }
+            float ndcX = clip.x / clip.w;
+            float ndcY = clip.y / clip.w;
+            if (Math.abs(ndcX) > 1 || Math.abs(ndcY) > 1) {
+                continue;
+            }
+            int screenX = x0 + Math.round((ndcX * 0.5F + 0.5F) * (x1 - x0));
+            int screenY = y0 + Math.round((0.5F - ndcY * 0.5F) * (y1 - y0));
+            String label = String.format(Locale.ROOT, "%s %.0fm", name, at.distanceTo(world.self()));
+            int labelWidth = this.font.width(label);
+            graphics.fill(screenX - labelWidth / 2 - 2, screenY - 1, screenX + labelWidth / 2 + 2, screenY + 9, 0x80000000);
+            graphics.text(this.font, label, screenX - labelWidth / 2, screenY, PLAYER_LABEL);
+        }
+    }
+
+    private void drawHud(GuiGraphicsExtractor graphics, SideWorld world, int top) {
+        SideInventory inventory = world.inventory();
+        int hotbarWidth = SLOT * 9;
+        int left = (this.width - hotbarWidth) / 2;
+        int y = top + (HUD_HEIGHT - SLOT) / 2;
+        for (int column = 0; column < 9; column++) {
+            int slotX = left + column * SLOT;
+            boolean selected = column == inventory.selected();
+            graphics.fill(slotX, y, slotX + SLOT - 2, y + SLOT - 2, selected ? SELECTED_SLOT : SLOT_BACKGROUND);
+            graphics.fill(slotX + 1, y + 1, slotX + SLOT - 3, y + SLOT - 3, SLOT_BACKGROUND);
+            ItemStack stack = inventory.slot(SideInventory.HOTBAR_START + column);
+            if (!stack.isEmpty()) {
+                graphics.item(stack, slotX + 1, y + 1);
+                graphics.itemDecorations(this.font, stack, slotX + 1, y + 1);
+            }
+        }
+        Vec3 at = world.self();
+        Component health = Component.translatable("lucidity.side_view.health", String.format(Locale.ROOT, "%.1f", world.health()), world.food());
+        graphics.text(this.font, world.dead() ? Component.translatable("lucidity.side_view.dead") : health, MARGIN, y + 5,
+                world.dead() || world.health() <= 6 ? LOW_HEALTH : TEXT);
+        String position = String.format(Locale.ROOT, "%.1f %.1f %.1f", at.x, at.y, at.z);
+        graphics.text(this.font, position, this.width - MARGIN - this.font.width(position), y + 5, MUTED);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public void onClose() {
+        this.minecraft.gui.setScreen(this.parent);
+    }
+}

@@ -14,6 +14,7 @@ import ml.mypals.lucidity.features.multiServerChat.MultiServerChat;
 import ml.mypals.lucidity.features.multiServerChat.SideInventory;
 import ml.mypals.lucidity.features.multiServerChat.SideServer;
 import ml.mypals.lucidity.features.multiServerChat.SideTerrain;
+import ml.mypals.lucidity.features.multiServerChat.SideViewBridge;
 import ml.mypals.lucidity.features.multiServerChat.SideWorld;
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import net.minecraft.ChatFormatting;
@@ -169,8 +170,15 @@ public final class MultiServerChatPanel {
 
         String switchLabel = text("switch");
         int switchWidth = this.screen.getStringWidth(switchLabel) + 10;
-        this.screen.addButton(new ButtonGeneric(this.toggle.getX() - switchWidth - 2, this.y, switchWidth, BUTTON_HEIGHT, switchLabel, text("switch_hint")),
+        int switchX = this.toggle.getX() - switchWidth - 2;
+        this.screen.addButton(new ButtonGeneric(switchX, this.y, switchWidth, BUTTON_HEIGHT, switchLabel, text("switch_hint")),
                 (button, mouseButton) -> MultiServerChat.switchTo(server));
+        if (SideViewBridge.available()) {
+            String viewLabel = text("view_3d");
+            int viewWidth = this.screen.getStringWidth(viewLabel) + 10;
+            this.screen.addButton(new ButtonGeneric(switchX - viewWidth - 2, this.y, viewWidth, BUTTON_HEIGHT, viewLabel, text("view_3d_hint")),
+                    (button, mouseButton) -> SideViewBridge.open(server));
+        }
 
         this.vitalsY = this.y + BUTTON_HEIGHT + 4 + LINE * 3;
         String respawnLabel = text("respawn");

@@ -8,6 +8,7 @@ import ml.mypals.lucidity.features.blockGlow.GlowColorOverrides;
 import ml.mypals.lucidity.features.blockGlow.GlowMeshes;
 import ml.mypals.lucidity.features.imageRender.ImageRenderManager;
 import ml.mypals.lucidity.features.multiServerChat.MultiServerChat;
+import ml.mypals.lucidity.features.multiServerChat.SideViewBridge;
 import ml.mypals.lucidity.features.tisMicroTiminghighlight.MicrotimingKeyWorldTracker;
 import ml.mypals.lucidity.features.undoRedo.UndoRedoManager;
 import ml.mypals.lucidity.features.visualizers.VisualizerManager;
@@ -88,6 +89,7 @@ public class Lucidity implements ModInitializer {
         ArrowCameraManager.init();
         BlockGlow.init();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> MultiServerChat.disconnectAll());
+        SideViewBridge.init();
 
         if (Boolean.getBoolean("lucidity.mixinAudit")) {
             net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(client -> {

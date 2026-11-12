@@ -80,6 +80,7 @@ import net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket;
 import net.minecraft.network.protocol.game.ServerboundChatPacket;
 import net.minecraft.network.protocol.game.ServerboundChatSessionUpdatePacket;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundConfigurationAcknowledgedPacket;
 import net.minecraft.network.protocol.login.ClientLoginPacketListener;
 import net.minecraft.network.protocol.login.ClientboundCustomQueryPacket;
@@ -386,6 +387,12 @@ final class SideSession implements InvocationHandler {
         this.send(new ServerboundChatSessionUpdatePacket(this.chatSession.asRemote().asData()));
     }
 
+    void look(float yaw, float pitch) {
+        this.position = new PositionMoveRotation(this.position.position(), this.position.deltaMovement(), yaw, pitch);
+        this.world.rotate(yaw, pitch);
+        this.send(new ServerboundMovePlayerPacket.Rot(yaw, pitch, true, false));
+    }
+
     void respawn() {
         this.send(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
     }
@@ -672,6 +679,7 @@ final class SideSession implements InvocationHandler {
     private void handleTeleport(ClientboundPlayerPositionPacket packet) {
         this.position = PositionMoveRotation.calculateAbsolute(this.position, packet.change(), packet.relatives());
         this.world.moveSelf(this.position.position());
+        this.world.rotate(this.position.yRot(), this.position.xRot());
         //? if >=26.3 {
         /*Vec3 at = this.position.position();
         this.send(new ServerboundAcceptTeleportationPacket(packet.id(), at.x, at.y, at.z, this.position.yRot(), this.position.xRot()));

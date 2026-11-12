@@ -109,6 +109,8 @@ public final class SideWorld {
     private volatile @Nullable Component deathMessage;
     private volatile @Nullable ResourceKey<Level> dimension;
     private volatile Vec3 self = Vec3.ZERO;
+    private volatile float yaw;
+    private volatile float pitch;
     private long lastDamageAlert;
 
     SideWorld(SideServer server, Consumer<Packet<?>> sender, Supplier<float[]> rotation) {
@@ -167,6 +169,19 @@ public final class SideWorld {
 
     void moveSelf(Vec3 position) {
         this.self = position;
+    }
+
+    void rotate(float yaw, float pitch) {
+        this.yaw = yaw;
+        this.pitch = pitch;
+    }
+
+    public float yaw() {
+        return this.yaw;
+    }
+
+    public float pitch() {
+        return this.pitch;
     }
 
     void handle(Packet<?> packet) {
