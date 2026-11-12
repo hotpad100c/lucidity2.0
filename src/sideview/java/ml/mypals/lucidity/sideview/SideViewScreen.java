@@ -21,8 +21,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.lwjgl.sdl.SDLMouse;
+import org.lwjgl.system.MemoryStack;
 import org.joml.Vector4f;
 
+import java.nio.FloatBuffer;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -51,8 +54,6 @@ final class SideViewScreen extends Screen {
     private final SideInteraction interaction;
     private final Set<KeyMapping> held = new HashSet<>();
     private boolean captured;
-    private double lastMouseX = Double.NaN;
-    private double lastMouseY = Double.NaN;
     private int viewX0;
     private int viewY0;
     private int viewX1;
@@ -86,8 +87,26 @@ final class SideViewScreen extends Screen {
         Window window = this.minecraft.getWindow();
         InputConstants.grabMouse(window, window.getScreenWidth() / 2.0, window.getScreenHeight() / 2.0);
         this.captured = true;
-        this.lastMouseX = Double.NaN;
-        this.lastMouseY = Double.NaN;
+        this.relativeMotion();
+    }
+
+    private float[] relativeMotion() {
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            FloatBuffer x = stack.mallocFloat(1);
+            FloatBuffer y = stack.mallocFloat(1);
+            SDLMouse.SDL_GetRelativeMouseState(x, y);
+            return new float[]{x.get(0), y.get(0)};
+        }
+    }
+
+    private void turnFromMouse() {
+        float[] motion = this.relativeMotion();
+        if (motion[0] == 0 && motion[1] == 0) {
+            return;
+        }
+        double sensitivity = this.minecraft.options.sensitivity().get() * 0.6 + 0.2;
+        double factor = sensitivity * sensitivity * sensitivity * 8.0 * 0.15;
+        this.turn((float) (motion[0] * factor), (float) (motion[1] * factor));
     }
 
     private void release() {
@@ -98,21 +117,6 @@ final class SideViewScreen extends Screen {
         InputConstants.releaseMouse(window, window.getScreenWidth() / 2.0, window.getScreenHeight() / 2.0);
         this.captured = false;
         this.interaction.release();
-    }
-
-    @Override
-    public void mouseMoved(double mouseX, double mouseY) {
-        if (!this.captured) {
-            return;
-        }
-        if (!Double.isNaN(this.lastMouseX)) {
-            double scale = this.minecraft.getWindow().getGuiScale();
-            double sensitivity = this.minecraft.options.sensitivity().get() * 0.6 + 0.2;
-            double factor = sensitivity * sensitivity * sensitivity * 8.0 * 0.15 * scale;
-            this.turn((float) ((mouseX - this.lastMouseX) * factor), (float) ((mouseY - this.lastMouseY) * factor));
-        }
-        this.lastMouseX = mouseX;
-        this.lastMouseY = mouseY;
     }
 
     private void turn(float yawDelta, float pitchDelta) {
@@ -256,6 +260,9 @@ final class SideViewScreen extends Screen {
         int y0 = TOP;
         int x1 = this.width - MARGIN;
         int y1 = this.height - HUD_HEIGHT;
+        if (this.captured) {
+            this.turnFromMouse();
+        }
         this.viewX0 = x0;
         this.viewY0 = y0;
         this.viewX1 = x1;
