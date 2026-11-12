@@ -234,10 +234,7 @@ final class SideViewScreen extends Screen {
     public void removed() {
         this.release();
         this.held.clear();
-        SideWorld world = this.server.world();
-        if (world != null) {
-            this.movement.tick(world, this.yaw, this.pitch, this.input());
-        }
+        this.server.input(Input.EMPTY);
     }
 
     @Override

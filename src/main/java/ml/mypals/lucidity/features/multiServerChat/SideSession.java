@@ -80,6 +80,9 @@ import net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket;
 import net.minecraft.network.protocol.game.ServerboundChatPacket;
 import net.minecraft.network.protocol.game.ServerboundChatSessionUpdatePacket;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.world.entity.player.Input;
@@ -360,6 +363,9 @@ final class SideSession implements InvocationHandler {
             connection.handleDisconnection();
         }
         this.tickChatSession();
+        if (this.online()) {
+            this.send(ServerboundClientTickEndPacket.INSTANCE);
+        }
         this.traffic.mainThreadNanos.add(System.nanoTime() - start);
     }
 
@@ -531,7 +537,12 @@ final class SideSession implements InvocationHandler {
             case ClientboundCommandsPacket p -> this.handleCommands(p);
             case ClientboundPlayerPositionPacket p -> this.handleTeleport(p);
             case ClientboundStartConfigurationPacket p -> this.startConfiguration();
-            default -> this.world.handle(packet);
+            default -> {
+                this.world.handle(packet);
+                if (packet instanceof ClientboundRespawnPacket) {
+                    this.send(new ServerboundPlayerLoadedPacket());
+                }
+            }
         }
     }
 
@@ -634,6 +645,7 @@ final class SideSession implements InvocationHandler {
 
     private void handleLogin(ClientboundLoginPacket packet) {
         this.world.login(packet, this.registries);
+        this.send(new ServerboundPlayerLoadedPacket());
         synchronized (this.chatLock) {
             this.lastSeen = new LastSeenMessagesTracker(20);
         }
