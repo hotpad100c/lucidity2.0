@@ -162,11 +162,6 @@ public class LucidityLanguageGenerator {
                 "通过 ViaFabricPlus 连接 %s 服务器，可能不稳定"
         );
         languageProviderManager.addTranslation(
-                "lucidity.multi_server_chat.via_toast",
-                "%s: connecting to a %s server through ViaFabricPlus; this may be unstable",
-                "%s：通过 ViaFabricPlus 连接 %s 服务器，可能不稳定"
-        );
-        languageProviderManager.addTranslation(
                 "lucidity.multi_server_chat.gui.status.offline",
                 "Offline",
                 "离线"
@@ -250,6 +245,46 @@ public class LucidityLanguageGenerator {
                 "lucidity.multi_server_chat.gui.select_hint",
                 "Select a server on the left to chat. Click empty space to come back here.",
                 "在左侧选中服务器即可聊天，点击列表空白处回到这里。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.alert.damage",
+                "Took damage: %s → %s health",
+                "受到伤害：生命 %s → %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.alert.death",
+                "Died: %s",
+                "已死亡：%s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.alert.player",
+                "Player nearby: %s (%s m)",
+                "附近出现玩家：%s（%s 米）"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.vitals",
+                "Health %s | Food %s | %s | %s",
+                "生命 %s | 饥饿 %s | %s | %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.dead",
+                "Dead: %s",
+                "已死亡：%s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.respawn",
+                "Respawn",
+                "重生"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.switch",
+                "Switch here",
+                "切换过去"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.switch_hint",
+                "Leave the current world and join this server normally. A multiplayer server you leave becomes a side connection.",
+                "退出当前世界并正常进入这个服务器。离开的多人服务器会自动变成次连接。"
         );
         languageProviderManager.addTranslation(
                 "lucidity.multi_server_chat.gui.last_disconnect",

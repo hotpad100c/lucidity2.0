@@ -11,6 +11,13 @@ import ml.mypals.lucidity.mixin.features.multiServerChat.ChatComponentAccessor;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ServerList;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.multiplayer.chat.GuiMessageSource;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag;
@@ -29,12 +36,15 @@ public final class MultiServerChat {
     private static final int TAG_COLOR = 0x55AAFF;
     private static final int TOAST_MILLIS = 5000;
     private static final int TOAST_TEXT_LENGTH = 80;
+    private static final int RECONNECT_DELAY_TICKS = 40;
 
     private static final List<SideServer> SERVER_LIST = new ArrayList<>();
     private static final List<GuiMessage> MAIN_MESSAGES = new ArrayList<>();
     private static @Nullable SideServer viewing;
     private static @Nullable SideServer openInPanel;
     private static boolean delivering;
+    private static @Nullable SideServer pendingConnect;
+    private static int pendingTicks;
 
     private MultiServerChat() {
     }
@@ -98,6 +108,10 @@ public final class MultiServerChat {
     }
 
     public static void tick() {
+        if (pendingConnect != null && --pendingTicks <= 0) {
+            pendingConnect.connect();
+            pendingConnect = null;
+        }
         for (SideServer server : List.copyOf(SERVER_LIST)) {
             server.tick();
         }
@@ -182,8 +196,36 @@ public final class MultiServerChat {
     }
 
     static void warnTranslated(SideServer server, String version) {
-        append(server, Component.translatable("lucidity.multi_server_chat.via_warning", version).withStyle(ChatFormatting.GOLD), false);
-        InfoUtils.showInGameMessage(Message.MessageType.WARNING, TOAST_MILLIS, "lucidity.multi_server_chat.via_toast", server.name(), version);
+        alert(server, Message.MessageType.WARNING, "lucidity.multi_server_chat.via_warning", version);
+    }
+
+    static void alert(SideServer server, Message.MessageType type, String key, Object... args) {
+        Component text = Component.translatable(key, args).withStyle(type == Message.MessageType.ERROR ? ChatFormatting.RED : ChatFormatting.GOLD);
+        append(server, text, false);
+        InfoUtils.showInGameMessage(type, TOAST_MILLIS, "lucidity.multi_server_chat.toast", server.name(), text.getString());
+    }
+
+    public static void switchTo(SideServer target) {
+        Minecraft minecraft = Minecraft.getInstance();
+        ServerData current = minecraft.level != null && !minecraft.isLocalServer() ? minecraft.getCurrentServer() : null;
+        target.disconnect();
+        if (minecraft.level != null) {
+            minecraft.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE);
+        }
+        if (current != null && !current.isRealm() && !current.ip.equalsIgnoreCase(target.address())) {
+            add(current.ip, current.name);
+            pendingConnect = find(current.ip);
+            pendingTicks = RECONNECT_DELAY_TICKS;
+        }
+        ConnectScreen.startConnecting(new JoinMultiplayerScreen(new TitleScreen()), minecraft,
+                ServerAddress.parseString(target.address()), serverData(target), false, null);
+    }
+
+    private static ServerData serverData(SideServer server) {
+        ServerList list = new ServerList(Minecraft.getInstance());
+        list.load();
+        ServerData data = list.get(server.address());
+        return data != null ? data : new ServerData(server.name(), server.address(), ServerData.Type.OTHER);
     }
 
     static void onSessionEnded(SideServer server, Component reason) {

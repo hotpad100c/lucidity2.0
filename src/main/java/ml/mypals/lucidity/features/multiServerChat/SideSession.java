@@ -79,6 +79,7 @@ import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundChatCommandSignedPacket;
 import net.minecraft.network.protocol.game.ServerboundChatPacket;
 import net.minecraft.network.protocol.game.ServerboundChatSessionUpdatePacket;
+import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundConfigurationAcknowledgedPacket;
 import net.minecraft.network.protocol.login.ClientLoginPacketListener;
 import net.minecraft.network.protocol.login.ClientboundCustomQueryPacket;
@@ -177,6 +178,7 @@ final class SideSession implements InvocationHandler {
 
     final TrafficMeter traffic = new TrafficMeter();
     final PlayPacketFilter filter = new PlayPacketFilter();
+    final SideWorld world;
     private final SideServer server;
     private final String address;
     private final boolean transferred;
@@ -202,6 +204,7 @@ final class SideSession implements InvocationHandler {
 
     SideSession(SideServer server, String address, boolean transferred) {
         this.server = server;
+        this.world = new SideWorld(server);
         this.address = address;
         this.transferred = transferred;
     }
@@ -209,7 +212,7 @@ final class SideSession implements InvocationHandler {
     private static IntSet playPacketIds() {
         IntSet ids = new IntOpenHashSet();
         GameProtocols.CLIENTBOUND_TEMPLATE.details().listPackets((type, id) -> {
-            if (PLAY_PACKETS.contains(type)) {
+            if (PLAY_PACKETS.contains(type) || SideWorld.PACKETS.contains(type)) {
                 ids.add(id);
             }
         });
@@ -383,6 +386,10 @@ final class SideSession implements InvocationHandler {
         this.send(new ServerboundChatSessionUpdatePacket(this.chatSession.asRemote().asData()));
     }
 
+    void respawn() {
+        this.send(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
+    }
+
     void sendChat(String content) {
         Instant timeStamp = Instant.now();
         long salt = Crypt.SaltSupplier.getLong();
@@ -495,7 +502,7 @@ final class SideSession implements InvocationHandler {
             case ClientboundUpdateEnabledFeaturesPacket p -> this.enabledFeatures = FeatureFlags.REGISTRY.fromNames(p.features());
             case ClientboundCodeOfConductPacket p -> this.handleCodeOfConduct(p.codeOfConduct());
             case ClientboundFinishConfigurationPacket p -> this.finishConfiguration();
-            case ClientboundLoginPacket p -> this.handleLogin();
+            case ClientboundLoginPacket p -> this.handleLogin(p);
             case ClientboundSystemChatPacket p -> {
                 if (!p.overlay()) {
                     this.deliver(p.content(), false);
@@ -506,8 +513,7 @@ final class SideSession implements InvocationHandler {
             case ClientboundCommandsPacket p -> this.handleCommands(p);
             case ClientboundPlayerPositionPacket p -> this.handleTeleport(p);
             case ClientboundStartConfigurationPacket p -> this.startConfiguration();
-            default -> {
-            }
+            default -> this.world.handle(packet);
         }
     }
 
@@ -608,7 +614,8 @@ final class SideSession implements InvocationHandler {
         this.connection.setupOutboundProtocol(ConfigurationProtocols.SERVERBOUND);
     }
 
-    private void handleLogin() {
+    private void handleLogin(ClientboundLoginPacket packet) {
+        this.world.login(packet);
         synchronized (this.chatLock) {
             this.lastSeen = new LastSeenMessagesTracker(20);
         }
@@ -664,6 +671,7 @@ final class SideSession implements InvocationHandler {
 
     private void handleTeleport(ClientboundPlayerPositionPacket packet) {
         this.position = PositionMoveRotation.calculateAbsolute(this.position, packet.change(), packet.relatives());
+        this.world.moveSelf(this.position.position());
         //? if >=26.3 {
         /*Vec3 at = this.position.position();
         this.send(new ServerboundAcceptTeleportationPacket(packet.id(), at.x, at.y, at.z, this.position.yRot(), this.position.xRot()));

@@ -75,6 +75,18 @@ public final class SideServer {
         return session != null && session.translated();
     }
 
+    public @Nullable SideWorld world() {
+        SideSession session = this.session;
+        return session != null && session.phase() == SideSession.Phase.PLAY ? session.world : null;
+    }
+
+    public void respawn() {
+        SideSession session = this.session;
+        if (session != null && session.online()) {
+            session.respawn();
+        }
+    }
+
     public @Nullable Component lastDisconnect() {
         return this.lastDisconnect;
     }

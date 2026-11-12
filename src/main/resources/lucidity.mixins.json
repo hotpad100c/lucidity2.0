@@ -59,6 +59,7 @@
     "features.multiServerChat.ChatComponentAccessor",
     "features.multiServerChat.ChatComponentMixin",
     "features.multiServerChat.ChatScreenMixin",
+    "features.multiServerChat.ClientboundMoveEntityPacketAccessor",
     "features.fallingBlockPreview.FallingBlockEntityRendererMixin",
     "features.imageRendeing.TextureManagerMixin",
     "features.invisibleAlphaOverride.LivingEntityRendererMixin",

@@ -12,6 +12,7 @@ import fi.dy.masa.malilib.render.RenderUtils;
 import fi.dy.masa.malilib.util.StringUtils;
 import ml.mypals.lucidity.features.multiServerChat.MultiServerChat;
 import ml.mypals.lucidity.features.multiServerChat.SideServer;
+import ml.mypals.lucidity.features.multiServerChat.SideWorld;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.CharacterEvent;
@@ -21,6 +22,7 @@ import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -40,6 +42,13 @@ public final class MultiServerChatPanel {
     private static final int ERROR_COLOR = 0xFFE07070;
     private static final int SEPARATOR_COLOR = 0xFF3A3A3A;
     private static final int MESSAGE_BACKGROUND = 0x60000000;
+    private static final int RADAR_MAX_SIZE = 96;
+    private static final int RADAR_RANGE = 32;
+    private static final int RADAR_GRID_COLOR = 0x40FFFFFF;
+    private static final int RADAR_PLAYER_COLOR = 0xFFFFD040;
+    private static final int RADAR_HOSTILE_COLOR = 0xFFE05050;
+    private static final int RADAR_OTHER_COLOR = 0xFF909090;
+    private static final float LOW_HEALTH = 6;
 
     private static @Nullable String selectedAddress;
     private static String addDraft = "";
@@ -49,6 +58,9 @@ public final class MultiServerChatPanel {
     private final Runnable refreshList;
     private @Nullable TextFieldWrapper<GuiTextFieldGeneric> field;
     private @Nullable ButtonGeneric toggle;
+    private @Nullable ButtonGeneric respawn;
+    private int vitalsY;
+    private int radarSize;
     private @Nullable SideServer shown;
     private boolean active;
     private int x;
@@ -132,9 +144,21 @@ public final class MultiServerChatPanel {
             this.refresh();
         });
 
-        this.messagesTop = this.y + BUTTON_HEIGHT + 4 + LINE * 3 + 2;
+        String switchLabel = text("switch");
+        int switchWidth = this.screen.getStringWidth(switchLabel) + 10;
+        this.screen.addButton(new ButtonGeneric(this.toggle.getX() - switchWidth - 2, this.y, switchWidth, BUTTON_HEIGHT, switchLabel, text("switch_hint")),
+                (button, mouseButton) -> MultiServerChat.switchTo(server));
+
+        this.vitalsY = this.y + BUTTON_HEIGHT + 4 + LINE * 3;
+        String respawnLabel = text("respawn");
+        int respawnWidth = this.screen.getStringWidth(respawnLabel) + 10;
+        this.respawn = new ButtonGeneric(right - respawnWidth, this.vitalsY - 2, respawnWidth, LINE + 1, respawnLabel);
+        this.screen.addButton(this.respawn, (button, mouseButton) -> server.respawn());
+
+        this.messagesTop = this.vitalsY + LINE + 2;
         int inputY = this.y + this.height - FIELD_HEIGHT - 2;
         this.messagesBottom = inputY - 4;
+        this.radarSize = Math.max(0, Math.min(RADAR_MAX_SIZE, Math.min(this.messagesBottom - this.messagesTop, this.width / 3)));
         String send = text("send");
         int sendWidth = this.screen.getStringWidth(send) + 10;
         GuiTextFieldGeneric input = new GuiTextFieldGeneric(this.x, inputY + 1, this.width - sendWidth - 2, FIELD_HEIGHT, this.screen.font);
@@ -190,6 +214,8 @@ public final class MultiServerChatPanel {
         this.active = false;
         this.field = null;
         this.toggle = null;
+        this.respawn = null;
+        this.radarSize = 0;
         this.shown = null;
     }
 
@@ -300,7 +326,18 @@ public final class MultiServerChatPanel {
                     stats.totalDropped(), bytes(stats.totalDroppedBytes())));
         }
 
-        RenderUtils.drawRect(ctx, this.x, this.messagesTop, this.width, this.messagesBottom - this.messagesTop, MESSAGE_BACKGROUND);
+        SideWorld world = server.world();
+        if (this.respawn != null) {
+            this.respawn.setEnabled(world != null && world.dead());
+        }
+        if (world != null) {
+            this.drawVitals(ctx, world);
+        }
+        if (this.radarSize > 0) {
+            this.drawRadar(ctx, world, this.x + this.width - this.radarSize, this.messagesTop);
+        }
+
+        RenderUtils.drawRect(ctx, this.x, this.messagesTop, this.messagesWidth(), this.messagesBottom - this.messagesTop, MESSAGE_BACKGROUND);
         List<Line> lines = this.messageLines(server);
         int visible = Math.max(1, (this.messagesBottom - this.messagesTop - 4) / LINE);
         this.scroll = Math.clamp(this.scroll, 0, Math.max(0, lines.size() - visible));
@@ -315,8 +352,62 @@ public final class MultiServerChatPanel {
     private record Line(FormattedCharSequence text, int color) {
     }
 
+    private int messagesWidth() {
+        return this.radarSize > 0 ? this.width - this.radarSize - 4 : this.width;
+    }
+
+    private void drawVitals(GuiContext ctx, SideWorld world) {
+        int room = this.respawn != null ? this.respawn.getX() - 4 - this.x : this.width;
+        if (world.dead()) {
+            Component message = world.deathMessage();
+            String text = text("dead", message != null ? message.getString() : "");
+            this.screen.drawString(ctx, this.fit(text, room), this.x, this.vitalsY, ERROR_COLOR);
+            return;
+        }
+        Vec3 at = world.self();
+        String dimension = world.dimension() != null ? world.dimension().identifier().getPath() : "?";
+        String text = text("vitals", decimal(world.health()), world.food(),
+                String.format(Locale.ROOT, "%.0f, %.0f, %.0f", at.x, at.y, at.z), dimension);
+        this.screen.drawString(ctx, this.fit(text, room), this.x, this.vitalsY, world.health() <= LOW_HEALTH ? ERROR_COLOR : TEXT_COLOR);
+    }
+
+    private void drawRadar(GuiContext ctx, @Nullable SideWorld world, int left, int top) {
+        int size = this.radarSize;
+        RenderUtils.drawRect(ctx, left, top, size, size, MESSAGE_BACKGROUND);
+        int center = size / 2;
+        RenderUtils.drawRect(ctx, left + center, top + 2, 1, size - 4, RADAR_GRID_COLOR);
+        RenderUtils.drawRect(ctx, left + 2, top + center, size - 4, 1, RADAR_GRID_COLOR);
+        this.screen.drawString(ctx, "N", left + center + 3, top + 2, MUTED_COLOR);
+        this.screen.drawString(ctx, RADAR_RANGE + "m", left + 3, top + size - LINE, MUTED_COLOR);
+        if (world == null) {
+            return;
+        }
+        double scale = (center - 3) / (double) RADAR_RANGE;
+        Vec3 self = world.self();
+        List<String> labels = new ArrayList<>();
+        for (SideWorld.Tracked tracked : world.entities()) {
+            double dx = tracked.position().x - self.x;
+            double dz = tracked.position().z - self.z;
+            if (Math.abs(dx) > RADAR_RANGE || Math.abs(dz) > RADAR_RANGE) {
+                continue;
+            }
+            int px = left + center + (int) Math.round(dx * scale);
+            int pz = top + center + (int) Math.round(dz * scale);
+            int color = tracked.player() ? RADAR_PLAYER_COLOR : tracked.hostile() ? RADAR_HOSTILE_COLOR : RADAR_OTHER_COLOR;
+            RenderUtils.drawRect(ctx, px - 1, pz - 1, 3, 3, color);
+            if (tracked.player()) {
+                String name = world.name(tracked);
+                if (name != null && !labels.contains(name)) {
+                    labels.add(name);
+                    this.screen.drawString(ctx, this.fit(name, size / 2), Math.min(px + 3, left + size - 10), pz - 4, RADAR_PLAYER_COLOR);
+                }
+            }
+        }
+        RenderUtils.drawRect(ctx, left + center - 1, top + center - 1, 3, 3, TITLE_COLOR);
+    }
+
     private List<Line> messageLines(SideServer server) {
-        int wrap = Math.max(20, this.width - 6);
+        int wrap = Math.max(20, this.messagesWidth() - 6);
         List<Line> lines = new ArrayList<>();
         List<GuiMessage> history = server.history();
         for (int index = history.size() - 1; index >= 0; index--) {
@@ -341,7 +432,7 @@ public final class MultiServerChatPanel {
     }
 
     public boolean onMouseScrolled(double mouseX, double mouseY, double amount) {
-        if (!this.active || this.shown == null || amount == 0 || mouseX < this.x || mouseX >= this.x + this.width
+        if (!this.active || this.shown == null || amount == 0 || mouseX < this.x || mouseX >= this.x + this.messagesWidth()
                 || mouseY < this.messagesTop || mouseY >= this.messagesBottom) {
             return false;
         }

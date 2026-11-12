@@ -1,0 +1,249 @@
+package ml.mypals.lucidity.features.multiServerChat;
+
+import fi.dy.masa.malilib.gui.Message;
+import ml.mypals.lucidity.mixin.features.multiServerChat.ClientboundMoveEntityPacketAccessor;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketType;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket;
+import net.minecraft.network.protocol.game.ClientboundLoginPacket;
+import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
+import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
+import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
+import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
+import net.minecraft.network.protocol.game.GamePacketTypes;
+import net.minecraft.network.protocol.game.VecDeltaCodec;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.PositionMoveRotation;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Collection;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+public final class SideWorld {
+    static final Set<PacketType<?>> PACKETS = Set.of(
+            GamePacketTypes.CLIENTBOUND_SET_HEALTH,
+            GamePacketTypes.CLIENTBOUND_PLAYER_COMBAT_KILL,
+            GamePacketTypes.CLIENTBOUND_RESPAWN,
+            GamePacketTypes.CLIENTBOUND_PLAYER_INFO_UPDATE,
+            GamePacketTypes.CLIENTBOUND_PLAYER_INFO_REMOVE,
+            GamePacketTypes.CLIENTBOUND_ADD_ENTITY,
+            GamePacketTypes.CLIENTBOUND_REMOVE_ENTITIES,
+            GamePacketTypes.CLIENTBOUND_TELEPORT_ENTITY,
+            GamePacketTypes.CLIENTBOUND_ENTITY_POSITION_SYNC,
+            GamePacketTypes.CLIENTBOUND_MOVE_ENTITY_POS,
+            GamePacketTypes.CLIENTBOUND_MOVE_ENTITY_POS_ROT
+    );
+    private static final long DAMAGE_ALERT_MILLIS = 3000;
+
+    public static final class Tracked {
+        private final int id;
+        private final @Nullable UUID uuid;
+        private final EntityType<?> type;
+        private final VecDeltaCodec codec = new VecDeltaCodec();
+        private volatile Vec3 position;
+
+        private Tracked(int id, @Nullable UUID uuid, EntityType<?> type, Vec3 position) {
+            this.id = id;
+            this.uuid = uuid;
+            this.type = type;
+            this.move(position);
+        }
+
+        private void move(Vec3 position) {
+            this.codec.setBase(position);
+            this.position = position;
+        }
+
+        public EntityType<?> type() {
+            return this.type;
+        }
+
+        public Vec3 position() {
+            return this.position;
+        }
+
+        public boolean player() {
+            //? if >=26.2 {
+            /*return this.type == net.minecraft.world.entity.EntityTypes.PLAYER;
+            *///?} else {
+            return this.type == EntityType.PLAYER;
+            //?}
+        }
+
+        public boolean hostile() {
+            return this.type.getCategory() == MobCategory.MONSTER;
+        }
+    }
+
+    private final SideServer server;
+    private final Map<Integer, Tracked> entities = new ConcurrentHashMap<>();
+    private final Map<UUID, String> playerNames = new ConcurrentHashMap<>();
+    private volatile int playerId = -1;
+    private volatile float health = 20;
+    private volatile int food = 20;
+    private volatile boolean dead;
+    private volatile @Nullable Component deathMessage;
+    private volatile @Nullable ResourceKey<Level> dimension;
+    private volatile Vec3 self = Vec3.ZERO;
+    private long lastDamageAlert;
+
+    SideWorld(SideServer server) {
+        this.server = server;
+    }
+
+    public float health() {
+        return this.health;
+    }
+
+    public int food() {
+        return this.food;
+    }
+
+    public boolean dead() {
+        return this.dead;
+    }
+
+    public @Nullable Component deathMessage() {
+        return this.deathMessage;
+    }
+
+    public @Nullable ResourceKey<Level> dimension() {
+        return this.dimension;
+    }
+
+    public Vec3 self() {
+        return this.self;
+    }
+
+    public Collection<Tracked> entities() {
+        return this.entities.values();
+    }
+
+    public @Nullable String name(Tracked tracked) {
+        return tracked.uuid == null ? null : this.playerNames.get(tracked.uuid);
+    }
+
+    void login(ClientboundLoginPacket packet) {
+        this.playerId = packet.playerId();
+        this.dimension = packet.commonPlayerSpawnInfo().dimension();
+        this.entities.clear();
+        this.dead = false;
+    }
+
+    void moveSelf(Vec3 position) {
+        this.self = position;
+    }
+
+    void handle(Packet<?> packet) {
+        switch (packet) {
+            case ClientboundSetHealthPacket p -> this.setHealth(p.getHealth(), p.getFood());
+            case ClientboundPlayerCombatKillPacket p -> {
+                if (p.playerId() == this.playerId) {
+                    this.dead = true;
+                    this.deathMessage = p.message();
+                    this.alert(Message.MessageType.ERROR, "death", p.message().getString());
+                }
+            }
+            case ClientboundRespawnPacket p -> {
+                this.dimension = p.commonPlayerSpawnInfo().dimension();
+                this.entities.clear();
+                this.dead = false;
+            }
+            case ClientboundPlayerInfoUpdatePacket p -> {
+                for (ClientboundPlayerInfoUpdatePacket.Entry entry : p.newEntries()) {
+                    if (entry.profile() != null) {
+                        this.playerNames.put(entry.profileId(), entry.profile().name());
+                    }
+                }
+            }
+            case ClientboundPlayerInfoRemovePacket p -> p.profileIds().forEach(this.playerNames::remove);
+            case ClientboundAddEntityPacket p -> this.addEntity(p);
+            case ClientboundRemoveEntitiesPacket p -> {
+                //? if >=26.3 {
+                /*p.entityIds().forEach(this.entities::remove);
+                *///?} else {
+                p.getEntityIds().forEach(this.entities::remove);
+                //?}
+            }
+            case ClientboundTeleportEntityPacket p -> {
+                Tracked tracked = this.entities.get(p.id());
+                if (tracked != null) {
+                    PositionMoveRotation current = new PositionMoveRotation(tracked.position, Vec3.ZERO, 0, 0);
+                    tracked.move(PositionMoveRotation.calculateAbsolute(current, p.change(), p.relatives()).position());
+                }
+            }
+            case ClientboundEntityPositionSyncPacket p -> {
+                Tracked tracked = this.entities.get(p.id());
+                if (tracked != null) {
+                    //? if >=26.3 {
+                    /*tracked.move(p.position().endPosition());
+                    *///?} else {
+                    tracked.move(p.values().position());
+                    //?}
+                }
+            }
+            case ClientboundMoveEntityPacket p -> {
+                Tracked tracked = this.entities.get(((ClientboundMoveEntityPacketAccessor) p).lucidity$entityId());
+                if (tracked != null && p.hasPosition()) {
+                    //? if >=26.3 {
+                    /*tracked.move(p.getPositionDelta().decode(tracked.codec).endPosition());
+                    *///?} else {
+                    tracked.move(tracked.codec.decode(p.getXa(), p.getYa(), p.getZa()));
+                    //?}
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    private void setHealth(float health, int food) {
+        float previous = this.health;
+        this.health = health;
+        this.food = food;
+        if (health > 0) {
+            this.dead = false;
+        }
+        long now = System.currentTimeMillis();
+        if (health < previous && health > 0 && now - this.lastDamageAlert >= DAMAGE_ALERT_MILLIS) {
+            this.lastDamageAlert = now;
+            this.alert(Message.MessageType.WARNING, "damage", format(previous), format(health));
+        }
+    }
+
+    private void addEntity(ClientboundAddEntityPacket packet) {
+        if (packet.getId() == this.playerId) {
+            return;
+        }
+        Vec3 position = new Vec3(packet.getX(), packet.getY(), packet.getZ());
+        Tracked tracked = new Tracked(packet.getId(), packet.getUUID(), packet.getType(), position);
+        this.entities.put(packet.getId(), tracked);
+        if (tracked.player()) {
+            String name = this.playerNames.getOrDefault(packet.getUUID(), packet.getUUID().toString());
+            this.alert(Message.MessageType.WARNING, "player", name, format(position.distanceTo(this.self)));
+        }
+    }
+
+    private void alert(Message.MessageType type, String key, Object... args) {
+        Minecraft.getInstance().execute(() -> MultiServerChat.alert(this.server, type, "lucidity.multi_server_chat.alert." + key, args));
+    }
+
+    private static String format(double value) {
+        return String.format(Locale.ROOT, "%.1f", value);
+    }
+}
