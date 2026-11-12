@@ -204,7 +204,7 @@ final class SideSession implements InvocationHandler {
 
     SideSession(SideServer server, String address, boolean transferred) {
         this.server = server;
-        this.world = new SideWorld(server);
+        this.world = new SideWorld(server, this::send, () -> new float[]{this.position.yRot(), this.position.xRot()});
         this.address = address;
         this.transferred = transferred;
     }

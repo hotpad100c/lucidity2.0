@@ -383,7 +383,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         this.imagePanel.draw(ctx);
         this.shaderBypassPanel.draw(ctx);
         this.worldEaterPanel.draw(ctx, mouseX, mouseY);
-        this.multiServerChatPanel.draw(ctx);
+        this.multiServerChatPanel.draw(ctx, mouseX, mouseY);
     }
 
     @Override
@@ -401,7 +401,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
             this.imagePanel.commitUnlessEditing(click.x(), click.y());
             list.releaseFieldFocus();
         }
-        if (this.worldEaterPanel.onMouseClicked(click.x(), click.y()))
+        if (this.worldEaterPanel.onMouseClicked(click.x(), click.y()) || this.multiServerChatPanel.onMouseClicked(click))
         {
             return true;
         }

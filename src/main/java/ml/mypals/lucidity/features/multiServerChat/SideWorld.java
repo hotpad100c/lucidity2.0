@@ -33,9 +33,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public final class SideWorld {
-    static final Set<PacketType<?>> PACKETS = Set.of(
+    private static final Set<PacketType<?>> WORLD_PACKETS = Set.of(
             GamePacketTypes.CLIENTBOUND_SET_HEALTH,
             GamePacketTypes.CLIENTBOUND_PLAYER_COMBAT_KILL,
             GamePacketTypes.CLIENTBOUND_RESPAWN,
@@ -48,6 +52,7 @@ public final class SideWorld {
             GamePacketTypes.CLIENTBOUND_MOVE_ENTITY_POS,
             GamePacketTypes.CLIENTBOUND_MOVE_ENTITY_POS_ROT
     );
+    static final Set<PacketType<?>> PACKETS = Stream.concat(WORLD_PACKETS.stream(), SideInventory.PACKETS.stream()).collect(Collectors.toUnmodifiableSet());
     private static final long DAMAGE_ALERT_MILLIS = 3000;
 
     public static final class Tracked {
@@ -91,6 +96,7 @@ public final class SideWorld {
     }
 
     private final SideServer server;
+    private final SideInventory inventory;
     private final Map<Integer, Tracked> entities = new ConcurrentHashMap<>();
     private final Map<UUID, String> playerNames = new ConcurrentHashMap<>();
     private volatile int playerId = -1;
@@ -102,8 +108,13 @@ public final class SideWorld {
     private volatile Vec3 self = Vec3.ZERO;
     private long lastDamageAlert;
 
-    SideWorld(SideServer server) {
+    SideWorld(SideServer server, Consumer<Packet<?>> sender, Supplier<float[]> rotation) {
         this.server = server;
+        this.inventory = new SideInventory(sender, rotation);
+    }
+
+    public SideInventory inventory() {
+        return this.inventory;
     }
 
     public float health() {
@@ -207,8 +218,7 @@ public final class SideWorld {
                     //?}
                 }
             }
-            default -> {
-            }
+            default -> this.inventory.handle(packet);
         }
     }
 

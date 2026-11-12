@@ -287,6 +287,61 @@ public class LucidityLanguageGenerator {
                 "退出当前世界并正常进入这个服务器。离开的多人服务器会自动变成次连接。"
         );
         languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.show_inventory",
+                "Inventory",
+                "背包"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.show_chat",
+                "Chat",
+                "聊天"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.inventory_offline",
+                "Not in game on this server",
+                "不在这个服务器的游戏中"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.use",
+                "Use",
+                "使用"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.use_hint",
+                "Use the item in the selected hotbar slot: eat, drink, throw a pearl. Click a number under the hotbar to select a slot.",
+                "使用快捷栏选中格子的物品：吃、喝、扔珍珠。点击快捷栏下方的数字选择格子。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.swap_hands",
+                "Offhand",
+                "副手"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.swap_hands_hint",
+                "Swap the selected hotbar item with the offhand. Hover a slot and press F to swap that slot instead.",
+                "把快捷栏选中的物品和副手交换。鼠标悬停在格子上按 F 可以交换那一格。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.drop_one",
+                "Drop",
+                "丢一个"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.drop_one_hint",
+                "Drop one of the selected hotbar item. Hover a slot and press Q to drop from it, Ctrl+Q for the stack.",
+                "丢出快捷栏选中物品中的一个。鼠标悬停在格子上按 Q 丢那一格，Ctrl+Q 丢整组。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.drop_stack",
+                "Drop stack",
+                "丢一组"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.drop_stack_hint",
+                "Drop the whole selected hotbar stack.",
+                "丢出快捷栏选中的整组物品。"
+        );
+        languageProviderManager.addTranslation(
                 "lucidity.multi_server_chat.gui.last_disconnect",
                 "Last disconnect: %s",
                 "上次断开：%s"
