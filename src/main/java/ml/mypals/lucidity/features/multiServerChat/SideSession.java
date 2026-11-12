@@ -615,7 +615,7 @@ final class SideSession implements InvocationHandler {
     }
 
     private void handleLogin(ClientboundLoginPacket packet) {
-        this.world.login(packet);
+        this.world.login(packet, this.registries);
         synchronized (this.chatLock) {
             this.lastSeen = new LastSeenMessagesTracker(20);
         }

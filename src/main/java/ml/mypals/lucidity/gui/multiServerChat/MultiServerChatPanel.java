@@ -13,6 +13,7 @@ import fi.dy.masa.malilib.util.StringUtils;
 import ml.mypals.lucidity.features.multiServerChat.MultiServerChat;
 import ml.mypals.lucidity.features.multiServerChat.SideInventory;
 import ml.mypals.lucidity.features.multiServerChat.SideServer;
+import ml.mypals.lucidity.features.multiServerChat.SideTerrain;
 import ml.mypals.lucidity.features.multiServerChat.SideWorld;
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import net.minecraft.ChatFormatting;
@@ -26,6 +27,7 @@ import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
@@ -50,7 +52,7 @@ public final class MultiServerChatPanel {
     private static final int ERROR_COLOR = 0xFFE07070;
     private static final int SEPARATOR_COLOR = 0xFF3A3A3A;
     private static final int MESSAGE_BACKGROUND = 0x60000000;
-    private static final int RADAR_MAX_SIZE = 96;
+    private static final int RADAR_MAX_SIZE = 128;
     private static final int RADAR_RANGE = 32;
     private static final int RADAR_GRID_COLOR = 0x40FFFFFF;
     private static final int RADAR_PLAYER_COLOR = 0xFFFFD040;
@@ -450,25 +452,34 @@ public final class MultiServerChatPanel {
     private void drawRadar(GuiContext ctx, @Nullable SideWorld world, int left, int top) {
         int size = this.radarSize;
         RenderUtils.drawRect(ctx, left, top, size, size, MESSAGE_BACKGROUND);
-        int center = size / 2;
-        RenderUtils.drawRect(ctx, left + center, top + 2, 1, size - 4, RADAR_GRID_COLOR);
-        RenderUtils.drawRect(ctx, left + 2, top + center, size - 4, 1, RADAR_GRID_COLOR);
-        this.screen.drawString(ctx, "N", left + center + 3, top + 2, MUTED_COLOR);
+        int innerLeft = left + 2;
+        int innerTop = top + 2;
+        int inner = size - 4;
+        Vec3 self = world != null ? world.self() : Vec3.ZERO;
+        int originX = Mth.floor(self.x) - RADAR_RANGE;
+        int originZ = Mth.floor(self.z) - RADAR_RANGE;
+        double scale = inner / (RADAR_RANGE * 2.0);
+        int selfX = innerLeft + (int) ((self.x - originX) * scale);
+        int selfZ = innerTop + (int) ((self.z - originZ) * scale);
+        if (world != null && !world.terrain().empty()) {
+            this.drawTerrain(ctx.getGuiGraphics(), world.terrain(), originX, originZ, innerLeft, innerTop, scale);
+        }
+        RenderUtils.drawRect(ctx, selfX, innerTop, 1, inner, RADAR_GRID_COLOR);
+        RenderUtils.drawRect(ctx, innerLeft, selfZ, inner, 1, RADAR_GRID_COLOR);
+        this.screen.drawString(ctx, "N", selfX + 3, top + 2, MUTED_COLOR);
         this.screen.drawString(ctx, RADAR_RANGE + "m", left + 3, top + size - LINE, MUTED_COLOR);
         if (world == null) {
             return;
         }
-        double scale = (center - 3) / (double) RADAR_RANGE;
-        Vec3 self = world.self();
         List<String> labels = new ArrayList<>();
         for (SideWorld.Tracked tracked : world.entities()) {
-            double dx = tracked.position().x - self.x;
-            double dz = tracked.position().z - self.z;
-            if (Math.abs(dx) > RADAR_RANGE || Math.abs(dz) > RADAR_RANGE) {
+            double dx = tracked.position().x - originX;
+            double dz = tracked.position().z - originZ;
+            if (dx < 0 || dz < 0 || dx >= RADAR_RANGE * 2 || dz >= RADAR_RANGE * 2) {
                 continue;
             }
-            int px = left + center + (int) Math.round(dx * scale);
-            int pz = top + center + (int) Math.round(dz * scale);
+            int px = innerLeft + (int) (dx * scale);
+            int pz = innerTop + (int) (dz * scale);
             int color = tracked.player() ? RADAR_PLAYER_COLOR : tracked.hostile() ? RADAR_HOSTILE_COLOR : RADAR_OTHER_COLOR;
             RenderUtils.drawRect(ctx, px - 1, pz - 1, 3, 3, color);
             if (tracked.player()) {
@@ -479,7 +490,29 @@ public final class MultiServerChatPanel {
                 }
             }
         }
-        RenderUtils.drawRect(ctx, left + center - 1, top + center - 1, 3, 3, TITLE_COLOR);
+        RenderUtils.drawRect(ctx, selfX - 1, selfZ - 1, 3, 3, TITLE_COLOR);
+    }
+
+    private void drawTerrain(GuiGraphicsExtractor graphics, SideTerrain terrain, int originX, int originZ, int left, int top, double scale) {
+        for (int row = 0; row < RADAR_RANGE * 2; row++) {
+            int y0 = top + (int) (row * scale);
+            int y1 = top + (int) ((row + 1) * scale);
+            if (y1 <= y0) {
+                continue;
+            }
+            int runStart = 0;
+            int runColor = terrain.color(originX, originZ + row);
+            for (int column = 1; column <= RADAR_RANGE * 2; column++) {
+                int color = column < RADAR_RANGE * 2 ? terrain.color(originX + column, originZ + row) : ~runColor;
+                if (color != runColor) {
+                    if (runColor != 0) {
+                        graphics.fill(left + (int) (runStart * scale), y0, left + (int) (column * scale), y1, runColor);
+                    }
+                    runStart = column;
+                    runColor = color;
+                }
+            }
+        }
     }
 
     private List<Line> messageLines(SideServer server) {

@@ -3,6 +3,7 @@ package ml.mypals.lucidity.features.multiServerChat;
 import fi.dy.masa.malilib.gui.Message;
 import ml.mypals.lucidity.mixin.features.multiServerChat.ClientboundMoveEntityPacketAccessor;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketType;
@@ -52,7 +53,8 @@ public final class SideWorld {
             GamePacketTypes.CLIENTBOUND_MOVE_ENTITY_POS,
             GamePacketTypes.CLIENTBOUND_MOVE_ENTITY_POS_ROT
     );
-    static final Set<PacketType<?>> PACKETS = Stream.concat(WORLD_PACKETS.stream(), SideInventory.PACKETS.stream()).collect(Collectors.toUnmodifiableSet());
+    static final Set<PacketType<?>> PACKETS = Stream.of(WORLD_PACKETS, SideInventory.PACKETS, SideTerrain.PACKETS)
+            .flatMap(Set::stream).collect(Collectors.toUnmodifiableSet());
     private static final long DAMAGE_ALERT_MILLIS = 3000;
 
     public static final class Tracked {
@@ -97,6 +99,7 @@ public final class SideWorld {
 
     private final SideServer server;
     private final SideInventory inventory;
+    private final SideTerrain terrain;
     private final Map<Integer, Tracked> entities = new ConcurrentHashMap<>();
     private final Map<UUID, String> playerNames = new ConcurrentHashMap<>();
     private volatile int playerId = -1;
@@ -111,6 +114,11 @@ public final class SideWorld {
     SideWorld(SideServer server, Consumer<Packet<?>> sender, Supplier<float[]> rotation) {
         this.server = server;
         this.inventory = new SideInventory(sender, rotation);
+        this.terrain = new SideTerrain(sender);
+    }
+
+    public SideTerrain terrain() {
+        return this.terrain;
     }
 
     public SideInventory inventory() {
@@ -149,7 +157,8 @@ public final class SideWorld {
         return tracked.uuid == null ? null : this.playerNames.get(tracked.uuid);
     }
 
-    void login(ClientboundLoginPacket packet) {
+    void login(ClientboundLoginPacket packet, @Nullable RegistryAccess registries) {
+        this.terrain.reset(packet.commonPlayerSpawnInfo().dimensionType().value(), registries);
         this.playerId = packet.playerId();
         this.dimension = packet.commonPlayerSpawnInfo().dimension();
         this.entities.clear();
@@ -172,6 +181,7 @@ public final class SideWorld {
             }
             case ClientboundRespawnPacket p -> {
                 this.dimension = p.commonPlayerSpawnInfo().dimension();
+                this.terrain.reset(p.commonPlayerSpawnInfo().dimensionType().value(), null);
                 this.entities.clear();
                 this.dead = false;
             }
@@ -218,7 +228,11 @@ public final class SideWorld {
                     //?}
                 }
             }
-            default -> this.inventory.handle(packet);
+            default -> {
+                if (!this.inventory.handle(packet)) {
+                    this.terrain.handle(packet);
+                }
+            }
         }
     }
 
