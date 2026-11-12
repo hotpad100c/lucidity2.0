@@ -102,6 +102,151 @@ public class LucidityLanguageGenerator {
                 "修改后立即生效，自动保存。"
         );
         languageProviderManager.addTranslation(
+                "lucidity.config_gui.multi_server_chat",
+                "Multi-Server Chat",
+                "多服务器聊天"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.main_tab",
+                "Main",
+                "主服务器"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.toast",
+                "[%s] %s",
+                "[%s] %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.disconnected",
+                "%s disconnected: %s",
+                "%s 已断开：%s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.not_connected",
+                "%s is not connected",
+                "%s 未连接"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.unknown_host",
+                "Unknown host",
+                "未知主机"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.closed",
+                "Disconnected by user",
+                "已手动断开"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.transferring",
+                "Transferring to another server",
+                "正在转移到其它服务器"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.code_of_conduct",
+                "This server has a code of conduct. Join it normally once and accept it first.",
+                "这个服务器有行为准则，请先正常进入一次并接受。"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.status.offline",
+                "Offline",
+                "离线"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.status.connecting",
+                "Connecting",
+                "连接中"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.status.logging_in",
+                "Logging in",
+                "登录中"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.status.configuring",
+                "Configuring",
+                "配置中"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.status.online",
+                "Online",
+                "在线"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.online_for",
+                "for %s",
+                "已在线 %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.connect",
+                "Connect",
+                "连接"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.disconnect",
+                "Disconnect",
+                "断开"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.remove",
+                "Remove",
+                "删除"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.stats.rate",
+                "In %s/s | Out %s/s",
+                "接收 %s/s | 发送 %s/s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.stats.packets",
+                "Handled %s/s | Dropped undecoded %s/s",
+                "处理 %s 包/s | 解码前丢弃 %s 包/s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.stats.cpu",
+                "Network thread %s ms/s | Main thread %s ms/s",
+                "网络线程 %s ms/s | 主线程 %s ms/s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.stats.total",
+                "Total in %s | out %s",
+                "累计接收 %s | 发送 %s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.stats.dropped",
+                "Dropped %s packets (%s)",
+                "共丢弃 %s 个包（%s）"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.last_disconnect",
+                "Last disconnect: %s",
+                "上次断开：%s"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.add_title",
+                "Add server",
+                "添加服务器"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.add",
+                "Add",
+                "添加"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.address_hint",
+                "Address, e.g. localhost:25566",
+                "地址，例如 localhost:25566"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.add_failed",
+                "Couldn't add %s: empty or already in the list",
+                "无法添加 %s：地址为空或已在列表中"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.from_server_list",
+                "From your server list:",
+                "从服务器列表添加："
+        );
+        languageProviderManager.addTranslation(
                 "lucidity.config_gui.world_eater_helper",
                 "World Eater Helper",
                 "世吞助手"

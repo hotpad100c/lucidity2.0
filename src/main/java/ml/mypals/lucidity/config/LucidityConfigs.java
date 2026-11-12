@@ -14,6 +14,7 @@ import fi.dy.masa.malilib.util.JsonUtils;
 import ml.mypals.lucidity.Lucidity;
 import ml.mypals.lucidity.LucidityModInfo;
 import ml.mypals.lucidity.features.messageToasts.MessageToastPosition;
+import ml.mypals.lucidity.features.multiServerChat.MultiServerChat;
 import ml.mypals.lucidity.features.shaderBypass.BypassTarget;
 import ml.mypals.lucidity.gui.LucidityGuiConfigs;
 
@@ -371,6 +372,7 @@ public class LucidityConfigs implements IConfigHandler
                 ConfigUtils.readConfigBase(root,"ImageRendering",ImageRendererConfigs.VALUES);
                 ConfigUtils.readConfigBase(root, "Other", LucidityConfigs.Other.OPTIONS);
                 ConfigUtils.readConfigBase(root, "ShaderBypass", BypassTarget.CONFIGS);
+                ConfigUtils.readConfigBase(root, "MultiServerChat", MultiServerChat.CONFIGS);
                 Lucidity.onConfigLoaded();
             }
         }
@@ -396,6 +398,7 @@ public class LucidityConfigs implements IConfigHandler
             ConfigUtils.writeConfigBase(root,"ImageRendering",ImageRendererConfigs.VALUES);
             ConfigUtils.writeConfigBase(root, "Other", LucidityConfigs.Other.OPTIONS);
             ConfigUtils.writeConfigBase(root, "ShaderBypass", BypassTarget.CONFIGS);
+            ConfigUtils.writeConfigBase(root, "MultiServerChat", MultiServerChat.CONFIGS);
             JsonUtils.writeJsonToFileAsPath(root, dir.resolve(CONFIG_FILE_NAME));
         }
     }

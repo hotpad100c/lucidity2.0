@@ -7,6 +7,7 @@ import ml.mypals.lucidity.features.blockGlow.BlockGlow;
 import ml.mypals.lucidity.features.blockGlow.GlowColorOverrides;
 import ml.mypals.lucidity.features.blockGlow.GlowMeshes;
 import ml.mypals.lucidity.features.imageRender.ImageRenderManager;
+import ml.mypals.lucidity.features.multiServerChat.MultiServerChat;
 import ml.mypals.lucidity.features.tisMicroTiminghighlight.MicrotimingKeyWorldTracker;
 import ml.mypals.lucidity.features.undoRedo.UndoRedoManager;
 import ml.mypals.lucidity.features.visualizers.VisualizerManager;
@@ -19,6 +20,7 @@ import ml.mypals.lucidity.features.netherPosCaculator.NetherPosCaculatorManager;
 import ml.mypals.lucidity.features.portalPreview.PortalPreviewManager;
 import ml.mypals.lucidity.features.blockPreview.BlockPreviewManager;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
@@ -66,6 +68,7 @@ public class Lucidity implements ModInitializer {
             }
             UndoRedoManager.tick(client);
             GlowMeshes.tick(client);
+            MultiServerChat.tick();
             if(!SoundListener.registered){
                 Minecraft.getInstance().getSoundManager().addListener(SoundListener.INSTANCE);
                 SoundListener.registered = true;
@@ -84,6 +87,7 @@ public class Lucidity implements ModInitializer {
         AdvancedAdvancedTooltip.register();
         ArrowCameraManager.init();
         BlockGlow.init();
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> MultiServerChat.disconnectAll());
 
         if (Boolean.getBoolean("lucidity.mixinAudit")) {
             net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
@@ -95,6 +99,7 @@ public class Lucidity implements ModInitializer {
     }
     public static void onConfigLoaded(){
         WorldEaterHelperManager.resolveTargetBlocksFromString(WORLD_EATER_MINE_HELPER_TARGETS.getStrings());
+        MultiServerChat.onConfigLoaded();
     }
     public static void lateInit() {
         onConfigLoaded();

@@ -35,6 +35,8 @@ import ml.mypals.lucidity.LucidityModInfo;
 import ml.mypals.lucidity.config.*;
 import ml.mypals.lucidity.gui.imageRendering.ImageRenderingList;
 import ml.mypals.lucidity.gui.imageRendering.ImageRenderingPanel;
+import ml.mypals.lucidity.gui.multiServerChat.MultiServerChatList;
+import ml.mypals.lucidity.gui.multiServerChat.MultiServerChatPanel;
 import ml.mypals.lucidity.gui.shaderBypass.ShaderBypassList;
 import ml.mypals.lucidity.gui.shaderBypass.ShaderBypassPanel;
 import ml.mypals.lucidity.gui.v2.ConfigSidebar;
@@ -72,6 +74,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
     private final ImageRenderingPanel imagePanel = new ImageRenderingPanel(this, () -> this.getListWidget().refreshEntries());
     private final ShaderBypassPanel shaderBypassPanel = new ShaderBypassPanel(this, () -> this.getListWidget().refreshEntries());
     private final WorldEaterTargetsPanel worldEaterPanel = new WorldEaterTargetsPanel(this, this::getListWidget);
+    private final MultiServerChatPanel multiServerChatPanel = new MultiServerChatPanel(this, () -> this.getListWidget().refreshEntries());
     private int imageListWidth;
     private WidgetListConfigOptions activeList;
     private ConfigSidebar sidebar;
@@ -205,6 +208,16 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         {
             this.worldEaterPanel.close();
         }
+
+        if (this.view() == LucidityGuiTab.MULTI_SERVER_CHAT)
+        {
+            int panelX = this.getListX() + this.getBrowserWidth() + 8;
+            this.multiServerChatPanel.init(panelX, this.getListY() + 4, this.width - panelX - MARGIN, this.getBrowserHeight() - 8);
+        }
+        else
+        {
+            this.multiServerChatPanel.close();
+        }
     }
 
     protected LucidityGuiTab view()
@@ -327,6 +340,10 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         {
             return Math.max(200, Math.min(available * 11 / 20, available - 150));
         }
+        if (this.view() == LucidityGuiTab.MULTI_SERVER_CHAT)
+        {
+            return Math.max(140, Math.min(available * 2 / 5, available - 180));
+        }
         return available;
     }
 
@@ -366,6 +383,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         this.imagePanel.draw(ctx);
         this.shaderBypassPanel.draw(ctx);
         this.worldEaterPanel.draw(ctx, mouseX, mouseY);
+        this.multiServerChatPanel.draw(ctx);
     }
 
     @Override
@@ -405,7 +423,8 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
             this.searchField.onKeyTyped(input);
             return true;
         }
-        return this.imagePanel.onKeyTyped(input) || this.worldEaterPanel.onKeyTyped(input) || super.onKeyTyped(input);
+        return this.imagePanel.onKeyTyped(input) || this.worldEaterPanel.onKeyTyped(input)
+                || this.multiServerChatPanel.onKeyTyped(input) || super.onKeyTyped(input);
     }
 
     @Override
@@ -416,7 +435,8 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
             this.searchField.onCharTyped(input);
             return true;
         }
-        return this.imagePanel.onCharTyped(input) || this.worldEaterPanel.onCharTyped(input) || super.onCharTyped(input);
+        return this.imagePanel.onCharTyped(input) || this.worldEaterPanel.onCharTyped(input)
+                || this.multiServerChatPanel.onCharTyped(input) || super.onCharTyped(input);
     }
 
     @Override
@@ -427,6 +447,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         this.imagePanel.close();
         this.shaderBypassPanel.close();
         this.worldEaterPanel.close();
+        this.multiServerChatPanel.close();
         boolean unsaved = this.settingsChanged && (this.activeList == null || !this.activeList.wereConfigsModified());
         super.removed();
         if (unsaved)
@@ -477,6 +498,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
             case BLOCK_GLOW -> GlowConfigs.buildConfigList();
             case IMAGE_RENDERING -> this.imagePanel.listEntries();
             case SHADER_BYPASS -> this.shaderBypassPanel.listEntries();
+            case MULTI_SERVER_CHAT -> this.multiServerChatPanel.listEntries();
             case OTHER -> ConfigOptionWrapper.createFor(FeatureRegistry.HOTKEYS_AND_OTHER);
         };
     }
@@ -496,6 +518,9 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
         }
         if (this.view() == LucidityGuiTab.WORLD_EATER_HELPER) {
             return new WorldEaterTargetList(listX, listY, this.getBrowserWidth(), this.getBrowserHeight(), this.getConfigWidth(), this);
+        }
+        if (this.view() == LucidityGuiTab.MULTI_SERVER_CHAT) {
+            return new MultiServerChatList(listX, listY, this.getBrowserWidth(), this.getBrowserHeight(), this.getConfigWidth(), this);
         }
         if (this.view() == LucidityGuiTab.SHADER_BYPASS) {
             return new ShaderBypassList(listX, listY, this.getBrowserWidth(), this.getBrowserHeight(), this.getConfigWidth(), this);

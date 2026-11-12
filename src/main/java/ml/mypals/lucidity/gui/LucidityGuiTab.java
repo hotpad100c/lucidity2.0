@@ -13,6 +13,7 @@ public enum LucidityGuiTab
     BLOCK_GLOW              (MOD_ID + ".config_gui.block_glow"),
     IMAGE_RENDERING         (MOD_ID + ".config_gui.image_rendering"),
     SHADER_BYPASS           (MOD_ID + ".config_gui.shader_bypass"),
+    MULTI_SERVER_CHAT       (MOD_ID + ".config_gui.multi_server_chat"),
     OTHER                   (MOD_ID + ".config_gui.other");
 
     private final String translationKey;
