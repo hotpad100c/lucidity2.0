@@ -87,7 +87,10 @@ loom {
         ideConfigGenerated(true)
         vmArgs("-Dmixin.debug.export=true") // Exports transformed classes for debugging
         if (project.hasProperty("mixinAudit")) vmArgs("-Dlucidity.mixinAudit=true")
-        if (project.hasProperty("devAuth")) vmArgs("-Ddevauth.enabled=true")
+        if (project.hasProperty("devAuth")) {
+            vmArgs("-Ddevauth.enabled=true")
+            vmArgs("-Ddevauth.account=${project.property("devAuth").toString().ifBlank { "main" }}")
+        }
         if (project.hasProperty("gametestScenes")) vmArgs("-Dlucidity.gametest.scenes=${project.property("gametestScenes")}")
         if (project.hasProperty("gametestShaderPack")) vmArgs("-Dlucidity.gametest.shaderPack=${project.property("gametestShaderPack")}")
         runDir = if (name == "clientGameTest") "../../run/gametest/${stonecutter.current.version}" else "../../run/${stonecutter.current.version}"
