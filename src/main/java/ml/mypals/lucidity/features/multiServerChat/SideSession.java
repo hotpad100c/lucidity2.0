@@ -15,9 +15,7 @@ import ml.mypals.lucidity.Lucidity;
 import net.minecraft.client.ClientBrandRetriever;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
-import net.minecraft.client.multiplayer.ClientRegistryLayer;
 import net.minecraft.client.multiplayer.ProfileKeyPairManager;
-import net.minecraft.client.multiplayer.RegistryDataCollector;
 import net.minecraft.client.multiplayer.resolver.ResolvedServerAddress;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.client.multiplayer.resolver.ServerNameResolver;
@@ -95,7 +93,6 @@ import net.minecraft.network.protocol.login.ServerboundLoginAcknowledgedPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.network.EventLoopGroupHolder;
-import net.minecraft.server.packs.resources.ResourceProvider;
 import net.minecraft.util.Crypt;
 import net.minecraft.util.Util;
 import net.minecraft.world.entity.PositionMoveRotation;
@@ -185,7 +182,7 @@ final class SideSession implements InvocationHandler {
     private volatile boolean encrypted;
     private volatile CommandDispatcher<Object> commands = new CommandDispatcher<>();
     private @Nullable GameProfile profile;
-    private RegistryDataCollector registryData = new RegistryDataCollector();
+    private SideRegistries registryData = new SideRegistries();
     private FeatureFlagSet enabledFeatures = FeatureFlags.DEFAULT_FLAGS;
     private RegistryAccess.@Nullable Frozen registries;
     private PositionMoveRotation position = new PositionMoveRotation(Vec3.ZERO, Vec3.ZERO, 0, 0);
@@ -496,7 +493,7 @@ final class SideSession implements InvocationHandler {
 
     private void enterConfiguration() {
         this.phase = Phase.CONFIGURATION;
-        this.registryData = new RegistryDataCollector();
+        this.registryData = new SideRegistries();
         this.filter.allow(null);
         this.connection.setupInboundProtocol(ConfigurationProtocols.CLIENTBOUND, this.listener(ClientConfigurationPacketListener.class));
     }
@@ -513,11 +510,10 @@ final class SideSession implements InvocationHandler {
 
     private void finishConfiguration() {
         Connection connection = this.connection;
-        RegistryDataCollector collected = this.registryData;
+        SideRegistries collected = this.registryData;
         Util.ioPool().execute(() -> {
             try {
-                RegistryAccess.Frozen registries = collected.collectGameRegistries(ResourceProvider.EMPTY,
-                        ClientRegistryLayer.createRegistryAccess().compositeAccess(), true);
+                RegistryAccess.Frozen registries = collected.load();
                 this.registries = registries;
                 this.filter.allow(PLAY_PACKET_IDS);
                 connection.setupInboundProtocol(GameProtocols.CLIENTBOUND_TEMPLATE.bind(RegistryFriendlyByteBuf.decorator(registries)),
