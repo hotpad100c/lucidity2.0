@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public final class SideServer {
@@ -70,6 +71,10 @@ public final class SideServer {
 
     public int unread() {
         return this.unread;
+    }
+
+    public List<GuiMessage> history() {
+        return Collections.unmodifiableList(this.messages);
     }
 
     void clearUnread() {
@@ -148,7 +153,7 @@ public final class SideServer {
         return data != null && data.hasAcceptedCodeOfConduct(codeOfConduct);
     }
 
-    void send(String message) {
+    public void send(String message) {
         SideSession session = this.session;
         if (session == null || !session.online()) {
             MultiServerChat.notConnected(this);

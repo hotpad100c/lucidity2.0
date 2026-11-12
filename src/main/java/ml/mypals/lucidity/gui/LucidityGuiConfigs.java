@@ -412,6 +412,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
     public boolean onMouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount)
     {
         return this.worldEaterPanel.onMouseScrolled(mouseX, mouseY, verticalAmount)
+                || this.multiServerChatPanel.onMouseScrolled(mouseX, mouseY, verticalAmount)
                 || super.onMouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
@@ -520,7 +521,7 @@ public class LucidityGuiConfigs extends GuiConfigsBase implements RegionConfigHo
             return new WorldEaterTargetList(listX, listY, this.getBrowserWidth(), this.getBrowserHeight(), this.getConfigWidth(), this);
         }
         if (this.view() == LucidityGuiTab.MULTI_SERVER_CHAT) {
-            return new MultiServerChatList(listX, listY, this.getBrowserWidth(), this.getBrowserHeight(), this.getConfigWidth(), this);
+            return new MultiServerChatList(listX, listY, this.getBrowserWidth(), this.getBrowserHeight(), this.getConfigWidth(), this, this.multiServerChatPanel);
         }
         if (this.view() == LucidityGuiTab.SHADER_BYPASS) {
             return new ShaderBypassList(listX, listY, this.getBrowserWidth(), this.getBrowserHeight(), this.getConfigWidth(), this);

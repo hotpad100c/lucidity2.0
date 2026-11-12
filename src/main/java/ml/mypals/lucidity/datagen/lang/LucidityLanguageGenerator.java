@@ -192,29 +192,34 @@ public class LucidityLanguageGenerator {
                 "删除"
         );
         languageProviderManager.addTranslation(
-                "lucidity.multi_server_chat.gui.stats.rate",
-                "In %s/s | Out %s/s",
-                "接收 %s/s | 发送 %s/s"
+                "lucidity.multi_server_chat.gui.stats.rates",
+                "In %s/s | Out %s/s | Dropped %s/s | CPU %s + %s ms/s",
+                "接收 %s/s | 发送 %s/s | 丢弃 %s 包/s | CPU %s + %s ms/s"
         );
         languageProviderManager.addTranslation(
-                "lucidity.multi_server_chat.gui.stats.packets",
-                "Handled %s/s | Dropped undecoded %s/s",
-                "处理 %s 包/s | 解码前丢弃 %s 包/s"
+                "lucidity.multi_server_chat.gui.stats.totals",
+                "Total in %s | out %s | dropped %s packets (%s)",
+                "累计接收 %s | 发送 %s | 丢弃 %s 个包（%s）"
         );
         languageProviderManager.addTranslation(
-                "lucidity.multi_server_chat.gui.stats.cpu",
-                "Network thread %s ms/s | Main thread %s ms/s",
-                "网络线程 %s ms/s | 主线程 %s ms/s"
+                "lucidity.multi_server_chat.gui.send",
+                "Send",
+                "发送"
         );
         languageProviderManager.addTranslation(
-                "lucidity.multi_server_chat.gui.stats.total",
-                "Total in %s | out %s",
-                "累计接收 %s | 发送 %s"
+                "lucidity.multi_server_chat.gui.message_hint",
+                "Message or /command",
+                "消息或 /命令"
         );
         languageProviderManager.addTranslation(
-                "lucidity.multi_server_chat.gui.stats.dropped",
-                "Dropped %s packets (%s)",
-                "共丢弃 %s 个包（%s）"
+                "lucidity.multi_server_chat.gui.no_messages",
+                "No messages yet",
+                "暂无消息"
+        );
+        languageProviderManager.addTranslation(
+                "lucidity.multi_server_chat.gui.select_hint",
+                "Select a server on the left to chat. Click empty space to come back here.",
+                "在左侧选中服务器即可聊天，点击列表空白处回到这里。"
         );
         languageProviderManager.addTranslation(
                 "lucidity.multi_server_chat.gui.last_disconnect",

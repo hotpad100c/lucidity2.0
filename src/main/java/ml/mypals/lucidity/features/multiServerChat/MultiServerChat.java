@@ -32,6 +32,7 @@ public final class MultiServerChat {
     private static final List<SideServer> SERVER_LIST = new ArrayList<>();
     private static final List<GuiMessage> MAIN_MESSAGES = new ArrayList<>();
     private static @Nullable SideServer viewing;
+    private static @Nullable SideServer openInPanel;
     private static boolean delivering;
 
     private MultiServerChat() {
@@ -109,6 +110,13 @@ public final class MultiServerChat {
         return SERVER_LIST.stream().filter(server -> server.connected() || !server.messages.isEmpty() || server == viewing).toList();
     }
 
+    public static void openInPanel(@Nullable SideServer server) {
+        openInPanel = server;
+        if (server != null) {
+            server.clearUnread();
+        }
+    }
+
     public static @Nullable SideServer viewing() {
         return viewing;
     }
@@ -157,6 +165,9 @@ public final class MultiServerChat {
             return;
         }
         push(server.messages, new GuiMessage(guiTicks(), message, null, player ? GuiMessageSource.PLAYER : GuiMessageSource.SYSTEM_SERVER, tag));
+        if (server == openInPanel) {
+            return;
+        }
         server.addUnread();
         String text = message.getString();
         if (text.length() > TOAST_TEXT_LENGTH) {
