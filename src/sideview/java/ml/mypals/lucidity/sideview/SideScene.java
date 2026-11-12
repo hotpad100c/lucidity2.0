@@ -125,7 +125,7 @@ final class SideScene {
         EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
         for (SideWorld.Tracked tracked : world.entities()) {
             EntityType<?> type = tracked.type();
-            Vec3 at = tracked.position();
+            Vec3 at = tracked.renderPosition();
             if (this.brokenEntities.contains(type) || at.distanceToSqr(eye) > RANGE * RANGE) {
                 continue;
             }
@@ -145,7 +145,7 @@ final class SideScene {
                 state.eyeHeight = dimensions.eyeHeight();
                 state.distanceToCameraSq = at.distanceToSqr(eye);
                 if (state instanceof LivingEntityRenderState living) {
-                    living.bodyRot = tracked.yaw();
+                    living.bodyRot = tracked.renderYaw();
                     living.yRot = 0;
                     living.xRot = tracked.pitch();
                 }

@@ -80,7 +80,7 @@ final class SideViewRenderer extends PictureInPictureRenderer<SideViewState> {
 
         SideWorld world = state.server().world();
         if (world != null) {
-            this.draw(world, state.yaw(), state.pitch(), width, height, featureRenderDispatcher);
+            this.draw(world, state.eye(), state.yaw(), state.pitch(), width, height, featureRenderDispatcher);
         }
 
         guiRenderState.addBlitToCurrentLayer(new BlitRenderState(
@@ -107,7 +107,7 @@ final class SideViewRenderer extends PictureInPictureRenderer<SideViewState> {
     private record Placed(GpuBuffer buffer, int quads, GpuBufferSlice transform, double distance) {
     }
 
-    private void draw(SideWorld world, float yaw, float pitch, int width, int height, FeatureRenderDispatcher featureRenderDispatcher) {
+    private void draw(SideWorld world, Vec3 eye, float yaw, float pitch, int width, int height, FeatureRenderDispatcher featureRenderDispatcher) {
         SideTerrain terrain = world.terrain();
         PreparedRenderType cutoutType = RenderTypes.cutoutMovingBlock().prepare();
         PreparedRenderType translucentType = RenderTypes.translucentMovingBlock().prepare();
@@ -118,7 +118,6 @@ final class SideViewRenderer extends PictureInPictureRenderer<SideViewState> {
             this.mesher = new SideMesher(terrain, RenderTypes.cutoutMovingBlock().format());
         }
 
-        Vec3 eye = eye(world);
         List<SideMesher.Mesh> meshes = this.mesher.update(eye);
 
         this.projection.setupPerspective(NEAR, FAR, FOV, width, height);

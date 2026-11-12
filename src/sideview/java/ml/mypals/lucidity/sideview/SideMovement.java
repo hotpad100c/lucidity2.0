@@ -7,7 +7,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.network.protocol.game.ServerboundPlayerAbilitiesPacket;
+import net.minecraft.world.entity.player.Abilities;
 import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -26,7 +29,6 @@ final class SideMovement {
     private static final double VERTICAL_DRAG = 0.98;
     private static final double JUMP_POWER = 0.42;
     private static final double SPRINT_JUMP_BOOST = 0.2;
-    private static final float WALK_SPEED = 0.1F;
     private static final float SPRINT_FACTOR = 1.3F;
     private static final float AIR_SPEED = 0.02F;
     private static final float SPRINT_AIR_SPEED = 0.026F;
@@ -38,9 +40,16 @@ final class SideMovement {
     private static final double EDGE_STEP = 0.05;
     private static final int REMINDER_TICKS = 20;
     private static final double MOVED_EPSILON = 2.0E-4;
+    private static final int DOUBLE_JUMP_TICKS = 7;
+    private static final double FLY_VERTICAL = 3.0;
+    private static final double FLY_VERTICAL_DRAG = 0.6;
+    private static final float FLY_SPRINT_FACTOR = 2.0F;
 
     private final SideServer server;
     private Vec3 position = Vec3.ZERO;
+    private Vec3 previous = Vec3.ZERO;
+    private boolean jumpHeld;
+    private int jumpTriggerTime;
     private Vec3 velocity = Vec3.ZERO;
     private boolean onGround;
     private boolean horizontalCollision;
@@ -59,12 +68,18 @@ final class SideMovement {
         return this.onGround;
     }
 
+    @Nullable Vec3 interpolated(float partialTick) {
+        return this.corrections < 0 ? null : this.previous.lerp(this.position, partialTick);
+    }
+
     void tick(SideWorld world, float yaw, float pitch, Input input) {
         if (world.corrections() != this.corrections) {
             this.corrections = world.corrections();
             this.position = world.self();
             this.velocity = Vec3.ZERO;
         }
+        this.previous = this.position;
+        this.updateFlight(world, input);
         if (!input.equals(this.sentInput)) {
             this.server.input(input);
             this.sentInput = input;
@@ -72,7 +87,7 @@ final class SideMovement {
 
         SideTerrain terrain = world.terrain();
         if (terrain.loaded(Mth.floor(this.position.x), Mth.floor(this.position.z)) && !world.dead()) {
-            this.travel(terrain, new SideBlockGetter(terrain), yaw, input);
+            this.travel(world, terrain, new SideBlockGetter(terrain), yaw, input);
         }
 
         boolean moved = this.sentPosition == null || this.position.distanceToSqr(this.sentPosition) > MOVED_EPSILON * MOVED_EPSILON;
@@ -86,9 +101,58 @@ final class SideMovement {
         }
     }
 
-    private void travel(SideTerrain terrain, SideBlockGetter getter, float yaw, Input input) {
+    private void updateFlight(SideWorld world, Input input) {
+        if (this.jumpTriggerTime > 0) {
+            this.jumpTriggerTime--;
+        }
+        boolean pressed = input.jump() && !this.jumpHeld;
+        this.jumpHeld = input.jump();
+        if (world.gameType() == GameType.SPECTATOR) {
+            world.setFlying(true);
+            return;
+        }
+        if (pressed && world.mayFly()) {
+            if (this.jumpTriggerTime == 0) {
+                this.jumpTriggerTime = DOUBLE_JUMP_TICKS;
+            } else {
+                this.jumpTriggerTime = 0;
+                this.setFlying(world, !world.flying());
+            }
+        }
+        if (world.flying() && (!world.mayFly() || this.onGround)) {
+            this.setFlying(world, false);
+        }
+    }
+
+    private void setFlying(SideWorld world, boolean flying) {
+        world.setFlying(flying);
+        Abilities abilities = new Abilities();
+        abilities.flying = flying;
+        this.server.send(new ServerboundPlayerAbilitiesPacket(abilities));
+    }
+
+    private void fly(SideWorld world, SideTerrain terrain, SideBlockGetter getter, float yaw, Input input, float forward, float strafe) {
+        boolean spectator = world.gameType() == GameType.SPECTATOR;
+        float speed = world.flyingSpeed() * (input.sprint() ? FLY_SPRINT_FACTOR : 1);
+        double vertical = (input.jump() ? 1 : 0) - (input.shift() ? 1 : 0);
+        this.velocity = this.velocity.add(relative(speed, strafe, forward, yaw)).add(0, vertical * world.flyingSpeed() * FLY_VERTICAL, 0);
+        if (spectator) {
+            this.position = this.position.add(this.velocity);
+            this.onGround = false;
+            this.horizontalCollision = false;
+        } else {
+            this.move(terrain, getter, this.velocity, false);
+        }
+        this.velocity = new Vec3(this.velocity.x * 0.91F, this.velocity.y * FLY_VERTICAL_DRAG, this.velocity.z * 0.91F);
+    }
+
+    private void travel(SideWorld world, SideTerrain terrain, SideBlockGetter getter, float yaw, Input input) {
         float forward = (input.forward() ? 1 : 0) - (input.backward() ? 1 : 0);
         float strafe = (input.left() ? 1 : 0) - (input.right() ? 1 : 0);
+        if (world.flying()) {
+            this.fly(world, terrain, getter, yaw, input, forward * INPUT_FACTOR, strafe * INPUT_FACTOR);
+            return;
+        }
         if (input.shift()) {
             forward *= SNEAK_FACTOR;
             strafe *= SNEAK_FACTOR;
@@ -118,7 +182,7 @@ final class SideMovement {
         }
 
         float speed = this.onGround
-                ? WALK_SPEED * (sprinting ? SPRINT_FACTOR : 1) * (0.21600002F / (blockFriction * blockFriction * blockFriction))
+                ? world.walkingSpeed() * (sprinting ? SPRINT_FACTOR : 1) * (0.21600002F / (blockFriction * blockFriction * blockFriction))
                 : sprinting ? SPRINT_AIR_SPEED : AIR_SPEED;
         this.velocity = this.velocity.add(relative(speed, strafe, forward, yaw));
         this.move(terrain, getter, this.velocity, input.shift());

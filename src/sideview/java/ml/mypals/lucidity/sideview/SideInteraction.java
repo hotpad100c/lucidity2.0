@@ -13,6 +13,7 @@ import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -80,6 +81,9 @@ final class SideInteraction {
     }
 
     void attack(SideWorld world, float yaw, float pitch) {
+        if (world.gameType() == GameType.SPECTATOR) {
+            return;
+        }
         this.attacking = true;
         Target target = target(world, yaw, pitch);
         this.server.send(ServerboundPunchPacket.INSTANCE);
@@ -97,6 +101,9 @@ final class SideInteraction {
     }
 
     void use(SideWorld world, float yaw, float pitch, boolean sneaking) {
+        if (world.gameType() == GameType.SPECTATOR) {
+            return;
+        }
         Target target = target(world, yaw, pitch);
         SideInventory inventory = world.inventory();
         if (target.entity() != null) {

@@ -1,6 +1,7 @@
 package ml.mypals.lucidity.sideview;
 
 import ml.mypals.lucidity.features.multiServerChat.SideInventory;
+import ml.mypals.lucidity.features.multiServerChat.SideInventoryGrid;
 import ml.mypals.lucidity.features.multiServerChat.SideServer;
 import ml.mypals.lucidity.features.multiServerChat.SideWorld;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -44,6 +45,7 @@ final class SideViewScreen extends Screen {
     private static final int SELECTED_SLOT = 0xFFFFD040;
     private static final int PROGRESS = 0xFF8EC28B;
     private static final int PROGRESS_WIDTH = 80;
+    private static final int INVENTORY_SHADE = 0xA0101216;
 
     private final @Nullable Screen parent;
     private final SideServer server;
@@ -54,6 +56,8 @@ final class SideViewScreen extends Screen {
     private final SideInteraction interaction;
     private final Set<KeyMapping> held = new HashSet<>();
     private boolean captured;
+    private boolean inventoryOpen;
+    private final SideInventoryGrid grid = new SideInventoryGrid();
     private int viewX0;
     private int viewY0;
     private int viewX1;
@@ -127,6 +131,13 @@ final class SideViewScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         SideWorld world = this.server.world();
+        if (this.inventoryOpen) {
+            int button = event.button() == Platform.MOUSE_LEFT ? 0 : event.button() == Platform.MOUSE_RIGHT ? 1 : -1;
+            if (world != null && button >= 0) {
+                this.grid.click(world.inventory(), event.x(), event.y(), button, event.hasShiftDown());
+            }
+            return true;
+        }
         if (!this.captured) {
             if (world != null && event.x() >= this.viewX0 && event.x() < this.viewX1 && event.y() >= this.viewY0 && event.y() < this.viewY1) {
                 this.capture();
@@ -207,8 +218,29 @@ final class SideViewScreen extends Screen {
         return null;
     }
 
+    private void openInventory() {
+        this.release();
+        this.held.clear();
+        this.inventoryOpen = true;
+    }
+
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (this.inventoryOpen) {
+            if (event.key() == InputConstants.KEY_ESCAPE || this.minecraft.options.keyInventory.matches(event)) {
+                this.inventoryOpen = false;
+                return true;
+            }
+            SideWorld world = this.server.world();
+            if (world != null) {
+                this.grid.key(world.inventory(), event.key(), event.hasControlDown());
+            }
+            return true;
+        }
+        if (this.minecraft.options.keyInventory.matches(event) && this.server.world() != null) {
+            this.openInventory();
+            return true;
+        }
         if (this.captured && event.key() == InputConstants.KEY_ESCAPE) {
             this.release();
             return true;
@@ -268,8 +300,6 @@ final class SideViewScreen extends Screen {
         this.viewX1 = x1;
         this.viewY1 = y1;
         graphics.text(this.font, this.title, MARGIN, 5, TEXT);
-        Component hint = Component.translatable("lucidity.side_view.hint");
-        graphics.text(this.font, hint, this.width - MARGIN - this.font.width(hint), 5, MUTED);
 
         SideWorld world = this.server.world();
         if (world == null) {
@@ -279,22 +309,29 @@ final class SideViewScreen extends Screen {
             return;
         }
 
-        graphics.guiRenderState.addPicturesInPictureState(new SideViewState(this.server, this.yaw, this.pitch, x0, y0, x1, y1, null));
+        Vec3 feet = this.movement.interpolated(a);
+        Vec3 eye = feet != null ? feet.add(0, SideViewRenderer.EYE_HEIGHT, 0) : SideViewRenderer.eye(world);
+        graphics.guiRenderState.addPicturesInPictureState(new SideViewState(this.server, eye, this.yaw, this.pitch, x0, y0, x1, y1, null));
         int centerX = (x0 + x1) / 2;
         int centerY = (y0 + y1) / 2;
         graphics.fill(centerX - 4, centerY, centerX + 5, centerY + 1, TEXT);
         graphics.fill(centerX, centerY - 4, centerX + 1, centerY + 5, TEXT);
-        this.drawLabels(graphics, world, x0, y0, x1, y1);
+        this.drawLabels(graphics, world, eye, x0, y0, x1, y1);
         this.drawTarget(graphics, world, centerX, y1);
         this.drawHud(graphics, world, y1);
+        if (this.inventoryOpen) {
+            graphics.nextStratum();
+            graphics.fill(x0, y0, x1, y1, INVENTORY_SHADE);
+            this.grid.layout((this.width - SideInventoryGrid.WIDTH) / 2, (y0 + y1 - SideInventoryGrid.HEIGHT) / 2);
+            this.grid.draw(graphics, this.font, world.inventory(), mouseX, mouseY);
+        }
         super.extractRenderState(graphics, mouseX, mouseY, a);
     }
 
-    private void drawLabels(GuiGraphicsExtractor graphics, SideWorld world, int x0, int y0, int x1, int y1) {
+    private void drawLabels(GuiGraphicsExtractor graphics, SideWorld world, Vec3 eye, int x0, int y0, int x1, int y1) {
         Projection projection = new Projection();
         projection.setupPerspective(SideViewRenderer.NEAR, SideViewRenderer.FAR, SideViewRenderer.FOV, x1 - x0, y1 - y0);
         Matrix4f transform = projection.getMatrix(new Matrix4f()).mul(SideViewRenderer.view(this.yaw, this.pitch));
-        Vec3 eye = SideViewRenderer.eye(world);
         for (SideWorld.Tracked tracked : world.entities()) {
             if (!tracked.player()) {
                 continue;
@@ -303,7 +340,7 @@ final class SideViewScreen extends Screen {
             if (name == null) {
                 continue;
             }
-            Vec3 at = tracked.position();
+            Vec3 at = tracked.renderPosition();
             Vector4f clip = transform.transform(new Vector4f((float) (at.x - eye.x), (float) (at.y + 2.1 - eye.y), (float) (at.z - eye.z), 1.0F));
             if (clip.w <= 0) {
                 continue;

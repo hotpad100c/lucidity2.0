@@ -10,6 +10,7 @@ import net.minecraft.network.protocol.PacketType;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket;
 import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerAbilitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundLoginPacket;
 import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
@@ -22,6 +23,7 @@ import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.network.protocol.game.GamePacketTypes;
 import net.minecraft.network.protocol.game.VecDeltaCodec;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.PositionMoveRotation;
@@ -45,6 +47,7 @@ public final class SideWorld {
     private static final Set<PacketType<?>> WORLD_PACKETS = Set.of(
             GamePacketTypes.CLIENTBOUND_SET_HEALTH,
             GamePacketTypes.CLIENTBOUND_GAME_EVENT,
+            GamePacketTypes.CLIENTBOUND_PLAYER_ABILITIES,
             GamePacketTypes.CLIENTBOUND_PLAYER_COMBAT_KILL,
             GamePacketTypes.CLIENTBOUND_RESPAWN,
             GamePacketTypes.CLIENTBOUND_PLAYER_INFO_UPDATE,
@@ -60,6 +63,7 @@ public final class SideWorld {
     static final Set<PacketType<?>> PACKETS = Stream.of(WORLD_PACKETS, SideInventory.PACKETS, SideTerrain.PACKETS)
             .flatMap(Set::stream).collect(Collectors.toUnmodifiableSet());
     private static final long DAMAGE_ALERT_MILLIS = 3000;
+    private static final long INTERPOLATION_NANOS = 100_000_000L;
 
     public static final class Tracked {
         private final int id;
@@ -67,19 +71,37 @@ public final class SideWorld {
         private final EntityType<?> type;
         private final VecDeltaCodec codec = new VecDeltaCodec();
         private volatile Vec3 position;
+        private volatile Vec3 previous;
         private volatile float yaw;
+        private volatile float previousYaw;
         private volatile float pitch;
+        private volatile long movedAt;
 
         private Tracked(int id, @Nullable UUID uuid, EntityType<?> type, Vec3 position, float yaw, float pitch) {
             this.id = id;
             this.uuid = uuid;
             this.type = type;
             this.yaw = yaw;
+            this.previousYaw = yaw;
             this.pitch = pitch;
+            this.previous = position;
             this.move(position);
         }
 
+        private float progress() {
+            return Math.min(1.0F, (System.nanoTime() - this.movedAt) / (float) INTERPOLATION_NANOS);
+        }
+
+        public Vec3 renderPosition() {
+            return this.previous.lerp(this.position, this.progress());
+        }
+
+        public float renderYaw() {
+            return Mth.rotLerp(this.progress(), this.previousYaw, this.yaw);
+        }
+
         private void rotate(float yaw, float pitch) {
+            this.previousYaw = this.renderYaw();
             this.yaw = yaw;
             this.pitch = pitch;
         }
@@ -94,7 +116,9 @@ public final class SideWorld {
 
         private void move(Vec3 position) {
             this.codec.setBase(position);
+            this.previous = this.position == null ? position : this.renderPosition();
             this.position = position;
+            this.movedAt = System.nanoTime();
         }
 
         public int id() {
@@ -134,6 +158,10 @@ public final class SideWorld {
     private volatile @Nullable Component deathMessage;
     private volatile @Nullable ResourceKey<Level> dimension;
     private volatile GameType gameType = GameType.SURVIVAL;
+    private volatile boolean mayFly;
+    private volatile boolean flying;
+    private volatile float flyingSpeed = 0.05F;
+    private volatile float walkingSpeed = 0.1F;
     private volatile Vec3 self = Vec3.ZERO;
     private volatile float yaw;
     private volatile float pitch;
@@ -172,6 +200,26 @@ public final class SideWorld {
 
     public GameType gameType() {
         return this.gameType;
+    }
+
+    public boolean mayFly() {
+        return this.mayFly;
+    }
+
+    public boolean flying() {
+        return this.flying;
+    }
+
+    public void setFlying(boolean flying) {
+        this.flying = flying;
+    }
+
+    public float flyingSpeed() {
+        return this.flyingSpeed;
+    }
+
+    public float walkingSpeed() {
+        return this.walkingSpeed;
     }
 
     public @Nullable ResourceKey<Level> dimension() {
@@ -229,6 +277,12 @@ public final class SideWorld {
     void handle(Packet<?> packet) {
         switch (packet) {
             case ClientboundSetHealthPacket p -> this.setHealth(p.getHealth(), p.getFood());
+            case ClientboundPlayerAbilitiesPacket p -> {
+                this.mayFly = p.canFly();
+                this.flying = p.isFlying();
+                this.flyingSpeed = p.getFlyingSpeed();
+                this.walkingSpeed = p.getWalkingSpeed();
+            }
             case ClientboundGameEventPacket p -> {
                 if (p.getEvent() == ClientboundGameEventPacket.CHANGE_GAME_MODE) {
                     this.gameType = GameType.byId((int) p.getParam());

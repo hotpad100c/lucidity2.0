@@ -287,9 +287,9 @@ public class LucidityLanguageGenerator {
                 "退出当前世界并正常进入这个服务器。离开的多人服务器会自动变成次连接。"
         );
         languageProviderManager.addTranslation(
-                "lucidity.multi_server_chat.gui.show_inventory",
-                "Inventory",
-                "背包"
+                "lucidity.multi_server_chat.gui.show_view",
+                "View",
+                "视图"
         );
         languageProviderManager.addTranslation(
                 "lucidity.multi_server_chat.gui.show_chat",
@@ -342,24 +342,9 @@ public class LucidityLanguageGenerator {
                 "丢出快捷栏选中的整组物品。"
         );
         languageProviderManager.addTranslation(
-                "lucidity.multi_server_chat.gui.view_3d",
-                "3D view",
-                "3D 视窗"
-        );
-        languageProviderManager.addTranslation(
-                "lucidity.multi_server_chat.gui.view_3d_hint",
-                "Open a first-person view of this server. Drag with the mouse to look around; the server sees the same direction.",
-                "打开这个服务器的第一人称视窗。按住鼠标拖动转视角，服务器那边的朝向会同步。"
-        );
-        languageProviderManager.addTranslation(
                 "lucidity.side_view.title",
                 "%s — 3D view",
                 "%s — 3D 视窗"
-        );
-        languageProviderManager.addTranslation(
-                "lucidity.side_view.hint",
-                "Click the view to take control · Esc releases the mouse · WASD move · left click attack/mine · right click use",
-                "点击画面接管鼠标 · Esc 释放 · WASD 移动 · 左键攻击/挖掘 · 右键使用"
         );
         languageProviderManager.addTranslation(
                 "lucidity.side_view.offline",

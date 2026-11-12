@@ -12,6 +12,7 @@ import fi.dy.masa.malilib.render.RenderUtils;
 import fi.dy.masa.malilib.util.StringUtils;
 import ml.mypals.lucidity.features.multiServerChat.MultiServerChat;
 import ml.mypals.lucidity.features.multiServerChat.SideInventory;
+import ml.mypals.lucidity.features.multiServerChat.SideInventoryGrid;
 import ml.mypals.lucidity.features.multiServerChat.SideServer;
 import ml.mypals.lucidity.features.multiServerChat.SideTerrain;
 import ml.mypals.lucidity.features.multiServerChat.SideViewBridge;
@@ -30,8 +31,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.inventory.ContainerInput;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -60,13 +59,7 @@ public final class MultiServerChatPanel {
     private static final int RADAR_HOSTILE_COLOR = 0xFFE05050;
     private static final int RADAR_OTHER_COLOR = 0xFF909090;
     private static final float LOW_HEALTH = 6;
-    private static final int SLOT = 18;
-    private static final int HOTBAR_SIZE = 9;
     private static final int ACTION_HEIGHT = 14;
-    private static final int OFFHAND_SWAP_BUTTON = 40;
-    private static final int SLOT_COLOR = 0x40FFFFFF;
-    private static final int SELECTED_SLOT_COLOR = 0xC0FFD040;
-    private static final int HOVER_SLOT_COLOR = 0x60FFFFFF;
 
     private static @Nullable String selectedAddress;
     private static String addDraft = "";
@@ -81,10 +74,7 @@ public final class MultiServerChatPanel {
     private int vitalsY;
     private int vitalsRight;
     private int radarSize;
-    private final List<int[]> slotPositions = new ArrayList<>();
-    private int hotbarLeft;
-    private int numberY;
-    private int hovered = -1;
+    private final SideInventoryGrid grid = new SideInventoryGrid();
     private @Nullable SideServer shown;
     private boolean active;
     private int x;
@@ -173,22 +163,16 @@ public final class MultiServerChatPanel {
         int switchX = this.toggle.getX() - switchWidth - 2;
         this.screen.addButton(new ButtonGeneric(switchX, this.y, switchWidth, BUTTON_HEIGHT, switchLabel, text("switch_hint")),
                 (button, mouseButton) -> MultiServerChat.switchTo(server));
-        if (SideViewBridge.available()) {
-            String viewLabel = text("view_3d");
-            int viewWidth = this.screen.getStringWidth(viewLabel) + 10;
-            this.screen.addButton(new ButtonGeneric(switchX - viewWidth - 2, this.y, viewWidth, BUTTON_HEIGHT, viewLabel, text("view_3d_hint")),
-                    (button, mouseButton) -> SideViewBridge.open(server));
-        }
 
         this.vitalsY = this.y + BUTTON_HEIGHT + 4 + LINE * 3;
         String respawnLabel = text("respawn");
         int respawnWidth = this.screen.getStringWidth(respawnLabel) + 10;
         this.respawn = new ButtonGeneric(right - respawnWidth, this.vitalsY - 2, respawnWidth, LINE + 1, respawnLabel);
         this.screen.addButton(this.respawn, (button, mouseButton) -> server.respawn());
-        int viewWidth = Math.max(this.screen.getStringWidth(text("show_chat")), this.screen.getStringWidth(text("show_inventory"))) + 10;
+        int viewWidth = Math.max(this.screen.getStringWidth(text("show_chat")), this.screen.getStringWidth(text("show_view"))) + 10;
         int viewX = this.respawn.getX() - viewWidth - 2;
         this.vitalsRight = viewX - 4;
-        this.screen.addButton(new ButtonGeneric(viewX, this.vitalsY - 2, viewWidth, LINE + 1, text(inventoryView ? "show_chat" : "show_inventory")),
+        this.screen.addButton(new ButtonGeneric(viewX, this.vitalsY - 2, viewWidth, LINE + 1, text(inventoryView ? "show_chat" : "show_view")),
                 (button, mouseButton) -> {
                     inventoryView = !inventoryView;
                     this.refresh();
@@ -197,7 +181,7 @@ public final class MultiServerChatPanel {
         this.messagesTop = this.vitalsY + LINE + 2;
         int inputY = this.y + this.height - FIELD_HEIGHT - 2;
         this.messagesBottom = inputY - 4;
-        this.radarSize = Math.max(0, Math.min(RADAR_MAX_SIZE, Math.min(this.messagesBottom - this.messagesTop, this.width / 3)));
+        this.radarSize = SideViewBridge.available() ? 0 : Math.max(0, Math.min(RADAR_MAX_SIZE, Math.min(this.messagesBottom - this.messagesTop, this.width / 3)));
         String send = text("send");
         int sendWidth = this.screen.getStringWidth(send) + 10;
         GuiTextFieldGeneric input = new GuiTextFieldGeneric(this.x, inputY + 1, this.width - sendWidth - 2, FIELD_HEIGHT, this.screen.font);
@@ -208,30 +192,14 @@ public final class MultiServerChatPanel {
         this.field.setFocused(!inventoryView);
         this.screen.addButton(new ButtonGeneric(right - sendWidth, inputY, sendWidth, FIELD_HEIGHT + 2, send),
                 (button, mouseButton) -> this.sendTyped());
-        if (inventoryView) {
+        if (inventoryView && !SideViewBridge.available()) {
             this.initInventory(server);
         }
     }
 
     private void initInventory(SideServer server) {
         int left = this.x + 4;
-        int top = this.messagesTop + 4;
-        this.hotbarLeft = left + SLOT + 6;
-        int hotbarY = top + SLOT * 3 + 4;
-        this.numberY = hotbarY + SLOT + 1;
-        this.slotPositions.clear();
-        for (int index = 0; index < 4; index++) {
-            this.slotPositions.add(new int[]{SideInventory.ARMOR_START + index, left, top + index * SLOT});
-        }
-        this.slotPositions.add(new int[]{SideInventory.OFFHAND, left, top + 4 * SLOT + 4});
-        for (int row = 0; row < 3; row++) {
-            for (int column = 0; column < HOTBAR_SIZE; column++) {
-                this.slotPositions.add(new int[]{SideInventory.MAIN_START + row * HOTBAR_SIZE + column, this.hotbarLeft + column * SLOT, top + row * SLOT});
-            }
-        }
-        for (int column = 0; column < HOTBAR_SIZE; column++) {
-            this.slotPositions.add(new int[]{SideInventory.HOTBAR_START + column, this.hotbarLeft + column * SLOT, hotbarY});
-        }
+        this.grid.layout(left, this.messagesTop + 4);
 
         int buttonX = left;
         int buttonY = this.messagesBottom - ACTION_HEIGHT - 2;
@@ -421,7 +389,11 @@ public final class MultiServerChatPanel {
 
         RenderUtils.drawRect(ctx, this.x, this.messagesTop, this.messagesWidth(), this.messagesBottom - this.messagesTop, MESSAGE_BACKGROUND);
         if (inventoryView) {
-            this.drawInventory(ctx, world, mouseX, mouseY);
+            if (SideViewBridge.available()) {
+                SideViewBridge.draw(ctx.getGuiGraphics(), server, this.x, this.messagesTop, this.x + this.width, this.messagesBottom);
+            } else {
+                this.drawInventory(ctx, world, mouseX, mouseY);
+            }
             return;
         }
         List<Line> lines = this.messageLines(server);
@@ -558,42 +530,11 @@ public final class MultiServerChatPanel {
     }
 
     private void drawInventory(GuiContext ctx, @Nullable SideWorld world, int mouseX, int mouseY) {
-        this.hovered = -1;
         if (world == null) {
             this.screen.drawString(ctx, this.fit(text("inventory_offline"), this.messagesWidth() - 8), this.x + 4, this.messagesTop + 4, MUTED_COLOR);
             return;
         }
-        SideInventory inventory = world.inventory();
-        GuiGraphicsExtractor graphics = ctx.getGuiGraphics();
-        int selected = SideInventory.HOTBAR_START + inventory.selected();
-        for (int[] position : this.slotPositions) {
-            int index = position[0];
-            int slotX = position[1];
-            int slotY = position[2];
-            RenderUtils.drawRect(ctx, slotX - 1, slotY - 1, SLOT, SLOT, index == selected ? SELECTED_SLOT_COLOR : SLOT_COLOR);
-            if (mouseX >= slotX - 1 && mouseX < slotX + SLOT - 1 && mouseY >= slotY - 1 && mouseY < slotY + SLOT - 1) {
-                this.hovered = index;
-                RenderUtils.drawRect(ctx, slotX, slotY, SLOT - 2, SLOT - 2, HOVER_SLOT_COLOR);
-            }
-            ItemStack stack = inventory.slot(index);
-            if (!stack.isEmpty()) {
-                graphics.item(stack, slotX, slotY);
-                graphics.itemDecorations(this.screen.font, stack, slotX, slotY);
-            }
-        }
-        for (int column = 0; column < HOTBAR_SIZE; column++) {
-            String number = String.valueOf(column + 1);
-            int numberX = this.hotbarLeft + column * SLOT + (SLOT - 2 - this.screen.getStringWidth(number)) / 2;
-            this.screen.drawString(ctx, number, numberX, this.numberY, column == inventory.selected() ? RADAR_PLAYER_COLOR : MUTED_COLOR);
-        }
-        ItemStack carried = inventory.carried();
-        if (!carried.isEmpty()) {
-            graphics.nextStratum();
-            graphics.item(carried, mouseX - 8, mouseY - 8);
-            graphics.itemDecorations(this.screen.font, carried, mouseX - 8, mouseY - 8);
-        } else if (this.hovered >= 0 && !inventory.slot(this.hovered).isEmpty()) {
-            graphics.setTooltipForNextFrame(this.screen.font, inventory.slot(this.hovered), mouseX, mouseY);
-        }
+        this.grid.draw(ctx.getGuiGraphics(), this.screen.font, world.inventory(), mouseX, mouseY);
     }
 
     public boolean onMouseClicked(MouseButtonEvent click) {
@@ -602,59 +543,31 @@ public final class MultiServerChatPanel {
         }
         double mouseX = click.x();
         double mouseY = click.y();
-        if (mouseX < this.x || mouseX >= this.x + this.messagesWidth() || mouseY < this.messagesTop || mouseY >= this.messagesBottom - ACTION_HEIGHT - 2) {
+        int bottom = SideViewBridge.available() ? this.messagesBottom : this.messagesBottom - ACTION_HEIGHT - 2;
+        if (mouseX < this.x || mouseX >= this.x + this.messagesWidth() || mouseY < this.messagesTop || mouseY >= bottom) {
             return false;
         }
         if (this.field != null) {
             this.field.setFocused(false);
         }
+        if (SideViewBridge.available()) {
+            SideViewBridge.open(this.shown);
+            return true;
+        }
         SideWorld world = this.shown.world();
         int button = click.button() == Platform.MOUSE_LEFT ? 0 : click.button() == Platform.MOUSE_RIGHT ? 1 : -1;
-        if (world == null || button < 0) {
-            return true;
-        }
-        SideInventory inventory = world.inventory();
-        if (mouseY >= this.numberY - 1 && mouseY < this.numberY + LINE - 1 && mouseX >= this.hotbarLeft && mouseX < this.hotbarLeft + HOTBAR_SIZE * SLOT) {
-            inventory.select((int) ((mouseX - this.hotbarLeft) / SLOT));
-            return true;
-        }
-        int slot = this.slotAt(mouseX, mouseY);
-        if (slot >= 0) {
-            inventory.click(slot, button, click.hasShiftDown() ? ContainerInput.QUICK_MOVE : ContainerInput.PICKUP);
-        } else if (!inventory.carried().isEmpty()) {
-            inventory.click(SideInventory.OUTSIDE, button, ContainerInput.PICKUP);
+        if (world != null && button >= 0) {
+            this.grid.click(world.inventory(), mouseX, mouseY, button, click.hasShiftDown());
         }
         return true;
-    }
-
-    private int slotAt(double mouseX, double mouseY) {
-        for (int[] position : this.slotPositions) {
-            if (mouseX >= position[1] - 1 && mouseX < position[1] + SLOT - 1 && mouseY >= position[2] - 1 && mouseY < position[2] + SLOT - 1) {
-                return position[0];
-            }
-        }
-        return -1;
     }
 
     private boolean onInventoryKey(KeyEvent input) {
-        if (!inventoryView || this.hovered < 0 || this.shown == null || (this.field != null && this.field.isFocused())) {
+        if (!inventoryView || SideViewBridge.available() || this.shown == null || (this.field != null && this.field.isFocused())) {
             return false;
         }
         SideWorld world = this.shown.world();
-        if (world == null) {
-            return false;
-        }
-        int key = input.key();
-        if (key >= InputConstants.KEY_1 && key <= InputConstants.KEY_9) {
-            world.inventory().click(this.hovered, key - InputConstants.KEY_1, ContainerInput.SWAP);
-        } else if (key == InputConstants.KEY_F) {
-            world.inventory().click(this.hovered, OFFHAND_SWAP_BUTTON, ContainerInput.SWAP);
-        } else if (key == InputConstants.KEY_Q) {
-            world.inventory().click(this.hovered, input.hasControlDown() ? 1 : 0, ContainerInput.THROW);
-        } else {
-            return false;
-        }
-        return true;
+        return world != null && this.grid.key(world.inventory(), input.key(), input.hasControlDown());
     }
 
     public boolean onKeyTyped(KeyEvent input) {
