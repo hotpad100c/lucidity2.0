@@ -29,6 +29,7 @@ repositories {
     strictMaven("https://jitpack.io", "jitpack", "com.github.sakura-ryoko")
     strictMaven( "https://maven.fallenbreath.me/releases","me.fallenbreath" )
     strictMaven("https://pkgs.dev.azure.com/djtheredstoner/DevAuth/_packaging/public/maven/v1", "DevAuth", "me.djtheredstoner")
+    strictMaven("https://repo.viaversion.com", "ViaVersion", "com.viaversion")
     // 26.1 的 EXIT 只有本地构建：emergency-exit 的 port/26.1.2 分支下执行 gradlew :fabric:publishToMavenLocal -Pversion=0.1.5+26.1
     mavenLocal { content { includeGroup("com.github.Shader-Escape.emergency-exit") } }
     maven("https://jitpack.io") {
@@ -66,7 +67,9 @@ dependencies {
         runtimeOnly("maven.modrinth:xaeros-world-map:${property("deps.xaero_worldmap_version")}")
     }
     if (project.hasProperty("devAuth")) runtimeOnly("me.djtheredstoner:DevAuth-fabric:1.2.2")
-    if (project.hasProperty("viaFabricPlus") && stonecutter.eval(minecraft, ">=26.3")) runtimeOnly("maven.modrinth:viafabricplus:5.1.3")
+    compileOnly("com.viaversion:viafabricplus:${property("deps.viafabricplus_version")}") { isTransitive = false }
+    compileOnly("com.viaversion:viaversion-api:5.12.2") { isTransitive = false }
+    if (project.hasProperty("viaFabricPlus") && stonecutter.eval(minecraft, ">=26.2")) runtimeOnly("maven.modrinth:viafabricplus:${property("deps.viafabricplus_version")}")
 }
 val accesswidener = when {
     stonecutter.eval(minecraft, ">=26.3") -> "26.3.accesswidener"
