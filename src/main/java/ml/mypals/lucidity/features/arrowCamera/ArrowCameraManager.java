@@ -1,11 +1,16 @@
 package ml.mypals.lucidity.features.arrowCamera;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
+import ml.mypals.lucidity.mixin.features.arrowCamera.CameraAccessor;
+import ml.mypals.lucidity.selectiverendering.compat.Platform;
+import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.Marker;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
@@ -18,7 +23,7 @@ import static ml.mypals.lucidity.config.FeatureToggle.ARROW_CAMERA;
 
 public class ArrowCameraManager {
     private static final int CAMERA_ENTITY_ID = -1;
-    private static final int LANDED_TICKS = 40;
+    private static final int LANDED_TICKS = 20;
     private static final int RETURN_TICKS = 20;
     private static final int MAX_FOV = 110;
     private static final double LANDED_DRIFT = 0.01;
@@ -27,6 +32,10 @@ public class ArrowCameraManager {
     private static Projectile target;
     private static boolean landed;
     private static int landedTicks;
+    private static int returnTicks;
+    private static Vec3 returnFrom;
+    private static float returnFromYaw;
+    private static float returnFromPitch;
     private static boolean savedHudHidden;
     private static int savedFov;
     private static CameraType savedCameraType;
@@ -70,11 +79,13 @@ public class ArrowCameraManager {
         landed = landed || hasLanded(camera.level());
         if (!landed) {
             followTarget();
-        } else if (--landedTicks <= 0) {
+        } else if (returnTicks >= RETURN_TICKS) {
             stop(minecraft);
-        } else if (landedTicks < RETURN_TICKS) {
+        } else if (returnTicks > 0) {
             returnToPlayer(minecraft);
-        } else if (landedTicks > RETURN_TICKS) {
+        } else if (--landedTicks <= 0) {
+            beginReturn(minecraft);
+        } else {
             driftForward();
         }
     }
@@ -84,6 +95,7 @@ public class ArrowCameraManager {
         target = projectile;
         landed = false;
         landedTicks = LANDED_TICKS;
+        returnTicks = 0;
         camera = new Marker(EntityType.MARKER, projectile.level());
         camera.setId(CAMERA_ENTITY_ID);
         followTarget();
@@ -105,11 +117,16 @@ public class ArrowCameraManager {
         setHudHidden(minecraft, savedHudHidden);
         options.fov().set(savedFov);
         options.setCameraType(savedCameraType);
-        if (minecraft.getCameraEntity() == camera) {
+        if (minecraft.getCameraEntity() == camera && minecraft.player != null) {
             minecraft.setCameraEntity(minecraft.player);
+            CameraAccessor mainCamera = (CameraAccessor) Platform.camera(minecraft);
+            float eyeHeight = minecraft.player.getEyeHeight();
+            mainCamera.lucidity$setEyeHeight(eyeHeight);
+            mainCamera.lucidity$setEyeHeightOld(eyeHeight);
         }
         camera = null;
         target = null;
+        returnFrom = null;
     }
 
     private static boolean hasLanded(Level level) {
@@ -145,15 +162,50 @@ public class ArrowCameraManager {
         );
     }
 
+    private static void beginReturn(Minecraft minecraft) {
+        Camera mainCamera = Platform.camera(minecraft);
+        returnFrom = mainCamera.position();
+        returnFromYaw = mainCamera.yRot();
+        returnFromPitch = mainCamera.xRot();
+        minecraft.options.setCameraType(CameraType.FIRST_PERSON);
+        minecraft.options.fov().set(savedFov);
+        camera.setPos(returnFrom);
+        camera.setYRot(returnFromYaw);
+        camera.setXRot(returnFromPitch);
+        camera.setOldPosAndRot();
+        returnToPlayer(minecraft);
+    }
+
     private static void returnToPlayer(Minecraft minecraft) {
-        minecraft.options.setCameraType(savedCameraType);
-        Vec3 eye = minecraft.player.getEyePosition();
-        double progress = Math.sin((1.0 - landedTicks / (double) RETURN_TICKS) * Math.PI / 2.0);
-        camera.setPos(
-                Mth.lerp(progress, camera.getX(), eye.x),
-                Mth.lerp(progress, camera.getY(), eye.y),
-                Mth.lerp(progress, camera.getZ(), eye.z)
-        );
+        LocalPlayer player = minecraft.player;
+        float yaw = player.getYRot();
+        float pitch = player.getXRot();
+        Vec3 to = player.getEyePosition();
+        if (!savedCameraType.isFirstPerson()) {
+            if (savedCameraType.isMirrored()) {
+                yaw += 180.0F;
+                pitch = -pitch;
+            }
+            Vec3 back = Vec3.directionFromRotation(pitch, yaw).scale(-1);
+            to = to.add(back.scale(thirdPersonDistance(player, to, back)));
+        }
+        double t = ++returnTicks / (double) RETURN_TICKS;
+        double eased = t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+        camera.setPos(returnFrom.lerp(to, eased));
+        camera.setYRot(Mth.rotLerp((float) eased, returnFromYaw, yaw));
+        camera.setXRot(Mth.lerp((float) eased, returnFromPitch, pitch));
+    }
+
+    private static double thirdPersonDistance(LocalPlayer player, Vec3 eye, Vec3 back) {
+        double distance = player.getScale() * player.getAttributeValue(Attributes.CAMERA_DISTANCE);
+        for (int i = 0; i < 8; i++) {
+            Vec3 from = eye.add(((i & 1) * 2 - 1) * 0.1, ((i >> 1 & 1) * 2 - 1) * 0.1, ((i >> 2 & 1) * 2 - 1) * 0.1);
+            HitResult hit = player.level().clip(new ClipContext(from, from.add(back.scale(distance)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player));
+            if (hit.getType() != HitResult.Type.MISS) {
+                distance = Math.min(distance, hit.getLocation().distanceTo(eye));
+            }
+        }
+        return distance;
     }
 
     private static boolean isHudHidden(Minecraft minecraft) {

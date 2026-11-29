@@ -22,7 +22,7 @@ public abstract class LightBlockMixin extends Block {
     }
 
     @Override
-    protected boolean skipRendering(BlockState state, BlockState neighbor, Direction direction) {
+    public boolean skipRendering(BlockState state, BlockState neighbor, Direction direction) {
         return neighbor.is(this) || super.skipRendering(state, neighbor, direction);
     }
 }

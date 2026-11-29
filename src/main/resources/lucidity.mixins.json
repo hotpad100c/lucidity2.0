@@ -28,6 +28,7 @@
   ],
   "client": [
     "compat.iris.FrontendRenderPassMixin",
+    "features.arrowCamera.CameraAccessor",
     "compat.shaderBypass.CUIListenerWorldRenderMixin",
     "compat.shaderBypass.CarpetShapesRendererMixin",
     "compat.shaderBypass.CarpetSpriteRendererMixin",
