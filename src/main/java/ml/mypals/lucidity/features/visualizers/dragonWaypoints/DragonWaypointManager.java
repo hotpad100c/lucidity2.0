@@ -2,9 +2,9 @@ package ml.mypals.lucidity.features.visualizers.dragonWaypoints;
 
 import ml.mypals.lucidity.utils.LucidityColorHelper;
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
-import ml.mypals.ryansrenderingkit.shape.Shape;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.box.BoxFaceShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -113,8 +113,8 @@ public class DragonWaypointManager {
                         .seeThrough(true)
                         .aabb(pos,pos.add(1,1,1))
                         .color(color)
-                        .build(Shape.RenderingType.BATCH);
-                ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID,"ender_dragon_node_"+i),nodeIndicators[i]);
+                        .build(RenderHint.DYNAMIC);
+                ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID,"ender_dragon_node_"+i),nodeIndicators[i]);
             }
         }
     }

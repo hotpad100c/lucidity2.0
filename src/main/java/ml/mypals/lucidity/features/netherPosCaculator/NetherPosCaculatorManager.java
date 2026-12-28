@@ -1,9 +1,9 @@
 package ml.mypals.lucidity.features.netherPosCaculator;
 
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
-import ml.mypals.ryansrenderingkit.shape.Shape;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.box.BoxShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -108,7 +108,7 @@ public class NetherPosCaculatorManager {
                         float size = scaleByDistance(Vec3.atCenterOf(overworldPos),1f,20f);
                         transformer.setDimension(new Vec3(size,size,size));
                     })
-                    .build(Shape.RenderingType.BATCH);
+                    .build(RenderHint.DYNAMIC);
 
             netherPosInd = ShapeGenerator.generateBoxFace()
                     .size(new Vec3(1,1,1))
@@ -119,7 +119,7 @@ public class NetherPosCaculatorManager {
                         float size = scaleByDistance(Vec3.atCenterOf(netherpos),1f,20f);
                         transformer.setDimension(new Vec3(size,size,size));
                     })
-                    .build(Shape.RenderingType.BATCH);
+                    .build(RenderHint.DYNAMIC);
         }
         public boolean alreadyShowing(BlockPos pos, PositionType positionType){
             return switch (positionType){
@@ -133,18 +133,18 @@ public class NetherPosCaculatorManager {
             if(overworldPosInd == null || netherPosInd == null) return;
             if(level != null && (level.dimension() == Level.OVERWORLD || level.dimension() == NETHER)) {
                 if(level.dimension() == Level.OVERWORLD){
-                    if(netherPosInd.enabled){
-                        netherPosInd.enabled = false;
+                    if(netherPosInd.enabled()){
+                        netherPosInd.disable();
                     }
-                    if(!overworldPosInd.enabled){
-                        overworldPosInd.enabled = true;
+                    if(!overworldPosInd.enabled()){
+                        overworldPosInd.enable();
                     }
                 }else{
-                    if(overworldPosInd.enabled){
-                        overworldPosInd.enabled = false;
+                    if(overworldPosInd.enabled()){
+                        overworldPosInd.disable();
                     }
-                    if(!netherPosInd.enabled){
-                        netherPosInd.enabled = true;
+                    if(!netherPosInd.enabled()){
+                        netherPosInd.enable();
                     }
                 }
             }
@@ -160,9 +160,9 @@ public class NetherPosCaculatorManager {
             }
         }
         public void submit(){
-            ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID,"indicator_overworld_"+overworldPos.hashCode()),
+            ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID,"indicator_overworld_"+overworldPos.hashCode()),
                     overworldPosInd);
-            ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID,"indicator_nether_"+netherpos.hashCode()),
+            ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID,"indicator_nether_"+netherpos.hashCode()),
                     netherPosInd);
         }
         public static float scaleByDistance(

@@ -1,9 +1,9 @@
 package ml.mypals.lucidity.mixin.features.visualizers.itemMergRange;
 
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
-import ml.mypals.ryansrenderingkit.shape.Shape;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.box.BoxFaceShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.lucidity.utils.ClientShapes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.AABB;
@@ -30,8 +30,8 @@ public abstract class ItemEntityMixin {
         ItemEntity self = (ItemEntity) (Object) this;
         boolean enabled = ITEM_MERG_RANGE_VISUALIZE.getBooleanValue();
         if (!enabled) {
-            if (mergeRangeBox != null && mergeRangeBox.enabled) {
-                mergeRangeBox.enabled = false;
+            if (mergeRangeBox != null && mergeRangeBox.enabled()) {
+                mergeRangeBox.disable();
             }
             return;
         }
@@ -47,8 +47,8 @@ public abstract class ItemEntityMixin {
                                 boxTransformer.getShape().discard();
                             }
                         })
-                        .build(Shape.RenderingType.BATCH);
-                ShapeManagers.addShape(
+                        .build(RenderHint.DYNAMIC);
+                ClientShapes.add(
                         Identifier.fromNamespaceAndPath(MOD_ID, "item_merge_range_box_" + self.getStringUUID().toLowerCase()),
                         mergeRangeBox
                 );
@@ -58,10 +58,12 @@ public abstract class ItemEntityMixin {
 
     @Unique
     private static void updateMergeRangeBox(BoxFaceShape shape, ItemEntity self) {
-        shape.enabled = true;
-        shape.setBaseColor(c4f2C(ITEM_MERG_RANGE_COLOR.getColor()));
         AABB box = getMergeRangeBox(self);
-        shape.forceSetCorners(box.getMinPosition(), box.getMaxPosition());
+        ClientShapes.run(() -> {
+            shape.enable();
+            shape.setBaseColor(c4f2C(ITEM_MERG_RANGE_COLOR.getColor()));
+            shape.forceSetCorners(box.getMinPosition(), box.getMaxPosition());
+        });
     }
 
     @Unique

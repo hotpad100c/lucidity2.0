@@ -2,11 +2,12 @@ package ml.mypals.lucidity.features.visualizers.spear;
 
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.Shape;
 import ml.mypals.ryansrenderingkit.shape.box.BoxWireframeShape;
 import ml.mypals.ryansrenderingkit.shape.line.LineShape;
 import ml.mypals.ryansrenderingkit.shape.minecraftBuiltIn.TextShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
@@ -355,7 +356,7 @@ public class SpearAttackManager {
                     shape.forceSetStart(eye.add(look.scale(current[0])));
                     shape.forceSetEnd(eye.add(look.scale(current[1])));
                 })
-                .build(Shape.RenderingType.IMMEDIATE));
+                .build(RenderHint.DYNAMIC));
         line.putCustomData("reach", reach);
         line.setBaseColor(color);
     }
@@ -371,7 +372,7 @@ public class SpearAttackManager {
                     AABB current = lerpedBox(entity).inflate(margin);
                     ((BoxWireframeShape) transformer.getShape()).forceSetCorners(current.getMinPosition(), current.getMaxPosition());
                 })
-                .build(Shape.RenderingType.IMMEDIATE));
+                .build(RenderHint.DYNAMIC));
         box.setBaseColor(target.affected() || prediction.charge() == null ? c4f2C(SPEAR_ATTACK_TARGET_COLOR.getColor()) : c4f2C(SPEAR_ATTACK_INACTIVE_COLOR.getColor()));
 
         List<String> lines = new ArrayList<>();
@@ -512,7 +513,7 @@ public class SpearAttackManager {
             return (T) existing;
         }
         T shape = factory.get();
-        ShapeManagers.addShape(id, shape);
+        ShapeRegistry.add(id, shape);
         shapes.put(id, shape);
         signatures.put(id, signature);
         return shape;

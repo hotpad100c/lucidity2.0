@@ -1,12 +1,13 @@
 package ml.mypals.lucidity.features.visualizers.mobFollowRange;
 
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.Shape;
 import ml.mypals.ryansrenderingkit.shape.basics.CircleLikeShape;
 import ml.mypals.ryansrenderingkit.shape.cylinder.CylinderWireframeShape;
 import ml.mypals.ryansrenderingkit.shape.line.LineShape;
 import ml.mypals.ryansrenderingkit.shape.round.LineCircleShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -127,9 +128,9 @@ public class MobFollowRangeManager {
                 .radius((float) followRange)
                 .pos(center)
                 .color(Color.ORANGE)
-                .build(Shape.RenderingType.BATCH));
+                .build(RenderHint.DYNAMIC));
         circle.setRadius((float) followRange);
-        circle.transformer.setShapeWorldPivot(center);
+        circle.getTransformer().setShapeWorldPivot(center);
     }
 
     private static void updateEyeLines(Level level, Mob mob, double followRange, Set<Identifier> touched) {
@@ -147,7 +148,7 @@ public class MobFollowRangeManager {
                     .end(target.getEyePosition())
                     .seeThrough(true)
                     .transform(transformer -> eyeLine.place((LineShape) transformer.getShape()))
-                    .build(Shape.RenderingType.IMMEDIATE));
+                    .build(RenderHint.DYNAMIC));
             line.setBaseColor(visible ? Color.GREEN : Color.RED);
         }
     }
@@ -206,8 +207,8 @@ public class MobFollowRangeManager {
                 .pos(warden.position())
                 .color(Color.CYAN)
                 .seeThrough(true)
-                .build(Shape.RenderingType.BATCH));
-        cylinder.transformer.setShapeWorldPivot(warden.position());
+                .build(RenderHint.DYNAMIC));
+        cylinder.getTransformer().setShapeWorldPivot(warden.position());
     }
 
     @SuppressWarnings("unchecked")
@@ -216,7 +217,7 @@ public class MobFollowRangeManager {
         touched.add(id);
         return (T) shapes.computeIfAbsent(id, key -> {
             T shape = factory.get();
-            ShapeManagers.addShape(key, shape);
+            ShapeRegistry.add(key, shape);
             return shape;
         });
     }

@@ -5,7 +5,7 @@ import ml.mypals.lucidity.features.shaderBypass.BypassTarget;
 import ml.mypals.lucidity.features.shaderBypass.ShaderBypass;
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.lucidity.utils.LucidityConfigHelper;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -83,7 +83,7 @@ public class ImageRenderManager {
         if (!IMAGER_RENDERING.getBooleanValue() || activeShapes.isEmpty()) return;
         Vec3 camera = Platform.camera(Minecraft.getInstance()).position();
         List<MediaShape> shapes = new ArrayList<>(activeShapes.values());
-        shapes.sort(Comparator.comparingDouble((MediaShape shape) -> shape.transformer.getShapeWorldPivot(true).distanceToSqr(camera)).reversed());
+        shapes.sort(Comparator.comparingDouble((MediaShape shape) -> shape.getTransformer().getShapeWorldPivot(true).distanceToSqr(camera)).reversed());
         SubmitNodeCollector collector = ShaderBypass.collector(BypassTarget.LUCIDITY, context.submitNodeCollector());
         for (int i = 0; i < shapes.size(); i++) {
             shapes.get(i).submit(context.poseStack(), collector.order(i));
@@ -115,7 +115,7 @@ public class ImageRenderManager {
                 );
 
                 Identifier shapeId = Identifier.fromNamespaceAndPath(MOD_ID, "media_" + textureKey(mediaEntry.getName()));
-                ShapeManagers.addShape(shapeId, newShape);
+                ShapeRegistry.add(shapeId, newShape);
                 activeShapes.put(mediaEntry.getName(), newShape);
             } else {
                 activeShapes.get(mediaEntry.getName()).updateFromEntry(mediaEntry);

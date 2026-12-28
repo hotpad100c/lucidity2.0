@@ -7,11 +7,12 @@ import ml.mypals.lucidity.mixin.features.visualizers.raid.RaidAccessor;
 import ml.mypals.lucidity.mixin.features.visualizers.raid.RaidsAccessor;
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.TextBuilder;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.Shape;
 import ml.mypals.ryansrenderingkit.shape.basics.CircleLikeShape;
 import ml.mypals.ryansrenderingkit.shape.line.LineShape;
 import ml.mypals.ryansrenderingkit.shape.minecraftBuiltIn.TextShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.language.I18n;
@@ -86,7 +87,7 @@ public class RaidVisualizerManager {
             if (touched.contains(id)) {
                 return false;
             }
-            ShapeManagers.removeShape(id);
+            ShapeRegistry.remove(id);
             return true;
         });
     }
@@ -98,7 +99,7 @@ public class RaidVisualizerManager {
 
     private static void clear() {
         if (!shown.isEmpty()) {
-            ShapeManagers.removeShapes(Identifier.fromNamespaceAndPath(MOD_ID, ROOT));
+            ShapeRegistry.removeAll(Identifier.fromNamespaceAndPath(MOD_ID, ROOT));
             shown.clear();
         }
     }
@@ -149,7 +150,7 @@ public class RaidVisualizerManager {
                 .aabb(Vec3.atLowerCornerOf(centerPos), Vec3.atLowerCornerOf(centerPos).add(1, 1, 1))
                 .color(rangeColor)
                 .seeThrough(true)
-                .build(Shape.RenderingType.BATCH));
+                .build(RenderHint.DYNAMIC));
         List<String> lines = new ArrayList<>();
         List<Color> colors = new ArrayList<>();
         describe(raid, lines, colors);
@@ -166,14 +167,14 @@ public class RaidVisualizerManager {
                     .vertexes(points)
                     .color(trailColor)
                     .seeThrough(true)
-                    .build(Shape.RenderingType.BATCH));
+                    .build(RenderHint.DYNAMIC));
             for (int i = 0; i < raid.previousCenters().size(); i++) {
                 BlockPos previous = raid.previousCenters().get(i);
                 put(root + "previous_center_" + i, touched, List.of(previous, trailColor), () -> ShapeGenerator.generateBoxWireframe()
                         .aabb(Vec3.atLowerCornerOf(previous).add(0.25, 0.25, 0.25), Vec3.atLowerCornerOf(previous).add(0.75, 0.75, 0.75))
                         .color(trailColor)
                         .seeThrough(true)
-                        .build(Shape.RenderingType.BATCH));
+                        .build(RenderHint.DYNAMIC));
             }
         }
 
@@ -189,7 +190,7 @@ public class RaidVisualizerManager {
                     .aabb(Vec3.atLowerCornerOf(spawn), Vec3.atLowerCornerOf(spawn).add(1, 2, 1))
                     .color(spawnColor)
                     .seeThrough(true)
-                    .build(Shape.RenderingType.BATCH));
+                    .build(RenderHint.DYNAMIC));
             List<String> label = List.of(I18n.get(KEY + "wave_spawn"));
             List<Color> labelColor = List.of(opaque(spawnColor));
             put(root + "wave_spawn_label", touched, List.of(spawn, label, labelColor),
@@ -205,7 +206,7 @@ public class RaidVisualizerManager {
                                 .aabb(min, min.add(16, 16, 16))
                                 .color(sectionColor)
                                 .seeThrough(false)
-                                .build(Shape.RenderingType.BATCH));
+                                .build(RenderHint.DYNAMIC));
             }
         }
 
@@ -224,7 +225,7 @@ public class RaidVisualizerManager {
                         .color(raiderColor)
                         .seeThrough(true)
                         .transform(transformer -> ((LineShape) transformer.getShape()).forceSetStart(bodyCenter(entity, partialTick())))
-                        .build(Shape.RenderingType.IMMEDIATE));
+                        .build(RenderHint.DYNAMIC));
                 List<String> label = List.of(I18n.get(KEY + (info.leader() ? "raider_leader" : "raider"), info.wave()));
                 List<Color> labelColor = List.of(info.leader() ? GOLD : opaque(raiderColor));
                 put(path + "_label", touched, List.of(entity, label, labelColor), () -> scaled(text(label, labelColor, labelPos(entity, 1))
@@ -288,7 +289,7 @@ public class RaidVisualizerManager {
                     .pos(center)
                     .color(color)
                     .seeThrough(false)
-                    .build(Shape.RenderingType.BATCH));
+                    .build(RenderHint.DYNAMIC));
         }
     }
 
@@ -312,7 +313,7 @@ public class RaidVisualizerManager {
         Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, path);
         touched.add(id);
         if (!signature.equals(shown.get(id))) {
-            ShapeManagers.addShape(id, factory.get());
+            ShapeRegistry.add(id, factory.get());
             shown.put(id, signature);
         }
     }

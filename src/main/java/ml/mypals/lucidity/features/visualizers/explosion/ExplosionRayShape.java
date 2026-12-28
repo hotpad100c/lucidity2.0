@@ -1,6 +1,7 @@
 package ml.mypals.lucidity.features.visualizers.explosion;
 
 import ml.mypals.ryansrenderingkit.builders.vertexBuilders.VertexBuilder;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.Shape;
 import ml.mypals.ryansrenderingkit.shape.basics.core.LineLikeShape;
 import net.minecraft.client.CameraType;
@@ -20,8 +21,8 @@ public class ExplosionRayShape extends Shape implements LineLikeShape {
 
     public MonitoredExplosion.ExplosionResult explosionResult;
     private List<MonitoredExplosion.SamplePointData> explosionSamples = new ArrayList<>();
-    protected ExplosionRayShape(RenderingType type) {
-        super(type, (transform)->{}, Color.white, Vec3.ZERO, true);
+    protected ExplosionRayShape(RenderHint hint) {
+        super(hint, (transform)->{}, Color.white, Vec3.ZERO, true);
     }
 
 

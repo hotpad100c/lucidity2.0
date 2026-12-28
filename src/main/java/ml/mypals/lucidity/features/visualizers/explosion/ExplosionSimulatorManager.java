@@ -1,7 +1,7 @@
 package ml.mypals.lucidity.features.visualizers.explosion;
 
-import ml.mypals.ryansrenderingkit.shape.Shape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -127,8 +127,8 @@ public class ExplosionSimulatorManager {
             if (center != null && radius != 0) {
                 entityExplosions.computeIfAbsent(entity,
                 e -> {
-                    ExplosionBlockPredicateShape explosionBlockPredicateShape= new ExplosionBlockPredicateShape(Shape.RenderingType.BATCH);
-                    ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID,"entity_explosion_markers"+entity.getStringUUID().toLowerCase()),explosionBlockPredicateShape);
+                    ExplosionBlockPredicateShape explosionBlockPredicateShape= new ExplosionBlockPredicateShape(RenderHint.DYNAMIC);
+                    ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID,"entity_explosion_markers"+entity.getStringUUID().toLowerCase()),explosionBlockPredicateShape);
                     explosionBlockPredicateShape.submitSubShape();
                     return explosionBlockPredicateShape;
                 });
@@ -166,8 +166,8 @@ public class ExplosionSimulatorManager {
                 BlockKey key = new BlockKey(pos.immutable(), block);
                 blockExplosions.computeIfAbsent(key,
                     k -> {
-                    ExplosionBlockPredicateShape explosionBlockPredicateShape= new ExplosionBlockPredicateShape(Shape.RenderingType.BATCH);
-                        ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID,"block_explosion_markers"+pos.hashCode()),explosionBlockPredicateShape);
+                    ExplosionBlockPredicateShape explosionBlockPredicateShape= new ExplosionBlockPredicateShape(RenderHint.DYNAMIC);
+                        ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID,"block_explosion_markers"+pos.hashCode()),explosionBlockPredicateShape);
                         explosionBlockPredicateShape.submitSubShape();
                         return explosionBlockPredicateShape;
                 });

@@ -34,9 +34,11 @@ import ml.mypals.lucidity.selectiverendering.SelectiveRenderingManager;
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.lucidity.selectiverendering.config.entrypoint.ModConfigs;
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.Shape;
 import ml.mypals.ryansrenderingkit.shape.line.StripLineShape;
 import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.TestInput;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -105,6 +107,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 			scene(ctx, "fluid_transparency", () -> fluidTransparency(ctx, sp));
 			scene(ctx, "invisible_entity", () -> invisibleEntity(ctx, sp));
 			scene(ctx, "creaking_heart", () -> creakingHeart(ctx, sp));
+			scene(ctx, "server_thread_shapes", () -> serverThreadShapes(ctx, sp));
 			scene(ctx, "iris_shaders", () -> irisShaders(ctx, sp));
 			scene(ctx, "open_gui_hotkey", () -> openGuiHotkey(ctx));
 			scene(ctx, "shader_bypass", () -> shaderBypass(ctx, sp));
@@ -679,11 +682,11 @@ public class RenderingGameTest implements FabricClientGameTest {
 		goTo(ctx, sp, x, 0);
 		server.runCommand(fill(x - 8, Y, -2, x + 8, Y, 10, "grass_block"));
 		look(ctx, server, x, Y + 2, -3, 0, 10);
-		Shape.RenderingType[] types = {Shape.RenderingType.IMMEDIATE, Shape.RenderingType.BATCH, Shape.RenderingType.BUFFERED};
+		RenderHint[] types = RenderHint.values();
 		ctx.runOnClient(mc -> {
 			for (int i = 0; i < types.length; i++) {
 				Vec3 min = new Vec3(x - 3.5 + i * 3, Y + 1, 4);
-				ShapeManagers.addShape(BYPASS_SHAPES.withSuffix("/" + types[i].name().toLowerCase()), ShapeGenerator.generateBoxFace()
+				ShapeRegistry.add(BYPASS_SHAPES.withSuffix("/" + types[i].name().toLowerCase()), ShapeGenerator.generateBoxFace()
 						.aabb(min, min.add(2, 2, 2))
 						.color(BYPASS_COLORS[i])
 						.seeThrough(false)
@@ -706,7 +709,7 @@ public class RenderingGameTest implements FabricClientGameTest {
 
 		ctx.runOnClient(mc -> {
 			setIrisShaders(null, false);
-			ShapeManagers.removeShapes(BYPASS_SHAPES);
+			ShapeRegistry.removeAll(BYPASS_SHAPES);
 		});
 		ctx.waitTicks(20);
 
@@ -740,6 +743,35 @@ public class RenderingGameTest implements FabricClientGameTest {
 			throw new RuntimeException(e);
 		}
 		return counts;
+	}
+
+	private static void serverThreadShapes(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+		TestServerContext server = sp.getServer();
+		int x = 7000;
+		goTo(ctx, sp, x, 0);
+		server.runCommand(fill(x - 6, Y, -4, x + 6, Y, 8, "stone"));
+		look(ctx, server, x, Y + 2, -4, 0, 15);
+		FeatureToggle[] toggles = {FeatureToggle.BOAT_VIEW_RESTRICTION, FeatureToggle.ITEM_MERG_RANGE_VISUALIZE,
+			FeatureToggle.WITHER_DESTRUCTION_VISUALIZE, FeatureToggle.SCULK_SENSOR_VISUALIZE};
+		ctx.runOnClient(mc -> {
+			for (FeatureToggle toggle : toggles) setToggle(toggle, true);
+		});
+		server.runCommand("summon oak_boat " + (x - 3) + " " + (Y + 1) + " 3");
+		server.runCommand("summon item " + x + " " + (Y + 1) + " 2 {Item:{id:\"minecraft:stone\"},PickupDelay:32767}");
+		server.runCommand("summon wither " + (x + 3) + " " + (Y + 1) + " 5 {NoAI:1b,Invul:0}");
+		server.runCommand("summon allay " + x + " " + (Y + 2) + " 6 {NoAI:1b}");
+		ctx.waitTicks(20);
+		shot(ctx, "server_thread_shapes");
+		for (String prefix : List.of("boat_view_restriction_arc_", "boat_view_restriction_left_", "item_merge_range_box_", "wither_destruction_box_")) {
+			int count = ctx.computeOnClient(mc -> countShapes(prefix));
+			LOGGER.info("[threads] {} shapes={}", prefix, count);
+			check(count > 0, prefix + " is added from the server thread");
+		}
+		ctx.runOnClient(mc -> {
+			for (FeatureToggle toggle : toggles) setToggle(toggle, false);
+		});
+		server.runCommand("kill @e[type=!player,distance=..64]");
+		ctx.waitTicks(5);
 	}
 
 	private static void creakingHeart(ClientGameTestContext ctx, TestSingleplayerContext sp) {

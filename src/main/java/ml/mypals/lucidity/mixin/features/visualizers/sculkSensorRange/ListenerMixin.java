@@ -1,8 +1,8 @@
 package ml.mypals.lucidity.mixin.features.visualizers.sculkSensorRange;
 
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
-import ml.mypals.ryansrenderingkit.shape.Shape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
+import ml.mypals.lucidity.utils.ClientShapes;
 import ml.mypals.ryansrenderingkit.utils.Helpers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.tags.BlockTags;
@@ -33,7 +33,7 @@ public abstract class ListenerMixin {
     }
     @Unique
     private static void spawnLine(Vec3 s, Vec3 e, boolean hit){
-        ShapeManagers.addShape(
+        ClientShapes.add(
                 Helpers.generateUniqueId("listener_"),
                 ShapeGenerator.generateLine()
                 .start(s)
@@ -56,7 +56,7 @@ public abstract class ListenerMixin {
                         );
                     }
                 })
-                .build(Shape.RenderingType.BATCH)
+                .build(RenderHint.DYNAMIC)
 
         );
     }

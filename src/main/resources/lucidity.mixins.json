@@ -23,7 +23,6 @@
     "features.worldEatwrMineHelper.sodium.LevelSliceMixin",
     "features.worldEatwrMineHelper.sodium.RenderSectionManagerMixin",
     "features.yaclLikeConfig.ButtonBaseAccessor",
-    "renderingKit.VertexBuilderGetterMixin",
     "features.advancedAdvancedTooltip.BlockPropertiesAccessor"
   ],
   "client": [
@@ -36,7 +35,7 @@
     "compat.shaderBypass.MasaGadgetRenderUtilMixin",
     "compat.shaderBypass.MasaGadgetRenderersMixin",
     "compat.shaderBypass.RenderEventHandlerMixin",
-    "compat.shaderBypass.RyansRenderingKitMainRenderMixin",
+    "compat.shaderBypass.RyansRenderingKitMixin",
     "compat.shaderBypass.TweakerMoreRenderEventsMixin",
     "compat.shaderBypass.VanillaDebugRenderersMixin",
     "features.betterBarrier.BarrierBlockMixin",

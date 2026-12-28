@@ -6,6 +6,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import ml.mypals.lucidity.utils.LucidityConfigHelper;
 import ml.mypals.lucidity.utils.axis.AxisObject;
 import ml.mypals.ryansrenderingkit.builders.vertexBuilders.VertexBuilder;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.Shape;
 import ml.mypals.ryansrenderingkit.shape.basics.tags.EmptyMesh;
 import ml.mypals.ryansrenderingkit.transform.shapeTransformers.DefaultTransformer;
@@ -52,7 +53,7 @@ public class MediaShape extends Shape implements EmptyMesh {
     public static final Identifier LOADING = Identifier.fromNamespaceAndPath(MOD_ID, "textures/loading.png");
 
     public MediaShape(Color color, Vec3 center, boolean seeThrough, MediaData mediaData) {
-        super(RenderingType.IMMEDIATE,
+        super(RenderHint.DYNAMIC,
                 (defaultTransformer) ->{
                     if(mediaData != null && mediaData.isReady()){
                         defaultTransformer.setShapeWorldScale(mediaData.getScale());

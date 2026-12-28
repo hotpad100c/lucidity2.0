@@ -38,7 +38,7 @@
     "minecraft": "${minecraft}",
 	"fabric-api": "*",
     "malilib": "*",
-    "ryansrenderingkit": "*"
+    "ryansrenderingkit": ">=2.2.0"
   },
   "breaks": {
     "selective_rendering": "*"

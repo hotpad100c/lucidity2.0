@@ -2,10 +2,10 @@ package ml.mypals.lucidity.features.visualizers.trajectory;
 
 import fi.dy.masa.malilib.config.options.ConfigColor;
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
-import ml.mypals.ryansrenderingkit.shape.Shape;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.box.BoxFaceShape;
 import ml.mypals.ryansrenderingkit.shape.line.StripLineShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -268,8 +268,8 @@ public class TrajectoryManager {
                     .vertexes(path.points())
                     .lineWidth(LINE_WIDTH)
                     .color(color)
-                    .build(Shape.RenderingType.BATCH);
-            ShapeManagers.addShape(shapeId("trajectory_line_", entity), line);
+                    .build(RenderHint.DYNAMIC);
+            ShapeRegistry.add(shapeId("trajectory_line_", entity), line);
             visual = new Visual(line);
             VISUALS.put(entity.getUUID(), visual);
         } else {
@@ -286,8 +286,8 @@ public class TrajectoryManager {
             return;
         }
         if (visual.marker == null) {
-            visual.marker = ShapeGenerator.generateBoxFace().color(color).build(Shape.RenderingType.BATCH);
-            ShapeManagers.addShape(shapeId("trajectory_hit_", entity), visual.marker);
+            visual.marker = ShapeGenerator.generateBoxFace().color(color).build(RenderHint.DYNAMIC);
+            ShapeRegistry.add(shapeId("trajectory_hit_", entity), visual.marker);
         }
         visual.marker.enabled = true;
         visual.marker.setBaseColor(color);

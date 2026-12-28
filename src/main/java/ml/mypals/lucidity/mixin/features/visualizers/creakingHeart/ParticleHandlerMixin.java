@@ -5,8 +5,9 @@ import org.spongepowered.asm.mixin.Mixin;
 
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
 import ml.mypals.lucidity.utils.LucidityColorHelper;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.Shape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -45,7 +46,7 @@ public class ParticleHandlerMixin {
             if (client.player != null && client.player.getEyePosition().distanceTo(Vec3.atCenterOf(pos)) < 3) {
                 return;
             }
-            ShapeManagers.addShape(
+            ShapeRegistry.add(
                     Identifier.fromNamespaceAndPath(MOD_ID, "creaking_heart_pos_"+pos.hashCode()),
                     ShapeGenerator.generateBoxFace()
                             .aabb(Vec3.atCenterOf(pos).subtract(0.5),Vec3.atCenterOf(pos).add(0.5))
@@ -70,7 +71,7 @@ public class ParticleHandlerMixin {
                                         0.3f
                                 ));
                             })
-                            .build(Shape.RenderingType.BATCH)
+                            .build(RenderHint.DYNAMIC)
             );
 
         }

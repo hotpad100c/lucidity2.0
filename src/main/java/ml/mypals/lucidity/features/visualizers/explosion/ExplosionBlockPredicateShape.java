@@ -4,8 +4,9 @@ import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.lucidity.utils.BlockTesselation;
 import ml.mypals.lucidity.utils.LucidityColorHelper;
 import ml.mypals.ryansrenderingkit.builders.vertexBuilders.VertexBuilder;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.Shape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
 import net.caffeinemc.mods.sodium.client.render.helper.ColorHelper;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -31,18 +32,18 @@ import static ml.mypals.lucidity.config.VisualizerColors.*;
 public class ExplosionBlockPredicateShape extends Shape {
 
     private static final Logger log = LoggerFactory.getLogger(ExplosionBlockPredicateShape.class);
-    private final ExplosionRayShape subRayShape = new ExplosionRayShape(RenderingType.BATCH);
+    private final ExplosionRayShape subRayShape = new ExplosionRayShape(RenderHint.DYNAMIC);
     private final Map<List<Vec3>, Float> explosionBlockMesh = new HashMap<>();
     private final List<MonitoredExplosion.SamplePointData> explosionSamples = new ArrayList<>();
 
     public MonitoredExplosion.ExplosionResult explosionResult;
-    protected ExplosionBlockPredicateShape(RenderingType type) {
-        super(type, (transform)->{}, Color.white, Vec3.ZERO, true);
+    protected ExplosionBlockPredicateShape(RenderHint hint) {
+        super(hint, (transform)->{}, Color.white, Vec3.ZERO, true);
     }
 
 
     public void submitSubShape(){
-        ShapeManagers.addShape(Identifier.fromNamespaceAndPath(this.id.getNamespace(), this.id.getPath() + "_rays"),subRayShape);
+        ShapeRegistry.add(Identifier.fromNamespaceAndPath(this.id.getNamespace(), this.id.getPath() + "_rays"),subRayShape);
     }
 
     public void updateExplosionResult(MonitoredExplosion.ExplosionResult explosionResult){

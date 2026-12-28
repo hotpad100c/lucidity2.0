@@ -1,9 +1,9 @@
 package ml.mypals.lucidity.mixin.features.visualizers.witherDestructionRange;
 
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
-import ml.mypals.ryansrenderingkit.shape.Shape;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.box.BoxFaceShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.lucidity.utils.ClientShapes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
@@ -30,8 +30,8 @@ public abstract class WitherDestructionRangeMixin {
         WitherBoss self = (WitherBoss) (Object) this;
         boolean enabled = WITHER_DESTRUCTION_VISUALIZE.getBooleanValue();
         if (!enabled) {
-            if (destructionBox != null && destructionBox.enabled) {
-                destructionBox.enabled = false;
+            if (destructionBox != null && destructionBox.enabled()) {
+                destructionBox.disable();
             }
             return;
         }
@@ -47,8 +47,8 @@ public abstract class WitherDestructionRangeMixin {
                                 boxTransformer.getShape().discard();
                             }
                         })
-                        .build(Shape.RenderingType.BATCH);
-                ShapeManagers.addShape(
+                        .build(RenderHint.DYNAMIC);
+                ClientShapes.add(
                         Identifier.fromNamespaceAndPath(MOD_ID, "wither_destruction_box_" + self.getStringUUID().toLowerCase()),
                         destructionBox
                 );
@@ -58,10 +58,12 @@ public abstract class WitherDestructionRangeMixin {
 
     @Unique
     private static void updateDestructionBox(BoxFaceShape shape, WitherBoss self) {
-        shape.enabled = true;
-        shape.setBaseColor(c4f2C(WITHER_DESTRUCTION_RANGE_COLOR.getColor()));
         AABB box = getDestructionBox(self);
-        shape.forceSetCorners(box.getMinPosition(), box.getMaxPosition());
+        ClientShapes.run(() -> {
+            shape.enable();
+            shape.setBaseColor(c4f2C(WITHER_DESTRUCTION_RANGE_COLOR.getColor()));
+            shape.forceSetCorners(box.getMinPosition(), box.getMaxPosition());
+        });
     }
 
     @Unique

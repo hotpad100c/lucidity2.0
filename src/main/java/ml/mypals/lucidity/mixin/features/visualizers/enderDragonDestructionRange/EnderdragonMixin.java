@@ -1,9 +1,9 @@
 package ml.mypals.lucidity.mixin.features.visualizers.enderDragonDestructionRange;
 
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
-import ml.mypals.ryansrenderingkit.shape.Shape;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.box.BoxFaceShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.lucidity.utils.ClientShapes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
@@ -46,14 +46,14 @@ public abstract class EnderdragonMixin extends Mob implements Enemy {
     private void aiStep(CallbackInfo ci) {
         boolean enabled = ENDER_DRAGON_DESTRUCTION_VISUALIZE.getBooleanValue();
         if(!enabled) {
-            if(bodyDestructionBox != null && bodyDestructionBox.enabled) {
-                bodyDestructionBox.enabled = false;
+            if(bodyDestructionBox != null && bodyDestructionBox.enabled()) {
+                bodyDestructionBox.disable();
             }
-            if(neckDestructionBox != null && neckDestructionBox.enabled) {
-                neckDestructionBox.enabled = false;
+            if(neckDestructionBox != null && neckDestructionBox.enabled()) {
+                neckDestructionBox.disable();
             }
-            if(headDestructionBox != null && headDestructionBox.enabled) {
-                headDestructionBox.enabled = false;
+            if(headDestructionBox != null && headDestructionBox.enabled()) {
+                headDestructionBox.disable();
             }
             return;
         }
@@ -69,8 +69,8 @@ public abstract class EnderdragonMixin extends Mob implements Enemy {
                                 boxTransformer.getShape().discard();
                             }
                         })
-                        .build(Shape.RenderingType.BATCH);
-                ShapeManagers.addShape(
+                        .build(RenderHint.DYNAMIC);
+                ClientShapes.add(
                         Identifier.fromNamespaceAndPath(MOD_ID, "enderdragon_destruction_box_body_"
                                 + this.body.getStringUUID().toLowerCase()),
                         bodyDestructionBox
@@ -86,8 +86,8 @@ public abstract class EnderdragonMixin extends Mob implements Enemy {
                                 boxTransformer.getShape().discard();
                             }
                         })
-                        .build(Shape.RenderingType.BATCH);
-                ShapeManagers.addShape(
+                        .build(RenderHint.DYNAMIC);
+                ClientShapes.add(
                         Identifier.fromNamespaceAndPath(MOD_ID, "enderdragon_destruction_box_neck_"
                                 + this.neck.getStringUUID().toLowerCase()),
                         neckDestructionBox
@@ -103,8 +103,8 @@ public abstract class EnderdragonMixin extends Mob implements Enemy {
                                 boxTransformer.getShape().discard();
                             }
                         })
-                        .build(Shape.RenderingType.BATCH);
-                ShapeManagers.addShape(
+                        .build(RenderHint.DYNAMIC);
+                ClientShapes.add(
                         Identifier.fromNamespaceAndPath(MOD_ID, "enderdragon_destruction_box_head_"
                                 + this.head.getStringUUID().toLowerCase()),
                         headDestructionBox
@@ -117,9 +117,11 @@ public abstract class EnderdragonMixin extends Mob implements Enemy {
     private void updateDestructionBox(BoxFaceShape shape, AABB partAABB) {
         if (shape == null) return;
         AABB destructionAABB = getDestructionAABB(partAABB);
-        shape.enabled = true;
-        shape.setBaseColor(c4f2C(ENDER_DRAGON_DESTRUCTION_RANGE_COLOR.getColor()));
-        shape.forceSetCorners(destructionAABB.getMinPosition(), destructionAABB.getMaxPosition());
+        ClientShapes.run(() -> {
+            shape.enable();
+            shape.setBaseColor(c4f2C(ENDER_DRAGON_DESTRUCTION_RANGE_COLOR.getColor()));
+            shape.forceSetCorners(destructionAABB.getMinPosition(), destructionAABB.getMaxPosition());
+        });
     }
 
     @Unique

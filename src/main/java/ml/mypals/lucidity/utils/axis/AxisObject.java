@@ -1,9 +1,9 @@
 package ml.mypals.lucidity.utils.axis;
 
 import ml.mypals.ryansrenderingkit.collision.RayModelIntersection;
-import ml.mypals.ryansrenderingkit.shape.Shape;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.model.ObjModelShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
 import ml.mypals.ryansrenderingkit.transform.shapeTransformers.DefaultTransformer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
@@ -66,17 +66,17 @@ public class AxisObject {
         this.currentRotation = new Quaternionf(currentRotation).normalize();  // 直接存储四元数
         this.currentScale = initialScale;
 
-        this.myAxis = new ObjModelShape(Shape.RenderingType.BATCH, createTransformLogic(Direction.Y, InteractionMode.MOVE), MOVE_AXIS_MODEL, basePosition, COLOR_Y, true);
-        this.mxAxis = new ObjModelShape(Shape.RenderingType.BATCH, createTransformLogic(Direction.X, InteractionMode.MOVE), MOVE_AXIS_MODEL, basePosition, COLOR_X, true);
-        this.mzAxis = new ObjModelShape(Shape.RenderingType.BATCH, createTransformLogic(Direction.Z, InteractionMode.MOVE), MOVE_AXIS_MODEL, basePosition, COLOR_Z, true);
+        this.myAxis = new ObjModelShape(RenderHint.DYNAMIC, createTransformLogic(Direction.Y, InteractionMode.MOVE), MOVE_AXIS_MODEL, basePosition, COLOR_Y, true);
+        this.mxAxis = new ObjModelShape(RenderHint.DYNAMIC, createTransformLogic(Direction.X, InteractionMode.MOVE), MOVE_AXIS_MODEL, basePosition, COLOR_X, true);
+        this.mzAxis = new ObjModelShape(RenderHint.DYNAMIC, createTransformLogic(Direction.Z, InteractionMode.MOVE), MOVE_AXIS_MODEL, basePosition, COLOR_Z, true);
 
-        this.ryAxis = new ObjModelShape(Shape.RenderingType.BATCH, createTransformLogic(Direction.Y, InteractionMode.ROTATE), ROTATION_AXIS_MODEL, basePosition, COLOR_RY, true);
-        this.rxAxis = new ObjModelShape(Shape.RenderingType.BATCH, createTransformLogic(Direction.X, InteractionMode.ROTATE), ROTATION_AXIS_MODEL, basePosition, COLOR_RX, true);
-        this.rzAxis = new ObjModelShape(Shape.RenderingType.BATCH, createTransformLogic(Direction.Z, InteractionMode.ROTATE), ROTATION_AXIS_MODEL, basePosition, COLOR_RZ, true);
+        this.ryAxis = new ObjModelShape(RenderHint.DYNAMIC, createTransformLogic(Direction.Y, InteractionMode.ROTATE), ROTATION_AXIS_MODEL, basePosition, COLOR_RY, true);
+        this.rxAxis = new ObjModelShape(RenderHint.DYNAMIC, createTransformLogic(Direction.X, InteractionMode.ROTATE), ROTATION_AXIS_MODEL, basePosition, COLOR_RX, true);
+        this.rzAxis = new ObjModelShape(RenderHint.DYNAMIC, createTransformLogic(Direction.Z, InteractionMode.ROTATE), ROTATION_AXIS_MODEL, basePosition, COLOR_RZ, true);
 
-        this.syAxis = new ObjModelShape(Shape.RenderingType.BATCH, createTransformLogic(Direction.Y, InteractionMode.SCALE), SCALE_AXIS_MODEL, basePosition, COLOR_SY, true);
-        this.sxAxis = new ObjModelShape(Shape.RenderingType.BATCH, createTransformLogic(Direction.X, InteractionMode.SCALE), SCALE_AXIS_MODEL, basePosition, COLOR_SX, true);
-        this.szAxis = new ObjModelShape(Shape.RenderingType.BATCH, createTransformLogic(Direction.Z, InteractionMode.SCALE), SCALE_AXIS_MODEL, basePosition, COLOR_SZ, true);
+        this.syAxis = new ObjModelShape(RenderHint.DYNAMIC, createTransformLogic(Direction.Y, InteractionMode.SCALE), SCALE_AXIS_MODEL, basePosition, COLOR_SY, true);
+        this.sxAxis = new ObjModelShape(RenderHint.DYNAMIC, createTransformLogic(Direction.X, InteractionMode.SCALE), SCALE_AXIS_MODEL, basePosition, COLOR_SX, true);
+        this.szAxis = new ObjModelShape(RenderHint.DYNAMIC, createTransformLogic(Direction.Z, InteractionMode.SCALE), SCALE_AXIS_MODEL, basePosition, COLOR_SZ, true);
         updateAllRotations();
     }
 
@@ -90,17 +90,17 @@ public class AxisObject {
     }
 
     public void submit() {
-        ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID, name + "_move_x"), mxAxis);
-        ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID, name + "_move_y"), myAxis);
-        ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID, name + "_move_z"), mzAxis);
+        ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID, name + "_move_x"), mxAxis);
+        ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID, name + "_move_y"), myAxis);
+        ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID, name + "_move_z"), mzAxis);
 
-        ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID, name + "_rot_x"), rxAxis);
-        ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID, name + "_rot_y"), ryAxis);
-        ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID, name + "_rot_z"), rzAxis);
+        ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID, name + "_rot_x"), rxAxis);
+        ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID, name + "_rot_y"), ryAxis);
+        ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID, name + "_rot_z"), rzAxis);
 
-        ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID, name + "_scale_x"), sxAxis);
-        ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID, name + "_scale_y"), syAxis);
-        ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID, name + "_scale_z"), szAxis);
+        ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID, name + "_scale_x"), sxAxis);
+        ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID, name + "_scale_y"), syAxis);
+        ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID, name + "_scale_z"), szAxis);
     }
 
     public void destroy() {

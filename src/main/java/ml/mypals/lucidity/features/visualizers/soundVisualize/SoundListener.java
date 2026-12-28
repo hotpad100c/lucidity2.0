@@ -2,11 +2,12 @@ package ml.mypals.lucidity.features.visualizers.soundVisualize;
 
 import ml.mypals.lucidity.utils.LucidityColorHelper;
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.Shape;
 import ml.mypals.ryansrenderingkit.shape.box.BoxShape;
 import ml.mypals.ryansrenderingkit.shape.box.BoxWireframeShape;
 import ml.mypals.ryansrenderingkit.shape.minecraftBuiltIn.TextShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEventListener;
 import net.minecraft.client.sounds.WeighedSoundEvents;
@@ -46,8 +47,8 @@ public class SoundListener implements SoundEventListener {
                     }))
                     .color(LucidityColorHelper.c4f2C(SOUND_COLOR.getColor()))
                     .edgeWidth(3)
-                    .build(Shape.RenderingType.BATCH);
-            ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID,"block_event_"+soundInstance.hashCode()),
+                    .build(RenderHint.DYNAMIC);
+            ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID,"block_event_"+soundInstance.hashCode()),
                     boxShape);
             TextShape textShape = ShapeGenerator.generateText()
                     .texts(weighedSoundEvents.getSubtitle() != null?weighedSoundEvents.getSubtitle().getString():"N/A")
@@ -70,7 +71,7 @@ public class SoundListener implements SoundEventListener {
                         }
                     }))
                     .build();
-            ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID,"block_event_text_"+soundInstance.hashCode()),
+            ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID,"block_event_text_"+soundInstance.hashCode()),
                     textShape);
         }
     }

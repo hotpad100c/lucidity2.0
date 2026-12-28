@@ -1,10 +1,10 @@
 package ml.mypals.lucidity.mixin.features.visualizers.boatRestriction;
 
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
-import ml.mypals.ryansrenderingkit.shape.Shape;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.line.LineShape;
 import ml.mypals.ryansrenderingkit.shape.line.StripLineShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.lucidity.utils.ClientShapes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
@@ -44,10 +44,10 @@ public abstract class BoatMixin {
         AbstractBoat self = (AbstractBoat) (Object) this;
         boolean enabled = BOAT_VIEW_RESTRICTION.getBooleanValue();
         if (!enabled) {
-            if (restrictionArc != null && restrictionArc.enabled) {
-                restrictionArc.enabled = false;
-                leftLine.enabled = false;
-                rightLine.enabled = false;
+            if (restrictionArc != null && restrictionArc.enabled()) {
+                restrictionArc.disable();
+                leftLine.disable();
+                rightLine.disable();
             }
             return;
         }
@@ -74,8 +74,8 @@ public abstract class BoatMixin {
                         boatTransformer.getShape().discard();
                     }
                 })
-                .build(Shape.RenderingType.BATCH);
-        ShapeManagers.addShape(
+                .build(RenderHint.DYNAMIC);
+        ClientShapes.add(
                 Identifier.fromNamespaceAndPath(MOD_ID, "boat_view_restriction_arc_" + self.getStringUUID().toLowerCase()),
                 restrictionArc
         );
@@ -88,8 +88,8 @@ public abstract class BoatMixin {
                         boatTransformer.getShape().discard();
                     }
                 })
-                .build(Shape.RenderingType.BATCH);
-        ShapeManagers.addShape(
+                .build(RenderHint.DYNAMIC);
+        ClientShapes.add(
                 Identifier.fromNamespaceAndPath(MOD_ID, "boat_view_restriction_left_" + self.getStringUUID().toLowerCase()),
                 leftLine
         );
@@ -102,8 +102,8 @@ public abstract class BoatMixin {
                         boatTransformer.getShape().discard();
                     }
                 })
-                .build(Shape.RenderingType.BATCH);
-        ShapeManagers.addShape(
+                .build(RenderHint.DYNAMIC);
+        ClientShapes.add(
                 Identifier.fromNamespaceAndPath(MOD_ID, "boat_view_restriction_right_" + self.getStringUUID().toLowerCase()),
                 rightLine
         );
@@ -116,17 +116,19 @@ public abstract class BoatMixin {
         Vec3 pos = self.position();
         float rotationY = 180.0F - self.getYRot();
 
-        restrictionArc.enabled = true;
-        restrictionArc.transformer.setShapeWorldPivot(pos);
-        restrictionArc.transformer.setShapeWorldRotationDegrees(0, rotationY, 0);
+        ClientShapes.run(() -> {
+            restrictionArc.enable();
+            restrictionArc.getTransformer().setShapeWorldPivot(pos);
+            restrictionArc.getTransformer().setShapeWorldRotationDegrees(0, rotationY, 0);
 
-        leftLine.enabled = true;
-        leftLine.transformer.setShapeWorldPivot(pos);
-        leftLine.transformer.setShapeWorldRotationDegrees(0, rotationY, 0);
+            leftLine.enable();
+            leftLine.getTransformer().setShapeWorldPivot(pos);
+            leftLine.getTransformer().setShapeWorldRotationDegrees(0, rotationY, 0);
 
-        rightLine.enabled = true;
-        rightLine.transformer.setShapeWorldPivot(pos);
-        rightLine.transformer.setShapeWorldRotationDegrees(0, rotationY, 0);
+            rightLine.enable();
+            rightLine.getTransformer().setShapeWorldPivot(pos);
+            rightLine.getTransformer().setShapeWorldRotationDegrees(0, rotationY, 0);
+        });
     }
 
     @Unique

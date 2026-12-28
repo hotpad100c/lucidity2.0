@@ -3,11 +3,13 @@ package ml.mypals.lucidity.mixin.features.visualizers.packetVisualize;
 import net.minecraft.world.phys.Vec3;
 import ml.mypals.lucidity.utils.LucidityColorHelper;
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.Shape;
 import ml.mypals.ryansrenderingkit.shape.box.BoxShape;
 import ml.mypals.ryansrenderingkit.shape.box.BoxWireframeShape;
 import ml.mypals.ryansrenderingkit.shape.minecraftBuiltIn.TextShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEventPacket;
@@ -28,7 +30,7 @@ public class ClientPacketListenerMixin {
 
     @Inject(method = "handleBlockEvent", at = @At("HEAD"))
     public void onBlockEvent(ClientboundBlockEventPacket packet, CallbackInfo ci) {
-        if(BLOCK_EVENT_VISUALIZE.getBooleanValue()) {
+        if(BLOCK_EVENT_VISUALIZE.getBooleanValue() && Minecraft.getInstance().isSameThread()) {
             BoxWireframeShape boxShape = ShapeGenerator.generateBoxWireframe()
                     .construction(BoxShape.BoxConstructionType.CORNERS)
                     .aabb(Vec3.atCenterOf(packet.getPos()).subtract(0.5,0.5,0.5),
@@ -50,8 +52,8 @@ public class ClientPacketListenerMixin {
                     .color(LucidityColorHelper.c4f2C(BLOCK_EVENT_COLOR.getColor()))
                     .seeThrough(true)
                     .edgeWidth(3)
-                    .build(Shape.RenderingType.BATCH);
-            ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID,"block_event_"+packet.getPos().hashCode()),
+                    .build(RenderHint.DYNAMIC);
+            ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID,"block_event_"+packet.getPos().hashCode()),
             boxShape);
             TextShape textShape = ShapeGenerator.generateText()
                     .texts(packet.getBlock().getName().getString(),"Type:"+packet.getB0(),"Data:"+packet.getB1())
@@ -74,7 +76,7 @@ public class ClientPacketListenerMixin {
                         }
                     }))
                     .build();
-            ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID,"block_event_text_"+packet.getPos().hashCode()),
+            ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID,"block_event_text_"+packet.getPos().hashCode()),
                     textShape);
         }
     }

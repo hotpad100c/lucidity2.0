@@ -2,9 +2,9 @@ package ml.mypals.lucidity.mixin.features.visualizers.sculkSensorRange;
 
 import ml.mypals.lucidity.config.FeatureToggle;
 import ml.mypals.lucidity.features.visualizers.sculk.SculkVisualizerManager;
-import ml.mypals.ryansrenderingkit.shape.Shape;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.round.SphereShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.lucidity.utils.ClientShapes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Monster;
@@ -40,7 +40,7 @@ public abstract class WardenTickerMixin extends Monster implements VibrationSyst
     public void lucidity_sculk_visualizer$custom_tick(CallbackInfo ci){
         if (isInValidRange(this.getEyePosition()) && FeatureToggle.SCULK_SENSOR_VISUALIZE.getBooleanValue() && shape == null) {
             shape = new SphereShape(
-                    Shape.RenderingType.BATCH,
+                    RenderHint.DYNAMIC,
                     t -> {
                         if(!isInValidRange(this.getEyePosition()) || this.isRemoved() || !FeatureToggle.SCULK_SENSOR_VISUALIZE.getBooleanValue()){
                             this.shape = null;
@@ -56,7 +56,7 @@ public abstract class WardenTickerMixin extends Monster implements VibrationSyst
                     false
             );
             SculkVisualizerManager.getVisualizers().add(shape);
-            ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID,this.getUUID().toString().toLowerCase()), shape);
+            ClientShapes.add(Identifier.fromNamespaceAndPath(MOD_ID,this.getUUID().toString().toLowerCase()), shape);
         }
     }
 }

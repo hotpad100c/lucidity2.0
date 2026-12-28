@@ -1,10 +1,10 @@
 package ml.mypals.lucidity.features.tisMicroTiminghighlight;
 
-import ml.mypals.ryansrenderingkit.shape.Shape;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.box.BoxFaceShape;
 import ml.mypals.ryansrenderingkit.shape.box.BoxShape;
 import ml.mypals.ryansrenderingkit.shape.box.BoxWireframeShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -25,8 +25,8 @@ import static ml.mypals.lucidity.features.tisMicroTiminghighlight.MicroTimingAna
 
 public class MicrotimingKeyWorldTracker {
     private static boolean registered = false;
-    private static BoxFaceShape actorPosMarker = new BoxFaceShape(Shape.RenderingType.BATCH, boxTransformer -> {},Vec3.ZERO.add(0.5,0.5,0.5),Vec3.ZERO.subtract(0.5,0.5,0.5), Color.WHITE,true,BoxShape.BoxConstructionType.CORNERS);
-    private static BoxWireframeShape actorParentPosMarker = new BoxWireframeShape(Shape.RenderingType.BATCH, boxTransformer -> {},Vec3.ZERO.add(0.5,0.5,0.5),Vec3.ZERO.subtract(0.5,0.5,0.5), Color.WHITE,true,4,BoxShape.BoxConstructionType.CORNERS);
+    private static BoxFaceShape actorPosMarker = new BoxFaceShape(RenderHint.DYNAMIC, boxTransformer -> {},Vec3.ZERO.add(0.5,0.5,0.5),Vec3.ZERO.subtract(0.5,0.5,0.5), Color.WHITE,true,BoxShape.BoxConstructionType.CORNERS);
+    private static BoxWireframeShape actorParentPosMarker = new BoxWireframeShape(RenderHint.DYNAMIC, boxTransformer -> {},Vec3.ZERO.add(0.5,0.5,0.5),Vec3.ZERO.subtract(0.5,0.5,0.5), Color.WHITE,true,4,BoxShape.BoxConstructionType.CORNERS);
     public static final Pattern MARKER_POSITION_PATTERN = Pattern.compile(
             "\\[\\s*(-?\\d+(?:\\.\\d+)?)\\s*,\\s*(-?\\d+(?:\\.\\d+)?)\\s*,\\s*(-?\\d+(?:\\.\\d+)?)\\s*\\]"
     );
@@ -67,7 +67,7 @@ public class MicrotimingKeyWorldTracker {
     }
     public static void updateActorPos(Vec3 vec3, DyeColor dyeColor, MicroTimingAnalyzer.ParentInfo parentInfo){
         if(!registered){
-            ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID,"microtiming_cator"),actorPosMarker);
+            ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID,"microtiming_cator"),actorPosMarker);
         }
         if(!actorPosMarker.enabled()){
             actorPosMarker.enable();
@@ -159,8 +159,8 @@ public class MicrotimingKeyWorldTracker {
     public static void start(){
         actorPosMarker.disable();
         actorParentPosMarker.disable();
-        ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID,"microtiming_cator"),actorPosMarker);
-        ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID,"microtiming_cator_parent"),actorParentPosMarker);
+        ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID,"microtiming_cator"),actorPosMarker);
+        ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID,"microtiming_cator_parent"),actorParentPosMarker);
         registered = true;
     }
     public static void stop(){

@@ -2,9 +2,9 @@ package ml.mypals.lucidity.features.specialStructureDisplays;
 
 import ml.mypals.lucidity.features.specialStructureDisplays.TreeGrowthSpaceCalculator.Prediction;
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
-import ml.mypals.ryansrenderingkit.shape.Shape;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.minecraftBuiltIn.TextShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -74,7 +74,7 @@ public class TreeGrowthSpaceManager {
 
         SHOWN.entrySet().removeIf(entry -> {
             if (!entry.getValue().equals(found.get(entry.getKey()))) {
-                ShapeManagers.removeShapes(id(entry.getKey(), ""));
+                ShapeRegistry.removeAll(id(entry.getKey(), ""));
                 return true;
             }
             return false;
@@ -94,7 +94,7 @@ public class TreeGrowthSpaceManager {
     private static void clear() {
         FeatureSimulator.clearCache();
         if (!SHOWN.isEmpty()) {
-            ShapeManagers.removeShapes(Identifier.fromNamespaceAndPath(MOD_ID, ROOT));
+            ShapeRegistry.removeAll(Identifier.fromNamespaceAndPath(MOD_ID, ROOT));
             SHOWN.clear();
         }
     }
@@ -140,28 +140,28 @@ public class TreeGrowthSpaceManager {
         BlockPos origin = prediction.origin();
         for (int i = 0; i < prediction.space().size(); i++) {
             AABB box = prediction.space().get(i);
-            ShapeManagers.addShape(id(origin, "space_" + i), ShapeGenerator.generateBoxFace()
+            ShapeRegistry.add(id(origin, "space_" + i), ShapeGenerator.generateBoxFace()
                     .aabb(box.getMinPosition(), box.getMaxPosition())
                     .color(spaceColor)
                     .seeThrough(false)
-                    .build(Shape.RenderingType.BATCH));
+                    .build(RenderHint.DYNAMIC));
         }
         Color canopyColor = new Color(spaceColor.getRed(), spaceColor.getGreen(), spaceColor.getBlue(), Math.max(16, spaceColor.getAlpha() / 2));
         for (int i = 0; i < prediction.canopy().size(); i++) {
             AABB box = prediction.canopy().get(i);
-            ShapeManagers.addShape(id(origin, "canopy_" + i), ShapeGenerator.generateBoxFace()
+            ShapeRegistry.add(id(origin, "canopy_" + i), ShapeGenerator.generateBoxFace()
                     .aabb(box.getMinPosition(), box.getMaxPosition())
                     .color(canopyColor)
                     .seeThrough(false)
-                    .build(Shape.RenderingType.BATCH));
+                    .build(RenderHint.DYNAMIC));
         }
         for (int i = 0; i < prediction.blockers().size(); i++) {
             AABB box = new AABB(prediction.blockers().get(i)).inflate(0.01);
-            ShapeManagers.addShape(id(origin, "blocker_" + i), ShapeGenerator.generateBoxFace()
+            ShapeRegistry.add(id(origin, "blocker_" + i), ShapeGenerator.generateBoxFace()
                     .aabb(box.getMinPosition(), box.getMaxPosition())
                     .color(blockerColor)
                     .seeThrough(true)
-                    .build(Shape.RenderingType.BATCH));
+                    .build(RenderHint.DYNAMIC));
         }
 
         List<String> lines = new ArrayList<>();
@@ -178,7 +178,7 @@ public class TreeGrowthSpaceManager {
             colors.add(Color.RED);
         }
         double center = prediction.mega() ? 1 : 0.5;
-        ShapeManagers.addShape(id(origin, "label"), ShapeGenerator.generateText()
+        ShapeRegistry.add(id(origin, "label"), ShapeGenerator.generateText()
                 .texts(lines)
                 .textColors(colors)
                 .pos(new Vec3(origin.getX() + center, origin.getY() + 1.5, origin.getZ() + center))

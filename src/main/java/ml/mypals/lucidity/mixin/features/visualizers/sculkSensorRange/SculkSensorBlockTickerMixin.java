@@ -4,9 +4,9 @@ import net.minecraft.world.phys.Vec3;
 import ml.mypals.lucidity.config.FeatureToggle;
 import ml.mypals.lucidity.features.visualizers.sculk.ISculkSensorBlockEntity;
 import ml.mypals.lucidity.features.visualizers.sculk.SculkVisualizerManager;
-import ml.mypals.ryansrenderingkit.shape.Shape;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.round.SphereShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.lucidity.utils.ClientShapes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,7 +36,7 @@ public abstract class SculkSensorBlockTickerMixin extends BlockEntity implements
     public void lucidity_sculk_visualizer$custom_tick(){
         if (FeatureToggle.SCULK_SENSOR_VISUALIZE.getBooleanValue() && isInValidRange(Vec3.atCenterOf(this.getBlockPos())) && shape == null) {
             shape = new SphereShape(
-                    Shape.RenderingType.BATCH,
+                    RenderHint.DYNAMIC,
                     t -> {
                         if(!isInValidRange(Vec3.atCenterOf(this.getBlockPos())) || this.isRemoved() || !FeatureToggle.SCULK_SENSOR_VISUALIZE.getBooleanValue()){
                             this.shape = null;
@@ -51,7 +51,7 @@ public abstract class SculkSensorBlockTickerMixin extends BlockEntity implements
                     false
             );
             SculkVisualizerManager.getVisualizers().add(shape);
-            ShapeManagers.addShape(ml.mypals.ryansrenderingkit.utils.Helpers.generateUniqueId("volb_"), shape);
+            ClientShapes.add(ml.mypals.ryansrenderingkit.utils.Helpers.generateUniqueId("volb_"), shape);
         }
     }
 }

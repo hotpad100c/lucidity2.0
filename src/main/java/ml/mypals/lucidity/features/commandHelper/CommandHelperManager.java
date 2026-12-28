@@ -4,8 +4,8 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import ml.mypals.lucidity.selectiverendering.compat.Platform;
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
-import ml.mypals.ryansrenderingkit.shape.Shape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
+import ml.mypals.ryansrenderingkit.shapeManagers.ShapeRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -179,19 +179,19 @@ public class CommandHelperManager {
     }
 
     private static void show(List<Area> areas) {
-        ShapeManagers.removeShapes(ROOT);
+        ShapeRegistry.removeAll(ROOT);
         for (int i = 0; i < areas.size(); i++) {
             Area area = areas.get(i);
             String prefix = SHAPE_PREFIX + i;
             AABB box = AABB.encapsulatingFullBlocks(area.first(), area.second());
             Color color = area.color();
-            ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID, prefix + "/area"),
+            ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID, prefix + "/area"),
                     ShapeGenerator.generateWireframedBox()
                             .aabb(box.getMinPosition(), box.getMaxPosition())
                             .color(new Color(color.getRed(), color.getGreen(), color.getBlue(), 50))
                             .edgeColor(color)
                             .lineSeeThrough(true)
-                            .build(Shape.RenderingType.BATCH));
+                            .build(RenderHint.DYNAMIC));
             addCorner(prefix + "/first", area.first(), FIRST_CORNER);
             addCorner(prefix + "/second", area.second(), SECOND_CORNER);
         }
@@ -200,11 +200,11 @@ public class CommandHelperManager {
 
     private static void addCorner(String path, BlockPos pos, Color color) {
         Vec3 center = Vec3.atCenterOf(pos);
-        ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID, path),
+        ShapeRegistry.add(Identifier.fromNamespaceAndPath(MOD_ID, path),
                 ShapeGenerator.generateBoxFace()
                         .aabb(center.subtract(0.25, 0.25, 0.25), center.add(0.25, 0.25, 0.25))
                         .color(color)
                         .seeThrough(true)
-                        .build(Shape.RenderingType.BATCH));
+                        .build(RenderHint.DYNAMIC));
     }
 }

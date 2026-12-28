@@ -3,10 +3,10 @@ package ml.mypals.lucidity.mixin.features.visualizers.dragonWaypoints;
 import ml.mypals.lucidity.utils.LucidityColorHelper;
 import ml.mypals.lucidity.utils.LucidityMiscHelpers;
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
-import ml.mypals.ryansrenderingkit.shape.Shape;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.box.BoxFaceShape;
 import ml.mypals.ryansrenderingkit.shape.line.StripLineShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.lucidity.utils.ClientShapes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -69,12 +69,15 @@ public abstract class DragonMixin extends Mob implements Enemy {
                                     return;
                                 }
                             })
-                            .build(Shape.RenderingType.BATCH);
-                    ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID,"dragon_"+this.getUUID().toString().toLowerCase()+"_target"),curentTarget);
+                            .build(RenderHint.DYNAMIC);
+                    ClientShapes.add(Identifier.fromNamespaceAndPath(MOD_ID,"dragon_"+this.getUUID().toString().toLowerCase()+"_target"),curentTarget);
                 }
-                curentTarget.setWorldPosition(target);
+                BoxFaceShape targetShape = curentTarget;
                 Vector3f r = LucidityMiscHelpers.rotate(this.level().getGameTime()).toVector3f();
-                curentTarget.setWorldRotation(r);
+                ClientShapes.run(() -> {
+                    targetShape.setWorldPosition(target);
+                    targetShape.setWorldRotation(r);
+                });
             }
             Path path = dragonHoldingPatternPhase.currentPath;
             if(path != null && path.nodes.size() >=2 ){
@@ -97,14 +100,17 @@ public abstract class DragonMixin extends Mob implements Enemy {
                                     return;
                                 }
                             })
-                            .build(Shape.RenderingType.BATCH);
-                    ShapeManagers.addShape(Identifier.fromNamespaceAndPath(MOD_ID,"dragon_"+this.getUUID().toString().toLowerCase()+"_path"),pathIndicator);
+                            .build(RenderHint.DYNAMIC);
+                    ClientShapes.add(Identifier.fromNamespaceAndPath(MOD_ID,"dragon_"+this.getUUID().toString().toLowerCase()+"_path"),pathIndicator);
                 }
-                pathIndicator.setVertexes(points);
+                StripLineShape pathShape = pathIndicator;
                 Color color = path.isDone()?
                          LucidityColorHelper.invertColor(ENDER_DRAGON_WAYPOINT_COLOR.getColor().intValue)
                         :LucidityColorHelper.c4f2C(ENDER_DRAGON_WAYPOINT_COLOR.getColor());
-                pathIndicator.setBaseColor(color);
+                ClientShapes.run(() -> {
+                    pathShape.setVertexes(points);
+                    pathShape.setBaseColor(color);
+                });
             }
         }
     }

@@ -3,9 +3,10 @@ package ml.mypals.lucidity.mixin.features.visualizers.mobSpawn;
 import com.llamalad7.mixinextras.sugar.Local;
 import ml.mypals.lucidity.features.visualizers.mobSpawn.SpawnTrace;
 import ml.mypals.ryansrenderingkit.builders.shapeBuilders.ShapeGenerator;
+import ml.mypals.ryansrenderingkit.shape.RenderHint;
 import ml.mypals.ryansrenderingkit.shape.Shape;
 import ml.mypals.ryansrenderingkit.shape.line.StripLineShape;
-import ml.mypals.ryansrenderingkit.shapeManagers.ShapeManagers;
+import ml.mypals.lucidity.utils.ClientShapes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -197,9 +198,9 @@ public abstract class NaturalSpawnerMixin {
                             );
                         }
                     })
-               .build(Shape.RenderingType.BATCH);
+               .build(RenderHint.DYNAMIC);
 
-            ShapeManagers.addShape(
+            ClientShapes.add(
                     Identifier.fromNamespaceAndPath(
                             MOD_ID,"mob_spawn_trace/" + trace.toString().toLowerCase().replace("@","_")
                     ),path
