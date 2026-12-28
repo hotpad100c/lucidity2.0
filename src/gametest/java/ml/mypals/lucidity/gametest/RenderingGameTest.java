@@ -669,7 +669,34 @@ public class RenderingGameTest implements FabricClientGameTest {
 	}
 
 	private static final Identifier BYPASS_SHAPES = Identifier.fromNamespaceAndPath("lucidity", "gametest_shader_bypass");
-	private static final java.awt.Color[] BYPASS_COLORS = {java.awt.Color.RED, java.awt.Color.GREEN, java.awt.Color.BLUE};
+	private record BypassCase(String name, java.awt.Color color, Shape shape) {
+	}
+
+	private static List<BypassCase> bypassCases(int x) {
+		List<BypassCase> cases = new java.util.ArrayList<>();
+		java.awt.Color[] colors = {java.awt.Color.RED, java.awt.Color.GREEN, java.awt.Color.BLUE, java.awt.Color.YELLOW,
+			java.awt.Color.MAGENTA, java.awt.Color.CYAN, new java.awt.Color(255, 128, 0), new java.awt.Color(128, 0, 255)};
+		for (RenderHint hint : RenderHint.values()) {
+			int i = hint.ordinal();
+			Vec3 open = new Vec3(x - 6 + i * 3, Y + 1, 6);
+			cases.add(new BypassCase("box " + hint, colors[i], ShapeGenerator.generateBoxFace()
+				.aabb(open, open.add(2, 2, 2)).color(colors[i]).seeThrough(false).build(hint)));
+			Vec3 hidden = new Vec3(x + 2.5 + i * 2, Y + 1.5, 7);
+			cases.add(new BypassCase("see-through box " + hint, colors[2 + i], ShapeGenerator.generateBoxFace()
+				.aabb(hidden, hidden.add(1, 1, 1)).color(colors[2 + i]).seeThrough(true).build(hint)));
+			Vec3 line = new Vec3(x - 6 + i * 7, Y + 4.5, 6);
+			cases.add(new BypassCase("line " + hint, colors[4 + i], ShapeGenerator.generateLine()
+				.start(line).end(line.add(5, 0, 0)).lineWidth(8).color(colors[4 + i]).seeThrough(false).build(hint)));
+		}
+		for (int i = 0; i < 2; i++) {
+			Shape text = ShapeGenerator.generateText().pos(i == 0 ? new Vec3(x, Y + 5.5, 6) : new Vec3(x + 7, Y + 2, 7))
+				.addText("\u2588\u2588", colors[6 + i]).shadow(false).outline(false)
+				.billBoardMode(ml.mypals.ryansrenderingkit.shape.minecraftBuiltIn.TextShape.BillBoardMode.ALL).seeThrough(i == 1).build();
+			text.forceSetWorldScale(new Vec3(4, 4, 4));
+			cases.add(new BypassCase(i == 0 ? "text" : "see-through text", colors[6 + i], text));
+		}
+		return cases;
+	}
 
 	private static void shaderBypass(ClientGameTestContext ctx, TestSingleplayerContext sp) {
 		String pack = System.getProperty("lucidity.gametest.shaderPack");
@@ -681,30 +708,25 @@ public class RenderingGameTest implements FabricClientGameTest {
 		int x = 41000;
 		goTo(ctx, sp, x, 0);
 		server.runCommand(fill(x - 8, Y, -2, x + 8, Y, 10, "grass_block"));
-		look(ctx, server, x, Y + 2, -3, 0, 10);
-		RenderHint[] types = RenderHint.values();
-		ctx.runOnClient(mc -> {
-			for (int i = 0; i < types.length; i++) {
-				Vec3 min = new Vec3(x - 3.5 + i * 3, Y + 1, 4);
-				ShapeRegistry.add(BYPASS_SHAPES.withSuffix("/" + types[i].name().toLowerCase()), ShapeGenerator.generateBoxFace()
-						.aabb(min, min.add(2, 2, 2))
-						.color(BYPASS_COLORS[i])
-						.seeThrough(false)
-						.build(types[i]));
-			}
+		server.runCommand(fill(x + 2, Y + 1, 5, x + 8, Y + 3, 5, "stone"));
+		look(ctx, server, x, Y + 2, -3, 0, 0);
+		List<BypassCase> cases = ctx.computeOnClient(mc -> {
+			List<BypassCase> added = bypassCases(x);
+			for (int i = 0; i < added.size(); i++) ShapeRegistry.add(BYPASS_SHAPES.withSuffix("/" + i), added.get(i).shape());
+			return added;
 		});
 		BypassTarget.RYANS_RENDERING_KIT.config().setBooleanValue(true);
 		settle(ctx);
-		int[] vanilla = countBypassColors(shot(ctx, "shader_bypass_vanilla"));
+		int[] vanilla = countBypassColors(ctx, cases, "shader_bypass_vanilla");
 
 		ctx.runOnClient(mc -> setIrisShaders(java.nio.file.Path.of(pack), true));
 		ctx.waitTicks(40);
 		settle(ctx);
-		int[] on = countBypassColors(shot(ctx, "shader_bypass_on"));
+		int[] on = countBypassColors(ctx, cases, "shader_bypass_on");
 
 		BypassTarget.RYANS_RENDERING_KIT.config().setBooleanValue(false);
 		ctx.waitTicks(10);
-		int[] off = countBypassColors(shot(ctx, "shader_bypass_off"));
+		int[] off = countBypassColors(ctx, cases, "shader_bypass_off");
 		BypassTarget.RYANS_RENDERING_KIT.config().setBooleanValue(true);
 
 		ctx.runOnClient(mc -> {
@@ -713,24 +735,46 @@ public class RenderingGameTest implements FabricClientGameTest {
 		});
 		ctx.waitTicks(20);
 
-		for (int i = 0; i < types.length; i++) {
-			LOGGER.info("[bypass] {} pixels: vanilla={} shaders+bypass={} shaders-only={}", types[i], vanilla[i], on[i], off[i]);
+		for (int i = 0; i < cases.size(); i++) {
+			LOGGER.info("[bypass] {} pixels: vanilla={} shaders+bypass={} shaders-only={}", cases.get(i).name(), vanilla[i], on[i], off[i]);
 		}
-		for (int i = 0; i < types.length; i++) {
-			check(vanilla[i] > 500, types[i] + " shape is visible without shaders");
-			check(on[i] >= vanilla[i] * 0.8, types[i] + " shape keeps its vanilla colour under shaders with the bypass on");
+		for (int i = 0; i < cases.size(); i++) {
+			check(vanilla[i] > 50, cases.get(i).name() + " is visible without shaders");
+			check(on[i] >= vanilla[i] * 0.8, cases.get(i).name() + " keeps its vanilla colour under shaders with the bypass on");
 		}
 	}
 
-	private static int[] countBypassColors(java.nio.file.Path path) {
-		int[] counts = new int[BYPASS_COLORS.length];
+	private static java.nio.file.Path frameShot(ClientGameTestContext ctx, String name) {
+		java.nio.file.Path path = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("screenshots").resolve(name + ".png");
+		boolean[] done = {false};
+		ctx.runOnClient(mc -> net.minecraft.client.Screenshot.takeScreenshot(
+			//? if >=26.2 {
+			/*mc.gameRenderer.mainRenderTarget(),
+			*///?} else {
+			mc.getMainRenderTarget(),
+			//?}
+			image -> {
+				try (image) {
+					java.nio.file.Files.createDirectories(path.getParent());
+					image.writeToFile(path);
+				} catch (java.io.IOException e) {
+					throw new RuntimeException(e);
+				}
+				done[0] = true;
+			}));
+		ctx.waitFor(mc -> done[0]);
+		return path;
+	}
+
+	private static int[] countBypassColors(ClientGameTestContext ctx, List<BypassCase> cases, String name) {
+		int[] counts = new int[cases.size()];
 		try {
-			java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(path.toFile());
+			java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(frameShot(ctx, name).toFile());
 			for (int py = 0; py < image.getHeight(); py++) {
 				for (int px = 0; px < image.getWidth(); px++) {
 					int rgb = image.getRGB(px, py);
-					for (int i = 0; i < BYPASS_COLORS.length; i++) {
-						java.awt.Color color = BYPASS_COLORS[i];
+					for (int i = 0; i < counts.length; i++) {
+						java.awt.Color color = cases.get(i).color();
 						if (Math.abs(((rgb >> 16) & 0xFF) - color.getRed()) <= 12
 								&& Math.abs(((rgb >> 8) & 0xFF) - color.getGreen()) <= 12
 								&& Math.abs((rgb & 0xFF) - color.getBlue()) <= 12) {
